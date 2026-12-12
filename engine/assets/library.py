@@ -1,0 +1,247 @@
+import hashlib
+import json
+import os
+import shutil
+from pathlib import Path
+
+import numpy as np
+from PIL import Image, ImageOps
+
+from engine.core.config import DATA, ROOT, run
+from engine.core.models import Asset, uid
+
+LIB = DATA / "library"
+TYPES = {
+    key: category
+    for category, exts in {
+        "photo": "jpg jpeg png webp",
+        "audio": "mp3 wav webm ogg m4a",
+        "video": "mp4",
+        "model": "glb obj fbx blend gltf",
+        "map": "geojson",
+        "texture": "exr hdr",
+        "graphic": "svg",
+    }.items()
+    for key in exts.split()
+}
+BUILTIN = {p.stem: p for p in (ROOT / "assets/builtin").iterdir()}
+
+
+def sha(path):
+    with path.open("rb") as f:
+        return hashlib.file_digest(f, "sha256").hexdigest()
+
+
+def inspect(path, key, name, license, source, tags):
+    ext = path.suffix.lower()[1:]
+    cat = TYPES[ext]
+    a = Asset(
+        id=key,
+        name=name,
+        category=cat,
+        license=license,
+        source=source,
+        tags=tags,
+        location=path.name,
+        checksum=sha(path),
+    )
+    thumb = LIB / (key + ".thumb.jpg")
+    if cat == "photo":
+        with Image.open(path) as im:
+            a.dimensions = list(im.size)
+            im.thumbnail((480, 270))
+            ImageOps.exif_transpose(im).convert("RGB").save(thumb, quality=87)
+    if cat in ("audio", "video"):
+        a.duration = float(
+            run(
+                [
+                    "ffprobe",
+                    "-v",
+                    "error",
+                    "-show_entries",
+                    "format=duration",
+                    "-of",
+                    "csv=p=0",
+                    str(path),
+                ]
+            )
+        )
+        if not 0 < a.duration <= 7200:
+            raise ValueError("Media length must be between 0 and 7200 seconds")
+        if cat == "video":
+            run(
+                [
+                    "ffmpeg",
+                    "-loglevel",
+                    "error",
+                    "-y",
+                    "-i",
+                    str(path),
+                    "-frames:v",
+                    "1",
+                    "-vf",
+                    "scale=480:-2",
+                    str(thumb),
+                ]
+            )
+        else:
+            pcm = np.frombuffer(
+                run(
+                    [
+                        "ffmpeg",
+                        "-loglevel",
+                        "error",
+                        "-i",
+                        str(path),
+                        "-ac",
+                        "1",
+                        "-ar",
+                        "4000",
+                        "-f",
+                        "s16le",
+                        "-",
+                    ]
+                ),
+                "<i2",
+            )
+            bins = max(1, min(4096, int(a.duration * 64), len(pcm)))
+            step = len(pcm) // bins
+            amps = np.abs(pcm[: bins * step].reshape(bins, step).astype(float)).max(
+                axis=1
+            )
+            a.peaks = np.round((amps / max(1, amps.max())) ** 0.65, 3).tolist()
+    if (
+        cat == "map"
+        and json.loads(path.read_text(encoding="utf-8")).get("type")
+        != "FeatureCollection"
+    ):
+        raise ValueError("Expected a GeoJSON FeatureCollection")
+    if ext == "gltf":
+        doc = json.loads(path.read_text())
+        if any(
+            "uri" in item and not item["uri"].startswith("data:")
+            for field in ("images", "buffers")
+            for item in doc.get(field, [])
+        ):
+            raise ValueError(
+                "Missing dependencies. Embed textures and buffers or use GLB."
+            )
+    if thumb.exists():
+        a.thumbnail = thumb.name
+    return a
+
+
+def save(a):
+    tmp = LIB / (uid() + ".tmp")
+    tmp.write_text(a.model_dump_json(), encoding="utf-8")
+    os.replace(tmp, LIB / (a.id + ".json"))
+
+
+def seed():
+    for k, path in BUILTIN.items():
+        if (LIB / (k + ".json")).exists():
+            continue
+        source = (
+            "CineForge • generated illustration"
+            if path.suffix == ".jpg"
+            else "CineForge • eSpeak NG scratch narration"
+            if k.endswith("-vo")
+            else "CineForge • synthesized score"
+        )
+        if k == "land":
+            save(
+                inspect(
+                    path,
+                    k,
+                    "Natural Earth land 1:110m",
+                    "Public domain",
+                    "https://github.com/nvkelso/natural-earth-vector/releases/tag/v5.1.2",
+                    ["geography"],
+                )
+            )
+            continue
+        save(
+            inspect(
+                path,
+                k,
+                k.replace("-vo", " narration").title(),
+                "Project sample • review before publishing",
+                source,
+                ["aviation", "sample"],
+            )
+        )
+
+
+def listing():
+    return [
+        Asset.model_validate_json(p.read_text(encoding="utf-8"))
+        for p in sorted(LIB.glob("*.json"))
+    ]
+
+
+def fetch(key):
+    f = LIB / (key + ".json")
+    if not f.exists():
+        raise ValueError(f"Missing asset {key}")
+    a = Asset.model_validate_json(f.read_text(encoding="utf-8"))
+    return a, BUILTIN.get(key, LIB / a.location)
+
+
+def ingest(stream, filename, license, source, tags):
+    ext = Path(filename).suffix.lower()
+    if ext[1:] not in TYPES:
+        raise ValueError("Unsupported file type")
+    key = uid()
+    path = LIB / (key + ext)
+    try:
+        with path.open("wb") as f:
+            shutil.copyfileobj(stream, f)
+        digest = sha(path)
+        for other in listing():
+            if other.checksum == digest:
+                path.unlink()
+                return other
+        a = inspect(path, key, Path(filename).stem, license, source, tags)
+        save(a)
+        return a
+    except Exception:
+        path.unlink(missing_ok=True)
+        raise
+
+
+def dependencies(project):
+    keys = {project.timeline.music} if project.timeline.music else set()
+    known = {c.id for c in project.characters} | {
+        "aircraft",
+        "character",
+        "vehicle",
+        "cube",
+        "sphere",
+    }
+    for s in project.scenes:
+        if s.asset_id:
+            keys.add(s.asset_id)
+        if s.voice:
+            keys.add(s.voice)
+        keys.update(o.asset_id for o in s.objects if o.asset_id not in known)
+    files = {}
+    for k in keys:
+        a, path = fetch(k)
+        if not path.exists() or sha(path) != a.checksum:
+            raise ValueError(f"Missing or changed asset {a.name}")
+        files[k] = (a, path)
+    if project.timeline.music and files[project.timeline.music][0].category != "audio":
+        raise ValueError("Invalid music track")
+    for s in project.scenes:
+        if s.voice and files[s.voice][0].category != "audio":
+            raise ValueError("Invalid voice track")
+        if s.asset_id and files[s.asset_id][0].category != (
+            "map" if s.template == "route" else s.template
+        ):
+            raise ValueError("Asset does not match scene")
+        if any(
+            o.asset_id in files and files[o.asset_id][0].category != "model"
+            for o in s.objects
+        ):
+            raise ValueError("Invalid model")
+    return files

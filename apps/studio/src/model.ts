@@ -1,0 +1,453 @@
+import { create } from "zustand";
+export type Settings = {
+  profile: string;
+  fps: number;
+  vertical: boolean;
+  samples: number;
+  backend: string;
+  subtitles: boolean;
+  motion_blur: boolean;
+};
+export type Camera = {
+  preset: string;
+  focal_length_mm: number;
+  aperture?: number;
+  shake?: number;
+};
+export type Thing = {
+  id: string;
+  asset_id: string;
+  animation: string;
+  position: number[];
+  color?: string;
+  scale?: number;
+};
+export type Scene = {
+  scene_id: string;
+  title: string;
+  chapter: string;
+  duration_seconds: number;
+  template: string;
+  asset_id: string | null;
+  narration: string;
+  voice: string | null;
+  trim: number;
+  media_offset: number;
+  purpose: string;
+  historical_context: string;
+  classification: string;
+  environment: { preset: string; weather: string; time_of_day: string };
+  sources: string[];
+  camera: Camera;
+  lighting: { preset: string; intensity: number };
+  transition: string;
+  overlay: string;
+  objects: Thing[];
+  shots: { start: number; camera: Camera }[];
+  route: number[][];
+  theme: string;
+  values: number[];
+  labels: string[];
+  chart: string;
+  seed: number;
+};
+export type Project = {
+  id: string;
+  name: string;
+  category: string;
+  revision: number;
+  scenes: Scene[];
+  description: string;
+  notes: string;
+  script: string;
+  settings: Settings;
+  timeline: {
+    music: string | null;
+    voice_gain: number;
+    music_gain: number;
+    duck: boolean;
+    normalize: boolean;
+    denoise: boolean;
+  };
+  characters: {
+    id: string;
+    name: string;
+    hat: boolean;
+    coat: string;
+    skin: string;
+    height: number;
+  }[];
+  sources: {
+    id: string;
+    citation: string;
+    reference: string;
+    verified: boolean;
+  }[];
+};
+export type Asset = {
+  id: string;
+  name: string;
+  category: string;
+  thumbnail: string | null;
+  source: string;
+  license: string;
+  duration: number;
+  peaks: number[];
+  tags: string[];
+  dimensions: number[];
+  checksum: string;
+};
+export type Job = {
+  id: string;
+  created: number;
+  state: string;
+  progress: number;
+  detail: string;
+  name: string;
+  project: string;
+};
+export type Modal =
+  | "Export"
+  | "Project"
+  | "New scene"
+  | "Audio"
+  | "Settings"
+  | "Replace visual"
+  | "History"
+  | "Instructions"
+  | "Import asset"
+  | "Delete scene"
+  | "Record"
+  | "New project"
+  | "Open"
+  | "Playback"
+  | "Scenes"
+  | "Inspector"
+  | "References"
+  | "Render still"
+  | "";
+export const id = () =>
+  crypto.randomUUID?.().replaceAll("-", "") ??
+  Math.random().toString(36).slice(2);
+export const pad = (n: number) => String(n).padStart(2, "0");
+export function tc(t: number, fps = 24) {
+  let f = Math.max(0, Math.round(t * fps));
+  return [
+    Math.floor(f / fps / 3600),
+    Math.floor(f / fps / 60) % 60,
+    Math.floor(f / fps) % 60,
+    f % fps,
+  ]
+    .map(pad)
+    .join(":");
+}
+export const short = (t: number) =>
+  pad(Math.floor(t / 60)) + ":" + pad(Math.floor(t % 60));
+export const media = (k: string | null, thumb = false) =>
+  k ? "/api/assets/" + k + (thumb ? "?thumb=true" : "") : undefined;
+export const roundFrame = (s: number, fps: number) =>
+  Math.floor(s * fps + 0.5) / fps;
+export const length = (p: Project, i = p.scenes.length) =>
+  p.scenes
+    .slice(0, i)
+    .reduce((t, s) => t + roundFrame(s.duration_seconds, p.settings.fps), 0);
+export function locate(p: Project, t: number) {
+  let j = 0;
+  for (const [i, s] of p.scenes.entries()) {
+    j += roundFrame(s.duration_seconds, p.settings.fps);
+    if (t < j - 1e-7) return i;
+  }
+  return p.scenes.length - 1;
+}
+export const sizes: Record<string, string> = {
+  Preview: "640 × 360",
+  "720p": "1280 × 720",
+  "1080p": "1920 × 1080",
+  "1440p": "2560 × 1440",
+  "4K": "3840 × 2160",
+};
+export const dimensions = (s: Settings) =>
+  s.vertical
+    ? sizes[s.profile].split(" × ").reverse().join(" × ")
+    : sizes[s.profile];
+export async function api<T = any>(path: string, body?: any): Promise<T> {
+  const r = await fetch(
+    "/api/" + path,
+    body === undefined
+      ? {}
+      : body instanceof FormData
+        ? { method: "POST", body }
+        : {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body),
+          },
+  );
+  const data = await r.json();
+  if (!r.ok)
+    throw Error(
+      Array.isArray(data.detail)
+        ? data.detail
+            .map((e: any) => e.loc.slice(1).join(" ") + " · " + e.msg)
+            .join("\n")
+        : data.detail || "Request failed",
+    );
+  return data;
+}
+export const createScene = (
+  template: string,
+  asset_id: string | null,
+  title: string,
+): Scene => ({
+  scene_id: id(),
+  title,
+  template,
+  asset_id: template === "route" ? "land" : asset_id,
+  chapter: "",
+  duration_seconds: 6,
+  narration: "",
+  voice: null,
+  trim: 0,
+  media_offset: 0,
+  purpose: "",
+  historical_context: "",
+  classification: "Illustrative",
+  environment: {
+    preset:
+      template === "character"
+        ? "office"
+        : template === "vehicle"
+          ? "road"
+          : "mountains",
+    weather: "clear",
+    time_of_day: "sunset",
+  },
+  camera: { preset: "Tracking shot", focal_length_mm: 50 },
+  lighting: { preset: "Golden hour", intensity: 100 },
+  transition: "Cut",
+  overlay: "",
+  sources: [],
+  objects: [],
+  shots: [],
+  route:
+    template === "route"
+      ? [
+          [6.14, 46.2],
+          [8.55, 47.37],
+          [11.58, 48.14],
+        ]
+      : [],
+  theme: "Midnight",
+  seed: 42,
+  chart: "Bars",
+  values: template === "chart" ? [12, 30, 24, 48] : [],
+  labels: [],
+});
+type State = {
+  p: Project;
+  assets: Asset[];
+  jobs: Job[];
+  page: string;
+  modal: Modal;
+  t: number;
+  playing: boolean;
+  muted: boolean;
+  speed: number;
+  loop: boolean;
+  notice: string;
+  status: string;
+  history: Project[];
+  future: Project[];
+  playJob: string;
+};
+export const useStore = create<State>(() => ({
+  p: null!,
+  assets: [],
+  jobs: [],
+  page: "Editor",
+  modal: "",
+  t: 0,
+  playing: false,
+  loop: false,
+  muted: false,
+  speed: 1,
+  notice: "",
+  status: "Saved",
+  history: [],
+  future: [],
+  playJob: "",
+}));
+export const state = useStore.getState;
+export const set = useStore.setState;
+let nt: number;
+export function notify(error: unknown) {
+  set({ notice: String(error instanceof Error ? error.message : error) });
+  clearTimeout(nt);
+  nt = window.setTimeout(() => set({ notice: "" }), 5500);
+}
+export const show = (modal: Modal) => set({ modal, playing: false });
+export const page = (page: string) => set({ page, modal: "", playing: false });
+let timer: number;
+let pending: Promise<void> | undefined;
+let generation = 0;
+export async function flush() {
+  clearTimeout(timer);
+  if (pending) await pending;
+  const { p, status } = state();
+  if (!p || status === "Saved") return;
+  const sent = generation;
+  set({ status: "Saving" });
+  pending = api<Project>("projects", p)
+    .then((result) => {
+      if (p.id === state().p.id)
+        set({
+          p: { ...state().p, revision: result.revision },
+          status: sent === generation ? "Saved" : "Unsaved",
+        });
+    })
+    .catch((e) => {
+      set({ status: "Unsaved" });
+      notify(e);
+      throw e;
+    })
+    .finally(() => {
+      pending = undefined;
+    });
+  await pending;
+  if (sent !== generation) return flush();
+}
+function apply(
+  next: Project,
+  history: Project[],
+  future: Project[],
+  time?: number,
+) {
+  const { t, p } = state();
+  generation++;
+  set({
+    p: { ...next, revision: p.revision },
+    history,
+    future,
+    playing: false,
+    t: Math.min(time ?? t, length(next) - 1 / next.settings.fps),
+    status: "Unsaved",
+  });
+  clearTimeout(timer);
+  timer = window.setTimeout(() => flush().catch(() => {}), 650);
+}
+export function edit(changes: Partial<Project>, t?: number) {
+  const { p, history } = state();
+  apply({ ...p, ...changes }, [...history.slice(-79), p], [], t);
+}
+export function undo(redo = false) {
+  const { p, history, future } = state();
+  if (redo && future.length)
+    apply(future.at(-1)!, [...history, p], future.slice(0, -1));
+  if (!redo && history.length)
+    apply(history.at(-1)!, history.slice(0, -1), [...future, p]);
+}
+export const sceneIndex = () => locate(state().p, state().t);
+export function patch(change: Partial<Scene>, index = sceneIndex()) {
+  const { p, t } = state();
+  if (
+    change.duration_seconds &&
+    p.scenes[index].shots.some((sh) => sh.start >= change.duration_seconds!)
+  )
+    return notify("Move or remove later camera shots before trimming.");
+  const scenes = p.scenes.map((s, j) =>
+    j === index ? { ...s, ...change } : s,
+  );
+  edit(
+    { scenes },
+    change.duration_seconds
+      ? Math.min(t, length({ ...p, scenes }, index + 1) - 1 / p.settings.fps)
+      : t,
+  );
+}
+export function seek(t: number) {
+  const { p } = state();
+  set({
+    t: Math.max(
+      0,
+      Math.min(roundFrame(t, p.settings.fps), length(p) - 1 / p.settings.fps),
+    ),
+    playing: false,
+  });
+}
+export function select(i: number) {
+  seek(length(state().p, Math.max(0, i)));
+}
+export function insert(s: Scene) {
+  const { p } = state(),
+    i = sceneIndex() + 1,
+    scenes = [...p.scenes];
+  scenes.splice(i, 0, s);
+  edit({ scenes }, length(p, i));
+  page("Editor");
+}
+export function duplicate() {
+  const s = state().p.scenes[sceneIndex()];
+  insert({ ...s, scene_id: id(), title: s.title.slice(0, 110) + " copy" });
+}
+export function split() {
+  const { p, t } = state(),
+    i = sceneIndex(),
+    s = p.scenes[i],
+    cut = roundFrame(t - length(p, i), p.settings.fps),
+    rem = roundFrame(s.duration_seconds - cut, p.settings.fps);
+  if (Math.min(cut, rem) < 0.1)
+    return notify("Move the playhead inside a scene to split it.");
+  const scenes = [...p.scenes];
+  const later = s.shots
+    .filter((x) => x.start >= cut)
+    .map((x) => ({ ...x, start: x.start - cut }));
+  scenes.splice(
+    i,
+    1,
+    {
+      ...s,
+      duration_seconds: cut,
+      shots: s.shots.filter((x) => x.start < cut),
+    },
+    {
+      ...s,
+      scene_id: id(),
+      duration_seconds: rem,
+      trim: s.trim + cut,
+      media_offset: s.media_offset + cut,
+      shots: later,
+      camera: s.shots.filter((x) => x.start < cut).at(-1)?.camera || s.camera,
+    },
+  );
+  edit({ scenes }, length(p, i) + cut);
+}
+export function remove() {
+  const { p } = state(),
+    i = sceneIndex();
+  if (p.scenes.length > 1)
+    edit({ scenes: p.scenes.filter((_, j) => j !== i) }, length(p, i));
+  show("");
+}
+export function move(i: number, j: number) {
+  const { p } = state();
+  if (j < 0 || j >= p.scenes.length || i === j) return;
+  const scenes = [...p.scenes];
+  scenes.splice(j, 0, ...scenes.splice(i, 1));
+  edit({ scenes }, length({ ...p, scenes }, j));
+}
+export function loadProject(p: Project) {
+  set({
+    p,
+    history: [],
+    future: [],
+    t: p.id === "alpine-flight" && p.revision === 1 ? 2.5 : 0,
+    playing: false,
+    page: "Editor",
+    modal: "",
+    status: "Saved",
+  });
+}
+export function play() {
+  const { p, playing, t } = state();
+  set({ playing: !playing, t: t >= length(p) - 1 / p.settings.fps ? 0 : t });
+}

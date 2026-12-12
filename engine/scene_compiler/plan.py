@@ -1,0 +1,94 @@
+import hashlib
+import json
+from dataclasses import dataclass
+
+from engine.assets.library import dependencies
+from engine.core.models import Render, Scene
+
+
+@dataclass
+class Segment:
+    scene: Scene
+    length: int
+    start: int
+    stop: int
+    offset: int
+    key: str
+
+
+def compile_plan(request: Render):
+    p = request.project
+    files = dependencies(p)
+    fps = p.settings.fps
+    cursor = 0
+    segments = []
+    for s in p.scenes:
+        n = max(1, int(s.duration_seconds * fps + 0.5))
+        if not request.scene_id or request.scene_id == s.scene_id:
+            offset = 0 if request.scene_id else cursor
+            start = max(0, request.first - offset)
+            end = n if request.last is None else min(n, request.last + 1 - offset)
+            if end > start:
+                ids = {s.asset_id, *[o.asset_id for o in s.objects]}
+                hashes = {k: a.checksum for k, (a, _) in files.items() if k in ids}
+                data = s.model_dump(
+                    exclude={
+                        "voice",
+                        "trim",
+                        "sources",
+                        "purpose",
+                        "historical_context",
+                        "chapter",
+                        "scene_id",
+                    }
+                )
+                if s.template != "chart":
+                    for key in ("chart", "values", "labels"):
+                        data.pop(key)
+                if not p.settings.subtitles:
+                    data.pop("narration")
+                key = hashlib.sha256(
+                    json.dumps(
+                        [
+                            4
+                            if s.template
+                            in ("character", "vehicle", "aircraft", "model", "route")
+                            else 3,
+                            data,
+                            p.settings.model_dump(),
+                            hashes,
+                            [c.model_dump() for c in p.characters if c.id in ids],
+                        ],
+                        sort_keys=True,
+                    ).encode()
+                ).hexdigest()
+                segments.append(Segment(s, n, start, end, cursor, key))
+        cursor += n
+    if not segments or (
+        request.last is not None
+        and request.last
+        >= sum(
+            int(s.duration_seconds * fps + 0.5)
+            for s in p.scenes
+            if not request.scene_id or s.scene_id == request.scene_id
+        )
+    ):
+        raise ValueError("Frame range outside selection")
+    return segments, files
+
+
+def subtitle_text(segments, fps):
+    def time(n):
+        ms = round(n * 1000 / fps)
+        return f"{ms // 3600000:02}:{ms // 60000 % 60:02}:{ms // 1000 % 60:02},{ms % 1000:03}"
+
+    i = cursor = 0
+    lines = []
+    for seg in segments:
+        if seg.scene.narration:
+            i += 1
+            lines.append(
+                f"{i}\n{time(cursor)} --> {time(cursor + seg.stop - seg.start)}\n{seg.scene.narration}\n"
+            )
+        cursor += seg.stop - seg.start
+    return "\n".join(lines)

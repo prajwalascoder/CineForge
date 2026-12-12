@@ -1,0 +1,580 @@
+{
+  "$defs": {
+    "Camera": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "default": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "preset": {
+          "default": "Tracking shot",
+          "enum": [
+            "Tracking shot",
+            "Dolly in",
+            "Dolly out",
+            "Pan left",
+            "Pan right",
+            "Static",
+            "Orbit",
+            "Aerial",
+            "Close-up"
+          ],
+          "title": "Preset",
+          "type": "string"
+        },
+        "focal_length_mm": {
+          "default": 50,
+          "maximum": 120,
+          "minimum": 18,
+          "title": "Focal Length Mm",
+          "type": "integer"
+        },
+        "target": {
+          "anyOf": [
+            {
+              "maxLength": 200000,
+              "pattern": "^[A-Za-z0-9_-]{1,80}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Target"
+        },
+        "position": {
+          "anyOf": [
+            {
+              "maxItems": 3,
+              "minItems": 3,
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Position"
+        },
+        "aperture": {
+          "default": 0,
+          "maximum": 32,
+          "minimum": 0,
+          "title": "Aperture",
+          "type": "number"
+        },
+        "shake": {
+          "default": 0,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Shake",
+          "type": "number"
+        }
+      },
+      "title": "Camera",
+      "type": "object"
+    },
+    "Environment": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "default": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "preset": {
+          "default": "mountains",
+          "enum": [
+            "mountains",
+            "airport",
+            "studio",
+            "office",
+            "road",
+            "ocean"
+          ],
+          "title": "Preset",
+          "type": "string"
+        },
+        "weather": {
+          "default": "clear",
+          "enum": [
+            "clear",
+            "clouds",
+            "fog"
+          ],
+          "title": "Weather",
+          "type": "string"
+        },
+        "time_of_day": {
+          "default": "sunset",
+          "enum": [
+            "day",
+            "sunset",
+            "night"
+          ],
+          "title": "Time Of Day",
+          "type": "string"
+        }
+      },
+      "title": "Environment",
+      "type": "object"
+    },
+    "Lighting": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "default": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "preset": {
+          "default": "Golden hour",
+          "enum": [
+            "Golden hour",
+            "Daylight",
+            "Cool dusk",
+            "Low key",
+            "Overcast",
+            "Moonlight",
+            "Studio"
+          ],
+          "title": "Preset",
+          "type": "string"
+        },
+        "intensity": {
+          "default": 100,
+          "maximum": 180,
+          "minimum": 10,
+          "title": "Intensity",
+          "type": "integer"
+        }
+      },
+      "title": "Lighting",
+      "type": "object"
+    },
+    "Object": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "default": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "id": {
+          "maxLength": 200000,
+          "pattern": "^[A-Za-z0-9_-]{1,80}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "asset_id": {
+          "maxLength": 200000,
+          "pattern": "^[A-Za-z0-9_-]{1,80}$",
+          "title": "Asset Id",
+          "type": "string"
+        },
+        "position": {
+          "default": [
+            0,
+            0,
+            0
+          ],
+          "maxItems": 3,
+          "minItems": 3,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Position",
+          "type": "array"
+        },
+        "rotation": {
+          "default": [
+            0,
+            0,
+            0
+          ],
+          "maxItems": 3,
+          "minItems": 3,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Rotation",
+          "type": "array"
+        },
+        "scale": {
+          "default": 1,
+          "exclusiveMinimum": 0,
+          "maximum": 1000,
+          "title": "Scale",
+          "type": "number"
+        },
+        "animation": {
+          "default": "static",
+          "enum": [
+            "static",
+            "walk",
+            "run",
+            "wave",
+            "cruise",
+            "bank",
+            "taxi",
+            "orbit",
+            "drive"
+          ],
+          "title": "Animation",
+          "type": "string"
+        },
+        "color": {
+          "default": "#dce6f2",
+          "maxLength": 200000,
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "title": "Color",
+          "type": "string"
+        },
+        "roughness": {
+          "default": 0.38,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Roughness",
+          "type": "number"
+        },
+        "metallic": {
+          "default": 0.12,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Metallic",
+          "type": "number"
+        }
+      },
+      "required": [
+        "asset_id"
+      ],
+      "title": "Object",
+      "type": "object"
+    },
+    "Shot": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "default": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "id": {
+          "maxLength": 200000,
+          "pattern": "^[A-Za-z0-9_-]{1,80}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "start": {
+          "minimum": 0,
+          "title": "Start",
+          "type": "number"
+        },
+        "camera": {
+          "$ref": "#/$defs/Camera"
+        }
+      },
+      "required": [
+        "start",
+        "camera"
+      ],
+      "title": "Shot",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "1.0",
+      "default": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "scene_id": {
+      "maxLength": 200000,
+      "pattern": "^[A-Za-z0-9_-]{1,80}$",
+      "title": "Scene Id",
+      "type": "string"
+    },
+    "title": {
+      "maxLength": 120,
+      "minLength": 1,
+      "title": "Title",
+      "type": "string"
+    },
+    "chapter": {
+      "default": "",
+      "maxLength": 200000,
+      "title": "Chapter",
+      "type": "string"
+    },
+    "duration_seconds": {
+      "default": 8,
+      "maximum": 1800,
+      "minimum": 0.1,
+      "title": "Duration Seconds",
+      "type": "number"
+    },
+    "narration": {
+      "default": "",
+      "maxLength": 200000,
+      "title": "Narration",
+      "type": "string"
+    },
+    "purpose": {
+      "default": "",
+      "maxLength": 200000,
+      "title": "Purpose",
+      "type": "string"
+    },
+    "historical_context": {
+      "default": "",
+      "maxLength": 200000,
+      "title": "Historical Context",
+      "type": "string"
+    },
+    "sources": {
+      "default": [],
+      "items": {
+        "maxLength": 200000,
+        "pattern": "^[A-Za-z0-9_-]{1,80}$",
+        "type": "string"
+      },
+      "title": "Sources",
+      "type": "array"
+    },
+    "classification": {
+      "default": "Illustrative",
+      "enum": [
+        "Illustrative",
+        "Reconstruction",
+        "Speculative",
+        "Verified event"
+      ],
+      "title": "Classification",
+      "type": "string"
+    },
+    "template": {
+      "default": "photo",
+      "enum": [
+        "photo",
+        "aircraft",
+        "character",
+        "vehicle",
+        "model",
+        "route",
+        "title",
+        "video",
+        "chart"
+      ],
+      "title": "Template",
+      "type": "string"
+    },
+    "asset_id": {
+      "anyOf": [
+        {
+          "maxLength": 200000,
+          "pattern": "^[A-Za-z0-9_-]{1,80}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": "alpine",
+      "title": "Asset Id"
+    },
+    "voice": {
+      "anyOf": [
+        {
+          "maxLength": 200000,
+          "pattern": "^[A-Za-z0-9_-]{1,80}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Voice"
+    },
+    "trim": {
+      "default": 0,
+      "maximum": 7200,
+      "minimum": 0,
+      "title": "Trim",
+      "type": "number"
+    },
+    "media_offset": {
+      "default": 0,
+      "maximum": 7200,
+      "minimum": 0,
+      "title": "Media Offset",
+      "type": "number"
+    },
+    "environment": {
+      "$ref": "#/$defs/Environment",
+      "default": {
+        "schema_version": "1.0",
+        "preset": "mountains",
+        "weather": "clear",
+        "time_of_day": "sunset"
+      }
+    },
+    "objects": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/Object"
+      },
+      "title": "Objects",
+      "type": "array"
+    },
+    "camera": {
+      "$ref": "#/$defs/Camera",
+      "default": {
+        "schema_version": "1.0",
+        "preset": "Tracking shot",
+        "focal_length_mm": 50,
+        "target": null,
+        "position": null,
+        "aperture": 0.0,
+        "shake": 0.0
+      }
+    },
+    "shots": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/Shot"
+      },
+      "title": "Shots",
+      "type": "array"
+    },
+    "lighting": {
+      "$ref": "#/$defs/Lighting",
+      "default": {
+        "schema_version": "1.0",
+        "preset": "Golden hour",
+        "intensity": 100
+      }
+    },
+    "overlay": {
+      "default": "",
+      "maxLength": 300,
+      "title": "Overlay",
+      "type": "string"
+    },
+    "transition": {
+      "default": "Cut",
+      "enum": [
+        "Cut",
+        "Fade"
+      ],
+      "title": "Transition",
+      "type": "string"
+    },
+    "seed": {
+      "default": 42,
+      "maximum": 2147483647,
+      "minimum": 0,
+      "title": "Seed",
+      "type": "integer"
+    },
+    "route": {
+      "default": [],
+      "items": {
+        "maxItems": 2,
+        "minItems": 2,
+        "prefixItems": [
+          {
+            "type": "number"
+          },
+          {
+            "type": "number"
+          }
+        ],
+        "type": "array"
+      },
+      "title": "Route",
+      "type": "array"
+    },
+    "chart": {
+      "default": "Bars",
+      "enum": [
+        "Bars",
+        "Line",
+        "Counter"
+      ],
+      "title": "Chart",
+      "type": "string"
+    },
+    "values": {
+      "items": {
+        "maximum": 1000000000,
+        "minimum": 0,
+        "type": "number"
+      },
+      "maxItems": 12,
+      "title": "Values",
+      "type": "array"
+    },
+    "labels": {
+      "items": {
+        "maxLength": 16,
+        "type": "string"
+      },
+      "maxItems": 12,
+      "title": "Labels",
+      "type": "array"
+    },
+    "theme": {
+      "default": "Midnight",
+      "enum": [
+        "Midnight",
+        "Paper",
+        "Blueprint"
+      ],
+      "title": "Theme",
+      "type": "string"
+    }
+  },
+  "required": [
+    "title"
+  ],
+  "title": "Scene",
+  "type": "object"
+}

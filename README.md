@@ -1,0 +1,71 @@
+# CineForge Studio
+
+CineForge is an offline-first documentary editor and render engine. This version is an early working release for a single editor on a trusted machine. It can turn a script and assets into a playable MP4. The procedural 3D templates are for blocking and previs. See [capabilities and limits](docs/STATUS.md) before planning a production.
+
+## Run the studio
+
+Use Python 3.12, Node 24 with npm, and FFmpeg with FFprobe, libx264 and AAC on PATH. Blender 4.5 LTS is required for the 3D render paths. Set the BLENDER_BIN environment variable to the Blender executable if it is outside PATH. Installation needs package registry access or local mirrors. Run commands in the repository root.
+
+1. Create an environment with `python -m venv .venv`. Activate it with `source .venv/bin/activate` on macOS/Linux or `.venv\Scripts\Activate.ps1` in Windows PowerShell.
+2. Install and build once.
+
+```sh
+python -m pip install -r requirements.txt
+npm --prefix apps/studio ci
+npm --prefix apps/studio run build
+python -m engine probe
+```
+
+3. Start the studio. A single server serves the API and production frontend. Keep one server process per data directory.
+
+```sh
+python -m uvicorn apps.api.main:app --host 127.0.0.1 --port 3000
+```
+
+Open [the studio](http://127.0.0.1:3000) in a modern browser. After installation no network service, account, model or API key is needed. Runtime fonts, illustrations and a public-domain land layer ship with the code. For a limited Intel laptop, use Preview, 12 fps, CPU and two samples. Check a single frame before committing to a long render. 4K scenes can consume large amounts of disk and RAM.
+
+## Edit and render
+
+- Open the project name to create, rename, open, save a copy, restore a revision or download a package. Editing autosaves to SQLite. Wait for **Saved locally** before closing. The project switcher is also accessible in Settings on narrow displays.
+- In **Script**, paste or import plain text. Use a line beginning with # for a chapter and one line per scene. **Build storyboard** uses offline rules. Review the proposal, then choose **Replace timeline** to apply it. Storyboard narration is text. Replace any stale voice recording after changing the script.
+- In **Assets**, import trusted local files with a source and licence. Select a photo, model or MP4 and choose **Add as scene**. Audio can replace the selected voice or become the music bed. The importer reuses identical files by SHA-256.
+- In **Editor**, use **Add scene** to insert a template or library visual after the selection. Drag scene rows or video clips to reorder. Drag the right edge to adjust duration. The timeline ruler scrubs, Space plays or pauses, arrows step by frame, S splits, Ctrl/Cmd+D duplicates and Ctrl/Cmd+Z undoes. Timeline locks apply to direct lane edits.
+- Inspector controls change duration, movement, lens and lighting. Open its menu for source links, JSON instructions, visual replacement or a single-frame render. **Shot sequence** adds camera changes at the playhead. The WebGL viewport approximates blocking. Check the Blender result for actual geometry, framing and materials.
+- Select a waveform to trim or replace narration and mix audio. Recording requires an available microphone, browser permission and localhost or HTTPS. The export applies compression, optional normalization, noise reduction and music ducking. The browser mix is approximate.
+- **Export** renders the full timeline, a scene or an inclusive zero-based frame range. Output settings in this dialog apply to one job. **Settings** changes project defaults. **Renders** exposes progress, cancellation, retry, playback, MP4 and SRT. Retry uses the saved job snapshot. Start a new export to include subsequent edits.
+
+## Standalone engine and remote machines
+
+```sh
+python -m engine templates/flight.json flight.mp4
+python -m engine templates/blocking.json blocking.mp4
+python -m scripts.contracts
+```
+
+The headless entry point accepts a Project JSON or a Render JSON wrapping a project, optional scene_id and optional first/last frame indices. See [schemas](schemas) and [operating notes](docs/OPERATIONS.md). The server exposes interactive API documentation at /docs.
+
+Download a project package, copy it to another trusted machine with the same code and rendering tools, and run the worker there. Use separate data roots for the editor and other workers.
+
+```sh
+python -m workers.render CineForge.zip movie.mp4 --profile 720p
+python -m workers.render --watch shared-jobs
+```
+
+For the watch command, copy a package into the shared folder with a temporary name and atomically rename it to a unique name ending in .ready.zip. The worker claims it, validates assets, and writes MP4 and SRT alongside it. A successful package ends in .done.zip. A failure leaves .failed.zip and a diagnostic. After a machine crash, confirm the old worker has stopped before renaming a stranded .working.zip back to .ready.zip. Reuse the same worker data root for cached frames. No public upload endpoint or cluster manager is needed.
+
+## Development and tests
+
+Use `python -m uvicorn apps.api.main:app --port 8765` and `npm --prefix apps/studio run dev` in separate shells for hot reload. For tests, activate the Python environment first. Build the production UI before Playwright. Set CHROMIUM_BIN to an installed Chromium executable or install Playwright Chromium from apps/studio with `npx playwright install chromium`.
+
+```sh
+ruff check
+python -m pytest -q
+npm --prefix apps/studio test
+npm --prefix apps/studio run build
+npm --prefix apps/studio run e2e
+python -m scripts.check_profiles scratch-outputs
+```
+
+The final command is a longer optional workload test. It encodes a repeating ten-minute test and short clips at all delivery sizes. Test output is disposable.
+
+[Release verification](docs/STATUS.md) · [Operation and data flow](docs/OPERATIONS.md) · [Licences and provenance](docs/LICENCES.md)

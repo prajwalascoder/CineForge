@@ -1,0 +1,333 @@
+import asyncio
+import base64
+import json
+import subprocess
+import time
+import zipfile
+from contextlib import asynccontextmanager
+from io import BytesIO
+from threading import Event, Thread
+
+import sqlalchemy as sql
+from fastapi import FastAPI, Form, HTTPException, UploadFile
+from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
+from fastapi.staticfiles import StaticFiles
+from starlette.background import BackgroundTask
+
+from engine.assets import library
+from engine.audio import analysis
+from engine.compositor.movie import render
+from engine.core.config import DATA, ROOT, capabilities
+from engine.core.models import ID, Project, Render, Scene, uid
+from engine.director import provider
+from engine.director.offline import direct, example
+from engine.geospatial.route import layer
+from engine.scene_compiler.plan import compile_plan
+
+from .db import history, jobs, projects, read, rows, save, write
+
+OUTPUT = DATA / "outputs"
+interrupts = {}
+stop = Event()
+
+
+def worker():
+    while not stop.is_set():
+        queued = rows(
+            sql.select(jobs)
+            .where(jobs.c.state == "queued")
+            .order_by(jobs.c.created)
+            .limit(1)
+        )
+        if not queued:
+            stop.wait(0.35)
+            continue
+        item = queued[0]
+        key = item["id"]
+        flag = interrupts.setdefault(key, Event())
+        q = jobs.update().where(jobs.c.id == key)
+        if not write(
+            q.where(jobs.c.state == "queued").values(
+                state="running", detail="Compiling scenes"
+            )
+        ):
+            continue
+
+        def cancel(flag=flag):
+            if flag.is_set() or stop.is_set():
+                raise InterruptedError
+
+        def update(progress, detail, q=q):
+            write(q.values(progress=progress, detail=detail))
+
+        try:
+            render(
+                Render.model_validate_json(item["spec"]),
+                OUTPUT / (key + ".mp4"),
+                update,
+                cancel,
+            )
+            write(q.values(state="complete"))
+        except InterruptedError:
+            write(
+                q.values(
+                    state="cancelled" if flag.is_set() else "queued",
+                    detail="Frames saved",
+                )
+            )
+        except Exception as e:  # noqa: BLE001 - isolate failures to the submitted job
+            err = (
+                e.stderr.decode(errors="replace")[-700:]
+                if isinstance(e, subprocess.CalledProcessError) and e.stderr
+                else str(e)
+            )
+            write(q.values(state="failed", detail=err or type(e).__name__))
+        finally:
+            interrupts.pop(key, None)
+
+
+@asynccontextmanager
+async def lifespan(app):
+    library.seed()
+    if not read("alpine-flight"):
+        save(example())
+    write(
+        jobs.update()
+        .where(jobs.c.state == "running")
+        .values(state="queued", detail="Recovering")
+    )
+    stop.clear()
+    thread = Thread(target=worker, daemon=True)
+    thread.start()
+    yield
+    stop.set()
+    thread.join(timeout=6)
+
+
+app = FastAPI(title="CineForge Studio", lifespan=lifespan)
+
+
+@app.exception_handler(ValueError)
+async def invalid(request, e):
+    return JSONResponse(status_code=422, content={"detail": str(e)})
+
+
+@app.get("/api/features")
+def features():
+    return {"director": provider.configured(), "speech": bool(analysis.speech_tool())}
+
+
+@app.post("/api/suggest")
+def suggest(data: dict[str, str]):
+    return provider.suggestions(data.get("script", ""))
+
+
+@app.post("/api/narrate")
+def narrate(data: dict[str, str]):
+    return analysis.narrate(data.get("text", ""))
+
+
+@app.get("/api/analyse/{key}")
+def analyse(key: ID):
+    return analysis.analyse(key)
+
+
+@app.get("/api/system")
+def system():
+    return capabilities()
+
+
+@app.get("/api/projects")
+def browse():
+    return rows(
+        sql.select(
+            projects.c.id,
+            sql.func.json_extract(projects.c.body, "$.name").label("name"),
+            sql.func.max(projects.c.updated).label("updated"),
+        )
+        .group_by(projects.c.id)
+        .order_by(sql.desc("updated"))
+    )
+
+
+@app.get("/api/projects/{key}")
+def get_project(key: ID, revision: int | None = None):
+    p = read(key, revision)
+    if not p:
+        raise HTTPException(404, "Project unavailable")
+    return p
+
+
+@app.get("/api/projects/{key}/history")
+def revisions(key: ID):
+    return rows(
+        sql.select(projects.c.revision, projects.c.updated)
+        .where(projects.c.id == key)
+        .order_by(projects.c.revision.desc())
+    )
+
+
+@app.post("/api/projects")
+def store(p: Project):
+    result = save(p)
+    if not result:
+        raise HTTPException(409, "A newer revision exists. Reload or save a copy.")
+    return result
+
+
+@app.post("/api/validate")
+def validate(p: Project):
+    library.dependencies(p)
+    return p
+
+
+@app.post("/api/route")
+def map_preview(s: Scene, vertical: bool = False):
+    if s.template != "route":
+        raise ValueError("Expected route")
+    source = None
+    if s.asset_id:
+        a, source = library.fetch(s.asset_id)
+        if a.category != "map":
+            raise ValueError("Expected map asset")
+    image, points, color = layer(s, source, (540, 960) if vertical else (960, 540))
+    buffer = BytesIO()
+    image.save(buffer, "PNG")
+    return {
+        "points": points,
+        "color": color,
+        "background": base64.b64encode(buffer.getvalue()).decode(),
+    }
+
+
+@app.post("/api/direct")
+def storyboard(data: dict[str, str]):
+    return direct(data.get("script", ""))
+
+
+@app.get("/api/assets")
+def assets():
+    return library.listing()
+
+
+@app.post("/api/assets")
+def upload(
+    file: UploadFile,
+    license: str = Form(...),
+    source: str = Form(...),
+    tags: str = Form(""),
+):
+    try:
+        return library.ingest(
+            file.file, file.filename, license, source, tags.split(",") if tags else []
+        )
+    except Exception as e:
+        raise HTTPException(422, f"Cannot import media. {e}") from e
+
+
+@app.get("/api/assets/{key}")
+def asset(key: ID, thumb: bool = False, download: bool = False):
+    a, path = library.fetch(key)
+    if thumb and a.thumbnail:
+        return FileResponse(library.LIB / a.thumbnail)
+    if download or a.category not in ("audio", "video", "photo"):
+        return FileResponse(
+            path, media_type="application/octet-stream", filename=path.name
+        )
+    return FileResponse(path)
+
+
+@app.get("/api/package/{key}")
+def package(key: ID):
+    p = get_project(key)
+    dest = DATA / "jobs" / (uid() + ".zip")
+    with zipfile.ZipFile(dest, "w") as z:
+        z.writestr("project.json", p.model_dump_json(indent=2))
+        for k, (a, file) in library.dependencies(p).items():
+            z.write(file, "assets/" + file.name)
+            z.writestr("assets/" + k + ".json", a.model_dump_json(indent=2))
+            if a.thumbnail:
+                z.write(library.LIB / a.thumbnail, "assets/" + a.thumbnail)
+    return FileResponse(
+        dest, filename="CineForge.zip", background=BackgroundTask(dest.unlink)
+    )
+
+
+@app.get("/api/jobs")
+def list_jobs():
+    return history()
+
+
+@app.get("/api/events")
+async def events():
+    async def changes():
+        last = None
+        while True:
+            payload = json.dumps(await asyncio.to_thread(history))
+            if last != payload:
+                yield f"data: {payload}\n\n"
+                last = payload
+            await asyncio.sleep(0.55)
+
+    return StreamingResponse(
+        changes(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
+
+
+@app.post("/api/jobs")
+def submit(r: Render):
+    segments, _ = compile_plan(r)
+    key = uid()
+    name = segments[0].scene.title if r.scene_id else r.project.name
+    write(
+        jobs.insert().values(
+            id=key,
+            created=time.time(),
+            project=r.project.id,
+            name=name + " · " + r.project.settings.profile,
+            state="queued",
+            progress=0,
+            detail="Waiting",
+            spec=r.model_dump_json(),
+        )
+    )
+    return {"id": key}
+
+
+@app.post("/api/jobs/{key}/cancel")
+def cancel_job(key: ID):
+    if (
+        not write(
+            jobs.update()
+            .where(jobs.c.id == key, jobs.c.state == "queued")
+            .values(state="cancelled", detail="Cancelled")
+        )
+        and key in interrupts
+    ):
+        interrupts[key].set()
+    return {"id": key}
+
+
+@app.post("/api/jobs/{key}/retry")
+def retry(key: ID):
+    job = rows(sql.select(jobs.c.spec).where(jobs.c.id == key))
+    if not job:
+        raise HTTPException(404)
+    return submit(Render.model_validate_json(job[0]["spec"]))
+
+
+@app.get("/api/output/{key}.{ext}")
+def output(key: ID, ext: str, download: bool = False):
+    path = OUTPUT / (key + "." + ext)
+    if ext not in ("mp4", "srt") or not path.is_file():
+        raise HTTPException(404)
+    return FileResponse(
+        path, filename=f"CineForge-{key[:6]}.{ext}" if download else None
+    )
+
+
+dist = ROOT / "apps/studio/dist"
+if dist.is_dir():
+    app.mount("/", StaticFiles(directory=dist, html=True), name="studio")
