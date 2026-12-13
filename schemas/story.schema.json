@@ -777,6 +777,10 @@
         "preset": {
           "default": "mountains",
           "enum": [
+            "space",
+            "underwater",
+            "laboratory",
+            "control_room",
             "mountains",
             "airport",
             "studio",
@@ -1183,6 +1187,20 @@
           "default": "1.0",
           "title": "Schema Version",
           "type": "string"
+        },
+        "mass_kg": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "maximum": 100000,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Mass Kg"
         },
         "motion": {
           "anyOf": [

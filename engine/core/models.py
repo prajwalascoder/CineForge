@@ -243,6 +243,7 @@ class Grip(Model):
 
 
 class Object(Model):
+    mass_kg: float | None = Field(None, gt=0, le=100000, exclude_if=lambda x: x is None)
     motion: MotionOptions | None = Field(None, exclude_if=lambda v: v is None)
     follow_path: bool = Field(False, exclude_if=lambda x: not x)
     grip: Grip | None = Field(None, exclude_if=lambda x: x is None)
@@ -309,6 +310,10 @@ class Lighting(Model):
 
 class Environment(Model):
     preset: Literal[
+        "space",
+        "underwater",
+        "laboratory",
+        "control_room",
         "mountains",
         "airport",
         "studio",
@@ -532,6 +537,19 @@ class Scene(Model):
 
     @model_validator(mode="after")
     def check(self):
+        for body in self.objects:
+            if body.mass_kg is not None and (
+                not self.cinematic
+                or self.environment.preset != "studio"
+                or body.asset_id != "cf_bearing"
+                or body.animation != "static"
+                or body.grip
+                or body.position[2] < 0.24 * body.scale
+                or any(t.target == body.id for t in self.tracks)
+            ):
+                raise ValueError(
+                    "Rigid bearings require a free studio body above the deck"
+                )
         if self.film and not self.cinematic:
             raise ValueError("Film requires a Blender stage")
         if self.film and set(self.film.surfaces) - {o.id for o in self.objects}:
@@ -613,6 +631,7 @@ class Scene(Model):
         ids = {o.id for o in self.objects}
         if self.direction:
             pins = {
+                "cf_motor": {"rotor", "stator", "bearing"},
                 "landform": {"plant", "launch"},
                 "station": {"tower"},
                 "lift": {"car", "landing", "depth"},
@@ -869,7 +888,10 @@ class Project(Model):
             self.settings.profile != "Preview"
             or self.settings.backend != "CPU"
             or any(
-                not s.film or s.projection or s.film.surfaces or s.environment.hdri
+                s.template != "route"
+                and (
+                    not s.film or s.projection or s.film.surfaces or s.environment.hdri
+                )
                 for s in self.scenes
             )
         ):

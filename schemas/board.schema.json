@@ -1,0 +1,1044 @@
+{
+  "$defs": {
+    "Beat": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "default": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "id": {
+          "maxLength": 200000,
+          "pattern": "^[A-Za-z0-9_-]{1,80}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "chapter": {
+          "default": "",
+          "maxLength": 200000,
+          "title": "Chapter",
+          "type": "string"
+        },
+        "purpose": {
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Purpose",
+          "type": "string"
+        },
+        "environment": {
+          "maxLength": 200000,
+          "pattern": "^[A-Za-z0-9_-]{1,80}$",
+          "title": "Environment",
+          "type": "string"
+        },
+        "duration": {
+          "maximum": 1800,
+          "minimum": 0.25,
+          "title": "Duration",
+          "type": "number"
+        },
+        "subjects": {
+          "items": {
+            "maxLength": 200000,
+            "pattern": "^[A-Za-z0-9_-]{1,80}$",
+            "type": "string"
+          },
+          "maxItems": 64,
+          "minItems": 1,
+          "title": "Subjects",
+          "type": "array"
+        },
+        "events": {
+          "items": {
+            "$ref": "#/$defs/Event"
+          },
+          "maxItems": 1024,
+          "title": "Events",
+          "type": "array"
+        },
+        "cameras": {
+          "items": {
+            "$ref": "#/$defs/Camera"
+          },
+          "maxItems": 64,
+          "title": "Cameras",
+          "type": "array"
+        },
+        "lighting": {
+          "default": "Studio",
+          "enum": [
+            "Golden hour",
+            "Daylight",
+            "Cool dusk",
+            "Low key",
+            "Overcast",
+            "Moonlight",
+            "Studio",
+            "Industrial",
+            "Hangar",
+            "Volumetric",
+            "Night exterior"
+          ],
+          "title": "Lighting",
+          "type": "string"
+        },
+        "weather": {
+          "default": "clear",
+          "maxLength": 200000,
+          "pattern": "^[A-Za-z0-9_-]{1,80}$",
+          "title": "Weather",
+          "type": "string"
+        },
+        "obstacles": {
+          "items": {
+            "maxItems": 4,
+            "minItems": 4,
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array"
+          },
+          "maxItems": 64,
+          "title": "Obstacles",
+          "type": "array"
+        },
+        "route": {
+          "items": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array"
+          },
+          "maxItems": 500,
+          "title": "Route",
+          "type": "array"
+        },
+        "seed": {
+          "default": 42,
+          "maximum": 2147483647,
+          "minimum": 0,
+          "title": "Seed",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "purpose",
+        "environment",
+        "duration",
+        "subjects"
+      ],
+      "title": "Beat",
+      "type": "object"
+    },
+    "Camera": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "default": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "lag": {
+          "default": 0,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Lag",
+          "type": "number"
+        },
+        "control": {
+          "anyOf": [
+            {
+              "maxItems": 3,
+              "minItems": 3,
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Control"
+        },
+        "compose": {
+          "default": false,
+          "title": "Compose",
+          "type": "boolean"
+        },
+        "preset": {
+          "default": "Tracking shot",
+          "enum": [
+            "Tracking shot",
+            "Dolly in",
+            "Dolly out",
+            "Pan left",
+            "Pan right",
+            "Static",
+            "Orbit",
+            "Aerial",
+            "Close-up",
+            "Establishing",
+            "Wide",
+            "Medium",
+            "Low angle",
+            "Top down",
+            "Over shoulder",
+            "POV",
+            "Crane",
+            "Detail",
+            "Extreme close-up"
+          ],
+          "title": "Preset",
+          "type": "string"
+        },
+        "focal_length_mm": {
+          "default": 50,
+          "maximum": 120,
+          "minimum": 18,
+          "title": "Focal Length Mm",
+          "type": "integer"
+        },
+        "target": {
+          "anyOf": [
+            {
+              "maxLength": 200000,
+              "pattern": "^[A-Za-z0-9_-]{1,80}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Target"
+        },
+        "position": {
+          "anyOf": [
+            {
+              "maxItems": 3,
+              "minItems": 3,
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Position"
+        },
+        "end_position": {
+          "anyOf": [
+            {
+              "maxItems": 3,
+              "minItems": 3,
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "End Position"
+        },
+        "offset": {
+          "default": [
+            0,
+            0,
+            0
+          ],
+          "maxItems": 3,
+          "minItems": 3,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Offset",
+          "type": "array"
+        },
+        "end_offset": {
+          "anyOf": [
+            {
+              "maxItems": 3,
+              "minItems": 3,
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "End Offset"
+        },
+        "follow": {
+          "default": true,
+          "title": "Follow",
+          "type": "boolean"
+        },
+        "focus_distance": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Focus Distance"
+        },
+        "aperture": {
+          "default": 0,
+          "maximum": 32,
+          "minimum": 0,
+          "title": "Aperture",
+          "type": "number"
+        },
+        "shake": {
+          "default": 0,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Shake",
+          "type": "number"
+        }
+      },
+      "title": "Camera",
+      "type": "object"
+    },
+    "Cue": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "default": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "time": {
+          "maximum": 1800,
+          "minimum": 0,
+          "title": "Time",
+          "type": "number"
+        },
+        "value": {
+          "maxItems": 3,
+          "minItems": 3,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Value",
+          "type": "array"
+        },
+        "interpolation": {
+          "default": "smooth",
+          "enum": [
+            "linear",
+            "smooth",
+            "hold",
+            "spline",
+            "ease"
+          ],
+          "title": "Interpolation",
+          "type": "string"
+        }
+      },
+      "required": [
+        "time",
+        "value"
+      ],
+      "title": "Cue",
+      "type": "object"
+    },
+    "Entity": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "default": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "id": {
+          "maxLength": 200000,
+          "pattern": "^[A-Za-z0-9_-]{1,80}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "human",
+            "animal",
+            "vehicle",
+            "machine",
+            "object",
+            "environment",
+            "scientific",
+            "abstract"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "subject": {
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Subject",
+          "type": "string"
+        },
+        "geometry": {
+          "anyOf": [
+            {
+              "maxLength": 200000,
+              "pattern": "^[A-Za-z0-9_-]{1,80}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Geometry"
+        },
+        "material": {
+          "default": "#839fae",
+          "maxLength": 200000,
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "title": "Material",
+          "type": "string"
+        },
+        "position": {
+          "default": [
+            0,
+            0,
+            0
+          ],
+          "maxItems": 3,
+          "minItems": 3,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Position",
+          "type": "array"
+        },
+        "rotation": {
+          "default": [
+            0,
+            0,
+            0
+          ],
+          "maxItems": 3,
+          "minItems": 3,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Rotation",
+          "type": "array"
+        },
+        "scale": {
+          "default": 1,
+          "exclusiveMinimum": 0,
+          "maximum": 100,
+          "title": "Scale",
+          "type": "number"
+        },
+        "skeleton": {
+          "anyOf": [
+            {
+              "maxLength": 200000,
+              "pattern": "^[A-Za-z0-9_-]{1,80}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Skeleton"
+        },
+        "tracks": {
+          "items": {
+            "$ref": "#/$defs/Track"
+          },
+          "title": "Tracks",
+          "type": "array"
+        },
+        "physics": {
+          "$ref": "#/$defs/Physics",
+          "default": {
+            "schema_version": "1.0",
+            "mode": "kinematic",
+            "mass": 1.0,
+            "radius": 0.3,
+            "collision": "none",
+            "velocity": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "behavior": {
+          "default": "idle",
+          "maxLength": 200000,
+          "pattern": "^[A-Za-z0-9_-]{1,80}$",
+          "title": "Behavior",
+          "type": "string"
+        },
+        "anchors": {
+          "additionalProperties": {
+            "maxItems": 3,
+            "minItems": 3,
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array"
+          },
+          "propertyNames": {
+            "enum": [
+              "grip",
+              "seat",
+              "handle",
+              "desk",
+              "tool",
+              "document",
+              "control",
+              "joint",
+              "attachment",
+              "surface"
+            ]
+          },
+          "title": "Anchors",
+          "type": "object"
+        },
+        "parent": {
+          "anyOf": [
+            {
+              "maxLength": 200000,
+              "pattern": "^[A-Za-z0-9_-]{1,80}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Parent"
+        },
+        "dependencies": {
+          "items": {
+            "maxLength": 200000,
+            "pattern": "^[A-Za-z0-9_-]{1,80}$",
+            "type": "string"
+          },
+          "title": "Dependencies",
+          "type": "array"
+        },
+        "lod": {
+          "default": "auto",
+          "enum": [
+            "auto",
+            "proxy",
+            "full"
+          ],
+          "title": "Lod",
+          "type": "string"
+        },
+        "metadata": {
+          "additionalProperties": {
+            "maxLength": 120,
+            "minLength": 1,
+            "type": "string"
+          },
+          "propertyNames": {
+            "maxLength": 120,
+            "minLength": 1
+          },
+          "title": "Metadata",
+          "type": "object"
+        },
+        "version": {
+          "default": 1,
+          "minimum": 1,
+          "title": "Version",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "subject"
+      ],
+      "title": "Entity",
+      "type": "object"
+    },
+    "Event": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "default": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "id": {
+          "maxLength": 200000,
+          "pattern": "^[A-Za-z0-9_-]{1,80}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "actor": {
+          "maxLength": 200000,
+          "pattern": "^[A-Za-z0-9_-]{1,80}$",
+          "title": "Actor",
+          "type": "string"
+        },
+        "recipient": {
+          "anyOf": [
+            {
+              "maxLength": 200000,
+              "pattern": "^[A-Za-z0-9_-]{1,80}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Recipient"
+        },
+        "action": {
+          "maxLength": 200000,
+          "pattern": "^[A-Za-z0-9_-]{1,80}$",
+          "title": "Action",
+          "type": "string"
+        },
+        "start": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Start",
+          "type": "number"
+        },
+        "end": {
+          "exclusiveMinimum": 0,
+          "title": "End",
+          "type": "number"
+        },
+        "target": {
+          "anyOf": [
+            {
+              "maxLength": 200000,
+              "pattern": "^[A-Za-z0-9_-]{1,80}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Target"
+        },
+        "anchor": {
+          "anyOf": [
+            {
+              "enum": [
+                "grip",
+                "seat",
+                "handle",
+                "desk",
+                "tool",
+                "document",
+                "control",
+                "joint",
+                "attachment",
+                "surface"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Anchor"
+        },
+        "after": {
+          "items": {
+            "maxLength": 200000,
+            "pattern": "^[A-Za-z0-9_-]{1,80}$",
+            "type": "string"
+          },
+          "title": "After",
+          "type": "array"
+        },
+        "destination": {
+          "anyOf": [
+            {
+              "maxItems": 3,
+              "minItems": 3,
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Destination"
+        },
+        "amount": {
+          "default": 1,
+          "maximum": 500,
+          "minimum": -500,
+          "title": "Amount",
+          "type": "number"
+        }
+      },
+      "required": [
+        "id",
+        "actor",
+        "action",
+        "end"
+      ],
+      "title": "Event",
+      "type": "object"
+    },
+    "Physics": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "default": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "mode": {
+          "default": "kinematic",
+          "maxLength": 200000,
+          "pattern": "^[A-Za-z0-9_-]{1,80}$",
+          "title": "Mode",
+          "type": "string"
+        },
+        "mass": {
+          "default": 1,
+          "exclusiveMinimum": 0,
+          "maximum": 100000,
+          "title": "Mass",
+          "type": "number"
+        },
+        "radius": {
+          "default": 0.3,
+          "exclusiveMinimum": 0,
+          "maximum": 100,
+          "title": "Radius",
+          "type": "number"
+        },
+        "collision": {
+          "default": "none",
+          "enum": [
+            "none",
+            "disc",
+            "box",
+            "sphere"
+          ],
+          "title": "Collision",
+          "type": "string"
+        },
+        "velocity": {
+          "default": [
+            0,
+            0,
+            0
+          ],
+          "maxItems": 3,
+          "minItems": 3,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Velocity",
+          "type": "array"
+        }
+      },
+      "title": "Physics",
+      "type": "object"
+    },
+    "Source": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "default": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "id": {
+          "maxLength": 200000,
+          "pattern": "^[A-Za-z0-9_-]{1,80}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "citation": {
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Citation",
+          "type": "string"
+        },
+        "reference": {
+          "maxLength": 200000,
+          "title": "Reference",
+          "type": "string"
+        },
+        "verified": {
+          "default": false,
+          "title": "Verified",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "citation",
+        "reference"
+      ],
+      "title": "Source",
+      "type": "object"
+    },
+    "Track": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "default": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "target": {
+          "maxLength": 200000,
+          "pattern": "^[A-Za-z0-9_-]{1,80}$",
+          "title": "Target",
+          "type": "string"
+        },
+        "channel": {
+          "enum": [
+            "location",
+            "rotation",
+            "gear",
+            "power",
+            "explode",
+            "spin",
+            "light",
+            "door",
+            "wind",
+            "travel",
+            "alarm"
+          ],
+          "title": "Channel",
+          "type": "string"
+        },
+        "keys": {
+          "items": {
+            "$ref": "#/$defs/Cue"
+          },
+          "maxItems": 4096,
+          "minItems": 2,
+          "title": "Keys",
+          "type": "array"
+        }
+      },
+      "required": [
+        "target",
+        "channel",
+        "keys"
+      ],
+      "title": "Track",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "1.0",
+      "default": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "objective": {
+      "maxLength": 120,
+      "minLength": 1,
+      "title": "Objective",
+      "type": "string"
+    },
+    "entities": {
+      "items": {
+        "$ref": "#/$defs/Entity"
+      },
+      "maxItems": 1000,
+      "minItems": 1,
+      "title": "Entities",
+      "type": "array"
+    },
+    "beats": {
+      "items": {
+        "$ref": "#/$defs/Beat"
+      },
+      "maxItems": 1000,
+      "minItems": 1,
+      "title": "Beats",
+      "type": "array"
+    },
+    "classification": {
+      "default": "Illustrative",
+      "enum": [
+        "Fictional",
+        "Illustrative",
+        "Reconstruction",
+        "Verified event"
+      ],
+      "title": "Classification",
+      "type": "string"
+    },
+    "sources": {
+      "items": {
+        "$ref": "#/$defs/Source"
+      },
+      "title": "Sources",
+      "type": "array"
+    },
+    "style": {
+      "default": "Investigative",
+      "enum": [
+        "Investigative",
+        "Aviation",
+        "Geographical",
+        "Engineering"
+      ],
+      "title": "Style",
+      "type": "string"
+    }
+  },
+  "required": [
+    "objective",
+    "entities",
+    "beats"
+  ],
+  "title": "Board",
+  "type": "object"
+}
