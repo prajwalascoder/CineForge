@@ -17,6 +17,7 @@ from engine.core.models import (
 from engine.director.coverage import coverage
 from engine.director.humans import cast
 from engine.director.shots import track
+from engine.renderer.stage.recipes import parameters
 from engine.scene_compiler.world import World
 
 
@@ -74,6 +75,7 @@ def stage(beat, items, world, after, paths, actions, settings, scene):
         obj = Object(
             id=actor.id,
             asset_id=items[actor.id],
+            parameters=parameters(items[actor.id], actor.metadata),
             position=actor.position,
             rotation=actor.rotation,
             scale=actor.scale,
@@ -136,7 +138,12 @@ def stage(beat, items, world, after, paths, actions, settings, scene):
                 obj.follow_path = True
                 rows = channels[e.actor, "location"]
                 for i, point in enumerate(path):
-                    rows[e.start + i * span / (len(path) - 1)] = (point, "ease")
+                    rows[e.start + i * span / (len(path) - 1)] = (
+                        point,
+                        "linear"
+                        if obj.asset_id in ("cf_train", "cf_spacecraft")
+                        else "ease",
+                    )
             elif e.action in ("rotate", "explode"):
                 mechanical = obj.asset_id in ("cf_motor", "turbine")
                 channel = "spin" if mechanical else "rotation"
@@ -189,6 +196,8 @@ def stage(beat, items, world, after, paths, actions, settings, scene):
     rig = {
         "ocean": "sunset" if beat.lighting == "Golden hour" else "airfield",
         "road": "airfield",
+        "valley": "airfield",
+        "settlement": "airfield",
         "airport": "airfield",
         "underwater": "underground",
         "space": "product",
@@ -202,15 +211,32 @@ def stage(beat, items, world, after, paths, actions, settings, scene):
         cinematic=True,
         objects=objects,
         template="character" if human else "vehicle" if vehicle else "engineering",
-        environment=Environment(preset=env, weather=beat.weather),
+        environment=Environment(
+            preset=env,
+            weather=beat.weather if beat.weather in ("clouds", "fog") else "clear",
+            time_of_day=beat.time_of_day
+            or ("sunset" if beat.lighting == "Golden hour" else "day"),
+        ),
         lighting=Lighting(preset=beat.lighting),
         film=Film(
             rig=rig,
+            weather=beat.weather
+            if beat.weather in ("rain", "snow", "dust")
+            else "clear",
+            wind=0.6 if beat.weather in ("rain", "snow", "dust") else 0,
             theme="engineering" if not human else "investigative",
             glow=0.09 if env == "space" else 0.03,
-            exposure=0.1 if env == "ocean" else 0,
+            exposure=0.1 if env == "ocean" else 0.36 if env == "settlement" else 0,
             vignette=0.1,
-            haze=0.018 if env == "underwater" else 0,
+            haze=0.018
+            if env == "underwater"
+            else 0.018
+            if beat.weather == "fog"
+            else 0.002
+            if env == "valley"
+            else 0.003
+            if env == "settlement"
+            else 0,
         ),
         shots=cuts,
         camera=cuts[0].camera,
@@ -219,7 +245,7 @@ def stage(beat, items, world, after, paths, actions, settings, scene):
     )
 
 
-def compile_board(board, settings, assets):
+def compile_board(board, settings, assets, matched=None):
     world = World(entities={e.id: e for e in board.entities})
     scenes = []
     changes = []
@@ -235,6 +261,14 @@ def compile_board(board, settings, assets):
                 "engineer": "industrial",
                 "scientist": "medical",
             }.get(e.subject, "business")
+            if any(
+                e.id in b.subjects and b.environment == "settlement"
+                for b in board.beats
+            ):
+                char.persona.collection = "jacket"
+                char.persona.trousers = "#50382c"
+                char.persona.accessories = []
+                char.coat = ("#80402b", "#34534b", "#856538")[index % 3]
             actors.append(char)
             assets[e.id] = char.id
     for beat in board.beats:
@@ -290,6 +324,11 @@ def compile_board(board, settings, assets):
             result = Scene(**scene, template="route", asset_id="land", route=beat.route)
         else:
             result = stage(beat, assets, world, after, paths, actions, settings, scene)
+        if matched:
+            for obj in result.objects:
+                if (beat.id, obj.id) in matched:
+                    obj.clip_id, obj.motion = matched[beat.id, obj.id]
+                    result.actions = [a for a in result.actions if a.target != obj.id]
         for transition in after.history:
             k = transition["actor"]
             if after.entities[k].physics.mode == "rigid":

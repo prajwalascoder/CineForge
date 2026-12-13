@@ -20,6 +20,10 @@ class Segment:
 
 def renderer_revision(scene: Scene, characters=()):
     """Invalidate affected image caches when the corresponding renderer changes."""
+    if scene.environment.preset == "settlement":
+        return 61
+    if scene.environment.preset == "valley" or any(o.parameters for o in scene.objects):
+        return 60
     if scene.environment.preset == "underwater" or (
         scene.environment.preset == "airport" and scene.environment.weather == "clouds"
     ):

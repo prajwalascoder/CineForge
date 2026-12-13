@@ -255,6 +255,7 @@ def blender_frames(seg, p, files, indices, tmp, cancel, stage=None):
             stage("Compiling Blender scenes")
         begin = time.monotonic()
         peak = 0
+        setup = None
         with log.open("a") as f:
             proc = subprocess.Popen(
                 [
@@ -280,10 +281,13 @@ def blender_frames(seg, p, files, indices, tmp, cancel, stage=None):
                             peak = max(peak, psutil.Process(proc.pid).memory_info().rss)
                         except psutil.NoSuchProcess:
                             pass
-                    if stage and stages.is_file():
+                    if stages.is_file():
                         lines = stages.read_text(encoding="utf8").split("\n")[:-1]
                         for name in lines[emitted:]:
-                            stage(name)
+                            if name == "Rendering frames":
+                                setup = round(time.monotonic() - begin, 3)
+                            if stage:
+                                stage(name)
                         emitted = len(lines)
                     while remaining and (tmp / f"{remaining[0]}.ready").exists():
                         yield remaining.pop(0)
@@ -301,6 +305,10 @@ def blender_frames(seg, p, files, indices, tmp, cancel, stage=None):
                             {
                                 "seconds": round(time.monotonic() - begin, 3),
                                 "peak_rss": peak,
+                                "setup": setup,
+                                "size": p.settings.size,
+                                "environment": s.environment.preset,
+                                "samples": p.settings.samples,
                                 "frames": len(attempted) - len(remaining),
                                 "backend": "CPU viewport"
                                 if p.settings.viewport

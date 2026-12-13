@@ -36,6 +36,97 @@ def coverage(beat, entities, vertical):
                 focal_length_mm=44,
             )
         ]
+    elif env == "valley":
+        length = 11.8 * int(subject.metadata.get("gen_cars", 3))
+        d = max(23, length * 1.32) * (1.7 if vertical else 1)
+        default = [
+            Camera(
+                target=target,
+                preset="Tracking shot",
+                position=(0.53 * d, -d, 8),
+                end_position=(0.27 * d, -0.88 * d, 4.2),
+                offset=(0, 0, 2),
+                end_offset=(0, 0, 0.9),
+                focal_length_mm=32,
+            ),
+            Camera(
+                target=target,
+                preset="Tracking shot",
+                position=(length / 2 + 10, -10, 2.2),
+                end_position=(length / 2 + 5, -13, 4.4),
+                offset=(length / 2 - 3, 0, 0),
+                focal_length_mm=37,
+            ),
+            Camera(
+                target=target,
+                preset="Aerial",
+                position=(-0.35 * d, -d, 12),
+                end_position=(-0.71 * d, -d, 19),
+                offset=(0, 0, 2.2),
+                focal_length_mm=31,
+            ),
+        ]
+    elif env == "settlement":
+        town = next((k for k in beat.subjects if entities[k].kind == "object"), target)
+        default = [
+            Camera(
+                target=town,
+                preset="Establishing",
+                position=(9, -21, 9),
+                end_position=(2, -15, 4.5),
+                focal_length_mm=33,
+            )
+        ]
+        if target != town:
+            default.append(
+                Camera(
+                    target=town,
+                    preset="Tracking shot",
+                    position=(-2, -7, 2.1),
+                    end_position=(12, -9, 3.1),
+                    offset=(-2, -2, -0.83),
+                    end_offset=(9, -2, -0.61),
+                    focal_length_mm=33,
+                )
+            )
+    elif (
+        env == "space"
+        and any(
+            entities[k].subject in ("spacecraft", "orbiter", "space probe")
+            for k in beat.subjects
+        )
+        and any(entities[k].subject in ("planet", "world") for k in beat.subjects)
+    ):
+        planet = next(
+            k for k in beat.subjects if entities[k].subject in ("planet", "world")
+        )
+        craft = next(k for k in beat.subjects if entities[k].kind == "vehicle")
+        d = 1.75 if vertical else 1
+        default = [
+            Camera(
+                target=planet,
+                preset="Dolly in",
+                position=(-1, -5.1 * d, 2.2),
+                end_position=(0.2, -3.7 * d, 1.28),
+                focal_length_mm=41,
+            ),
+            Camera(
+                target=craft,
+                preset="Tracking shot",
+                position=(0.25, -1.62 * d, 0.64),
+                end_position=(-0.32, -2.25 * d, 0.42),
+                focal_length_mm=47,
+            ),
+        ]
+        graphics = [
+            Graphic(
+                kind="label",
+                text="Illustrative orbit",
+                detail="Scale and time compressed",
+                end=min(4, duration),
+                position=(0.05, 0.81),
+            )
+        ]
     elif env == "space":
         center = next((k for k in beat.subjects if not entities[k].parent), target)
         distance = 24 if vertical else 16

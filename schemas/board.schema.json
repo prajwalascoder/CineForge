@@ -84,6 +84,24 @@
           "title": "Lighting",
           "type": "string"
         },
+        "time_of_day": {
+          "anyOf": [
+            {
+              "enum": [
+                "day",
+                "sunrise",
+                "sunset",
+                "night"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Time Of Day"
+        },
         "weather": {
           "default": "clear",
           "maxLength": 200000,

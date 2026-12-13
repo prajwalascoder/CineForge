@@ -649,6 +649,8 @@
             "underwater",
             "laboratory",
             "control_room",
+            "valley",
+            "settlement",
             "mountains",
             "airport",
             "studio",
@@ -699,6 +701,7 @@
           "default": "sunset",
           "enum": [
             "day",
+            "sunrise",
             "sunset",
             "night"
           ],
@@ -1274,6 +1277,18 @@
           "default": "1.0",
           "title": "Schema Version",
           "type": "string"
+        },
+        "parameters": {
+          "patternProperties": {
+            "^[A-Za-z0-9_-]{1,80}$": {
+              "type": "integer"
+            }
+          },
+          "propertyNames": {
+            "maxLength": 200000
+          },
+          "title": "Parameters",
+          "type": "object"
         },
         "mass_kg": {
           "anyOf": [

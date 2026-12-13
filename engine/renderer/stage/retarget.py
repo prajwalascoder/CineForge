@@ -2,43 +2,12 @@
 
 import itertools
 import math
-import re
 from pathlib import Path
 
 import bpy
 from imports import read
 from kit import key, scene, smooth
-
-CORE = {"Pelvis", "Spine", "Head"} | {
-    stem + tag
-    for stem in ("Thigh", "Shin", "Foot", "Arm", "Forearm", "Hand")
-    for tag in (".L", ".R")
-}
-
-
-def canonical(name):
-    n = re.sub("[^a-z0-9]", "", name.lower().split(":")[-1]).removeprefix("mixamorig")
-    aliases = {
-        "hips": "Pelvis",
-        "pelvis": "Pelvis",
-        "spine": "Spine",
-        "head": "Head",
-        "neck": "Neck",
-    }
-    for word, tag in (("left", ".L"), ("right", ".R")):
-        for src, dst in [
-            ("upleg", "Thigh"),
-            ("leg", "Shin"),
-            ("foot", "Foot"),
-            ("arm", "Arm"),
-            ("forearm", "Forearm"),
-            ("hand", "Hand"),
-            ("shoulder", "Shoulder"),
-            ("toebase", "Toe"),
-        ]:
-            aliases[word + src] = dst + tag
-            aliases[(dst + tag[1]).lower()] = dst + tag
-    return aliases.get(n)
+from skeleton import CORE, canonical
 
 
 def validate_matrix(mat):

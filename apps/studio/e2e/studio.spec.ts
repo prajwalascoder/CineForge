@@ -305,3 +305,59 @@ test("Cancel an active Blender render and resume completed frames", async ({
   });
   await expect(page.locator(".job")).toContainText(/[1-9]\d* reused/);
 });
+
+test("Asset plan, offline discovery and a selective scene render", async ({
+  page,
+}) => {
+  test.setTimeout(150000);
+  const acquisitions: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().includes("/api/acquisition/"))
+      acquisitions.push(request.url());
+  });
+  await page.goto("/");
+  const btn = (name: string) => page.getByRole("button", { name, exact: true });
+  await btn("New prompt").click();
+  const prompt = page.getByLabel("Cinematic prompt");
+  await prompt.fill("A desk lamp rotates for 1 second.");
+  await btn("Generate Storyboard").click();
+  await expect(page.locator(".manifest")).toContainText("CC0-1.0");
+  await expect(page.locator(".manifest")).toContainText("Downloads disabled");
+  expect(acquisitions).toHaveLength(0);
+  await expect(btn("Generate Preview")).toHaveCount(0);
+  await btn("Open asset library").click();
+  await btn("Generate").click();
+  await expect(prompt).toHaveValue("A desk lamp rotates for 1 second.");
+  await prompt.fill(
+    "Scene 1: 0–1s A train with 2 cars travels in a valley. Scene 2: 1–2s A rocky planet rotates.",
+  );
+  await btn("Generate Storyboard").click();
+  await expect(page.locator("article.beat")).toHaveCount(2);
+  await page.locator(".manifest summary").first().click();
+  await expect(page.locator(".manifest")).toContainText("cars 2");
+  await expect(page.locator(".beat").first()).toContainText("triangles");
+  await page.getByLabel("Preview quality").selectOption("director");
+  const request = page.waitForRequest(
+    (r) => r.url().endsWith("/api/jobs") && r.method() === "POST",
+  );
+  await btn("Regenerate scene 2 preview").click();
+  const payload = (await request).postDataJSON();
+  expect(payload.scene_id).toBe("scene2");
+  expect(payload.refresh).toBe(true);
+  const video = page.getByLabel("Generated video");
+  await expect(video).toBeVisible({ timeout: 110000 });
+  await expect
+    .poll(() =>
+      video.evaluate((v: HTMLVideoElement) => [
+        v.videoWidth,
+        v.videoHeight,
+        v.duration,
+      ]),
+    )
+    .toEqual([1280, 720, 1]);
+  await btn("Assets").click();
+  await page.getByText("Library usage", { exact: true }).click();
+  await page.getByLabel("Search assets").fill("train");
+  await expect(page.locator(".libraryUsage")).toContainText("cars 2");
+  await expect(page.locator(".libraryUsage")).toContainText("Current project");
+});

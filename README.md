@@ -12,10 +12,36 @@ See [Phase 3 lighting, character motion and camera studies](docs/PHASE3.md) for 
 
 1. Choose **New prompt** to clear a previous draft. Enter text and optionally set duration, style, aspect, resolution and fps. Default output is 1080p at 24 fps, in landscape. Explicit output controls take precedence over prompt settings. A duration must agree with the timed cuts.
 2. **Generate Storyboard** checks the timeline, capabilities and assets. Review the subjects, camera choices and lighting. A valid result automatically becomes a separate project. Unavailable models or actions block rendering. Change the prompt and generate again to revise the plan.
-3. **Generate Preview** renders a lightweight 360p MP4. Watch live frames, progress and logs, cancel or resume, and play the result here. Fast preview uses 12 fps. Smooth preview uses 24 fps when the native renderer is installed.
+3. **Generate Preview** renders a continuous MP4. Choose Fast at 360p and 12 fps, Smooth at 360p and 24 fps or Director at 720p and 24 fps. Watch live frames, progress and logs, cancel or resume, and play the result here.
 4. **Render Final Video** submits the reviewed scenes at the planned size and rate. Choose **Native · fast HD** before planning for a fast desktop export with simplified shading, or Cycles for path tracing. Cycles can take hours on CPU. Both use background Blender. Play the completed video and click **MP4** to save it. **Renders** keeps previous jobs.
 
 The offline parser supports a limited vocabulary. See [available capabilities](CAPABILITY_MATRIX.md), [architecture](docs/ARCHITECTURE.md), [known limitations](docs/KNOWN_ISSUES.md) and [measured results](docs/RENDERING_BENCHMARKS.md). A configured model and Board JSON are optional advanced modes. **Editor**, **Review**, **Assets** and the photo screenplay remain available.
+
+## Phase 5 · Assets and procedural scenes
+
+Try **A train with 3 cars travels through a mountain valley at sunrise for 8 seconds.** Open **Asset plan** after generating the storyboard. Each subject shows its role, required detail, motion, generator settings or file, source and unresolved requirements. The scene cards show estimated complexity, camera adjustments and a preview button for just that scene. Final export still uses the full project. The [capability matrix](CAPABILITY_MATRIX.md) distinguishes tested combinations from unsupported requests.
+
+- **Assets → Import** accepts trusted local models and animation. Supply an accurate source, licence, commercial-use status and specific subject tags. A glTF bundle can contain one model and its relative resources in a ZIP. Check the preview, materials, rig and scale. Choose a quality tier in Assets and save the review. Production approval is a separate decision. Replan the prompt to apply a review or replace a missing item.
+- **Assets → Library usage** lists files, generated model settings and project counts across saved revisions. Search by subject, inspect the project IDs or download the inventory. Exact file duplicates reuse their registered identity. Saved procedural models are reproducible recipes. They share scene cache entries when all render inputs also match.
+- A saved plan and project keep the selected IDs, motion and generator settings. A prompt draft can survive workspace switches in the same browser tab. Use **New prompt** to start over. For long productions, use short, independent scenes and keep the data directory and original imports together.
+
+### Optional model acquisition
+
+Studio can suggest the [reviewed Poly Haven lamp](https://polyhaven.com/a/desk_lamp_arm_01) from its local [catalogue](assets/licences.json). Planning requires no network access. Downloads default to off. To allow a specific workstation to request downloads, its owner can place the following JSON in `$CINEFORGE_HOME/acquisition.json` (default `data/acquisition.json`).
+
+```json
+{
+  "enabled": true,
+  "providers": ["polyhaven"],
+  "licences": ["CC0-1.0"],
+  "attribution": true,
+  "max_asset_bytes": 33554432,
+  "max_total_bytes": 268435456,
+  "cache": "downloads"
+}
+```
+
+The cache folder must be below `CINEFORGE_ASSET_CACHE` or the default data library. Limits apply to the source bundle and cumulative cached source bytes. Leave room for imported derivatives, thumbnails and renders. Only a catalogue entry with permitted terms, size and provider can be requested. Choose **Approve download** for an individual offer, inspect the imported model and save your quality review. To disable acquisition again set `enabled` to false. Already imported files remain usable offline. The [earlier CLI](docs/PHASE2.md) observes the same policy for network access.
 
 ## Run the studio
 

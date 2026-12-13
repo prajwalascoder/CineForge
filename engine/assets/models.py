@@ -58,3 +58,106 @@ def inspect_model(path, thumbnail, axis):
             detail = (e.stdout + e.stderr).decode(errors="replace")
             raise ValueError("Blender import failed. " + detail[-650:]) from e
         return json.loads(out.read_text())
+
+
+# Only packed assets reach Blender. ZIP resources remain in memory, never extracted.
+LIMIT = 128 << 20
+
+
+def archive(stream):
+    from pathlib import PurePosixPath
+    from zipfile import BadZipFile, ZipFile
+
+    try:
+        with ZipFile(stream) as z:
+            items = z.infolist()
+            if len(items) > 128 or sum(i.file_size for i in items) > LIMIT:
+                raise ValueError("Archive exceeds limits")
+            files = {}
+            seen = set()
+            for i in items:
+                key = i.filename
+                path = PurePosixPath(key)
+                if (
+                    path.is_absolute()
+                    or ".." in path.parts
+                    or ":" in key
+                    or "\\" in key
+                    or key.casefold() in seen
+                    or i.flag_bits & 1
+                    or (i.external_attr >> 28) == 10
+                    or i.file_size > max(1, i.compress_size) * 250
+                ):
+                    raise ValueError("Unsafe archive entry")
+                seen.add(key.casefold())
+                if i.is_dir():
+                    continue
+                if path.suffix.lower() not in (
+                    ".gltf",
+                    ".glb",
+                    ".bin",
+                    ".png",
+                    ".jpeg",
+                    ".jpg",
+                    ".webp",
+                ):
+                    raise ValueError("Expected only glTF resources")
+                files[key] = z.read(i)
+            models = [k for k in files if k.lower().endswith((".gltf", ".glb"))]
+            if len(models) != 1:
+                raise ValueError("Choose exactly one glTF or GLB model")
+            model = models[0]
+            packed = files.pop(model)
+            if model.lower().endswith(".gltf"):
+                base = PurePosixPath(model).parent
+                packed = embed_gltf(
+                    json.loads(packed),
+                    {
+                        str(PurePosixPath(k).relative_to(base)): v
+                        for k, v in files.items()
+                    },
+                )
+            elif files:
+                raise ValueError("GLB must be self-contained")
+            return model, packed
+    except BadZipFile as e:
+        raise ValueError("Invalid model archive") from e
+
+
+def validate_container(path):
+    import struct
+
+    ext = path.suffix.lower()
+    if ext == ".obj":
+        with path.open("rb") as stream:
+            if any(line.lstrip().lower().startswith(b"mtllib") for line in stream):
+                raise ValueError("Pack OBJ materials into GLB first")
+    if ext not in (".gltf", ".glb"):
+        return
+    if ext == ".glb":
+        with path.open("rb") as f:
+            head = f.read(20)
+            if len(head) != 20:
+                raise ValueError("Truncated GLB")
+            magic, version, size, length, kind = struct.unpack("<4sIII4s", head)
+            if (
+                magic != b"glTF"
+                or version != 2
+                or size != path.stat().st_size
+                or kind != b"JSON"
+                or length > 32 << 20
+            ):
+                raise ValueError("Invalid GLB container")
+            doc = json.loads(f.read(length))
+    else:
+        doc = json.loads(path.read_bytes())
+    if doc.get("asset", {}).get("version") != "2.0":
+        raise ValueError("Expected glTF 2.0")
+    for field in ("buffers", "images"):
+        for item in doc.get(field, []):
+            if "uri" in item and not item["uri"].startswith("data:"):
+                raise ValueError(
+                    "Missing dependencies. Embed textures and buffers or use GLB."
+                )
+    if sum(x.get("count", 0) for x in doc.get("accessors", [])) > 20000000:
+        raise ValueError("Geometry exceeds import limit")

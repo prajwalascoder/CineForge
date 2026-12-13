@@ -124,7 +124,7 @@ def environment(env, bg, tree, fps, length):
     light("Ceiling", "AREA", (0, 0, 3.1), "dff7ff", 310, 4, (0, 0, 0))
 
 
-def motor(root, sample, fps, length):
+def motor(root, sample, fps, length, params):
     rotor = pivot("pin_rotor", parent=root)
     stator = pivot("pin_stator", parent=root)
     bearing = pivot("pin_bearing", parent=root)
@@ -132,8 +132,9 @@ def motor(root, sample, fps, length):
     cyl("Shaft", zero, 0.105, 2.8, steel, rotor, axis, edge=0.016)
     cyl("Rotor laminations", zero, 0.436, 1.21, navy, rotor, axis, edge=0.022)
     enamel = mat("d66e32", 0.75, 0.25)
-    for j in range(18):
-        a = j * tau / 18
+    slots = params["slots"]
+    for j in range(slots):
+        a = j * tau / slots
         box(
             "Conductor",
             (0, 0.431 * cos(a), 0.431 * sin(a)),
@@ -142,10 +143,12 @@ def motor(root, sample, fps, length):
             rotor,
             rot=(a, 0, 0),
         )
+        if params["cutaway"] and 1.65 < a < 3.85:
+            continue
         box(
             "Winding",
             (0, 0.592 * cos(a), 0.592 * sin(a)),
-            (1.44, 0.224, 0.15),
+            (1.44, 0.224, min(0.17, 2.8 / slots)),
             enamel,
             stator,
             0.045,
@@ -160,7 +163,21 @@ def motor(root, sample, fps, length):
             0.009,
             rot=(a, 0, 0),
         )
-    ring("Stator", 0, 0.79, 1.31, 0.094, navy, stator)
+    if params["cutaway"]:
+        for j in range(64):
+            a = tau * j / 64
+            if 1.65 < a < 3.85:
+                continue
+            box(
+                "Sectioned stator",
+                (0, 0.742 * cos(a), 0.742 * sin(a)),
+                (1.31, 0.095, 0.075),
+                copper if j in (16, 40) else navy,
+                stator,
+                rot=(a, 0, 0),
+            )
+    else:
+        ring("Stator", 0, 0.79, 1.31, 0.094, navy, stator)
     ring("Race", 0, 0.49, 0.18, 0.091, steel, bearing)
     ring("Hub", 0, 0.21, 0.21, 0.10, steel, bearing)
     for j in range(11):
@@ -222,11 +239,25 @@ def rov(root, sample, fps, length):
 
 
 def build(asset, root, sample, fps, length, obj):
+    from recipes import RECIPES
+
+    params = (
+        RECIPES[asset].validate(obj.get("parameters", {})) if asset in RECIPES else {}
+    )
+    if asset in RECIPES:
+        root["generator"] = asset
+        root["recipe_version"] = RECIPES[asset].version
+        for name, value in params.items():
+            root[name] = value
+    if asset in ("cf_spacecraft", "cf_train", "cf_settlement"):
+        from fabrication import BUILD
+
+        return BUILD[asset](root, sample, fps, length, params)
     if asset == "cf_bearing":
         ball("Bearing", zero, (0.24,) * 3, steel, root, n=40)
         return zero, 4.2
     if asset == "cf_motor":
-        return motor(root, sample, fps, length)
+        return motor(root, sample, fps, length, params)
     if asset == "cf_submarine":
         return submarine(root, fps, length, obj["color"])
     if asset == "cf_wreck":
@@ -257,6 +288,12 @@ def build(asset, root, sample, fps, length, obj):
         )
         return zero, 14
     if asset == "cf_planet":
+        from fabrication import bands, rocky
+
+        if params["rings"]:
+            bands(root)
+        if params["rocky"]:
+            return rocky(root)
         ball("Cloud deck", zero, (0.793,) * 3, mat("43769a", grain=4), root, n=72)
         colors = [
             mat(c, grain=8) for c in ("accdd0", "65939e", "254664", "d3ac85", "376688")

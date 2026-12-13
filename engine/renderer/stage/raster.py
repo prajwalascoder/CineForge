@@ -85,7 +85,7 @@ def moving(o):
 
 
 class Viewport:
-    def __init__(self, scene, film, size, aa=2, environment=None):
+    def __init__(self, scene, film, size, aa=2, environment=None, time_of_day=None):
         self.scene = scene
         self.film = film
         self.size = size
@@ -127,7 +127,9 @@ class Viewport:
         rig = {"space": 3, "underwater": 4}.get(environment, rig)
         if environment == "ocean" and film["rig"] == "sunset":
             rig = 5
-        self.distance = (4, 66, 7, 15, 8, 21)[rig]
+        if environment in ("valley", "settlement") and time_of_day == "sunrise":
+            rig = 6
+        self.distance = (4, 66, 7, 15, 8, 21, 66)[rig]
         lib.begin(rig, len(table), table.ctypes.data, len(lamps), lights.ctypes.data)
         self.dynamic = []
         self.count = 0

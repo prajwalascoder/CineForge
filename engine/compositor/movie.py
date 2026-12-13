@@ -67,6 +67,7 @@ def render(
         temp = Path(directory)
         audio = mix(segments, p, files, temp, cancel)
         report(94, f"Composing video · Encoding H.264 · {total} frames")
+        encoding = time.monotonic()
         movie = temp / "encode.mp4"
         fps = p.settings.fps
         log = temp / "ffmpeg.log"
@@ -116,7 +117,10 @@ def render(
                     if proc.poll() is None:
                         proc.kill()
                     raise
-        report(99, "Validating output · Checking streams")
+        report(
+            99,
+            f"Validating output · Checking streams · encoding {time.monotonic() - encoding:.2f}s",
+        )
         streams = json.loads(
             run(["ffprobe", "-v", "error", "-show_streams", "-of", "json", str(movie)])
         )["streams"]

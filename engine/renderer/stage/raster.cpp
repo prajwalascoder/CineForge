@@ -3,6 +3,7 @@
 // shadow map and screen-space contact shading. Coordinates are in metres.
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 #include <cstdint>
 #include <vector>
 #include <thread>
@@ -142,6 +143,7 @@ struct Stage {
         for (int i = 2; i < count; i++)
             screen.raster<true>(dst[0], dst[i - 1], dst[i], t.mat);
     }
+    bool landscape() const { return rig == 1 || rig == 6; }
     float light_at(V p) {
         V s = shadow(p);
         int x = int(s.x), y = int(s.y);
@@ -150,12 +152,12 @@ struct Stage {
         float sum = 0;
         for (int j = -1; j <= 1; ++j)
             for (int i = -1; i <= 1; ++i)
-                sum += shade.get(x + i, y + j).z >= s.z - (rig == 1 ? .46f : .069f);
+                sum += shade.get(x + i, y + j).z >= s.z - (landscape() ? .46f : .069f);
         return sum / 9.f;
     }
     float contact(int x, int y, float d) {
         float result = 0;
-        float radius = rig == 1 ? 2.8f : .22f;
+        float radius = landscape() ? 2.8f : .22f;
         for (int r : {3, 8, 17}) {
             if (x < r || x + r >= screen.w || y < r || y + r >= screen.h)
                 continue;
@@ -193,6 +195,13 @@ struct Stage {
             if (rig == 3) return {.002f, .005f, .016f};
             if (rig == 4) return water(ray, 100.f, lerp({.001f, .018f, .035f}, {.02f, .34f, .46f}, sat(.32f + ray.z)));
             float cloud = sin(ray.z * 96 + sin(ray.x * 7 + time * .04f) + sin(ray.x * 15) * .43f);
+            if (rig == 6) {
+                float a = sat(ray.unit().dot(sun));
+                float disc = sat((a - .99977f) * 62000);
+                V gradient = lerp({2.2f,.61f,.19f}, {.14f,.26f,.59f},
+                                  sat((ray.z-.15f)*3.2f + .07f*cloud));
+                return gradient + V{1,.61f,.24f} * (disc*16 + powf(a,75)*1.8f);
+            }
             if (rig == 5) {
                 float a = sat(ray.unit().dot(sun));
                 float disc = sat((a - .99970f) * 70000);
@@ -245,6 +254,8 @@ struct Stage {
                 float falloff = sat(1 - (d.dot(d)-z*z)/sq(.11f+z*s.slope));
                 lighting = lighting + V{.74f,1,1} * (falloff * 115.f * sat(-n.dot(d.unit()))/(1+d.dot(d)));
             }
+        } else if (rig == 6) {
+            lighting = lighting * .83f + V{1,.45f,.14f} * (4.1f * diffuse * shadow);
         } else if (rig == 1) {
             lighting = lighting + V{.23f, .214f, .218f} * sat(-n.y);
             lighting = lighting + V{1.0f, .686f, .428f} * (2.67f * diffuse * shadow);
@@ -281,6 +292,8 @@ struct Stage {
                   (env + highlights + V{1, .79f, .6f} * (spec * shadow * 2.25f)) *
                       lerp({1, 1, 1}, base, metal) * sheen;
         color = color * contact(x, y, q.z) + base * m.glow;
+        if (rig == 3 && fabsf(m.grain - 11.21f) < .001f)
+            color = color + V{.16f,.52f,1.0f} * (sq(sq(rim)) * 1.7f);
         if (p.z < .04f) {
             for (V v : feet) {
                 float ellipse = sq((p.x - v.x) / .231f) + sq((p.y - v.y) / .104f);
@@ -291,6 +304,12 @@ struct Stage {
             float d = q.z * sqrtf(ray.dot(ray));
             V sea = lerp({.001f,.018f,.035f},{.02f,.34f,.46f},sat(.32f + ray.z));
             return water(ray, d, lerp(color, sea, 1-expf(-d*haze*2.05f)));
+        }
+        if (rig == 6 && haze > 0) {
+            // Scattered light grows down the valley and peaks toward the sun.
+            float forwardScatter = powf(sat(r.dot(sun)), 29);
+            V mist = V{.66f,.32f,.19f} + V{2.7f,1.08f,.27f} * forwardScatter;
+            return lerp(color, mist, 1 - expf(-q.z * haze * 1.45f));
         }
         if (haze > 0)
             color = lerp(color, {.76f, .797f, .86f}, 1 - expf(-q.z * haze));
@@ -339,7 +358,8 @@ EXPORT void render(int w, int h, int aa, const Matrix *camera, float factor, flo
     st.zoom = factor * w * aa;
     st.sun = (st.rig == 1 ? V{-5, 4, 2.4f} : V{-3, -6, 3.4f}).unit();
     if (st.rig == 5) st.sun = V{-.49f,1,.057f}.unit();
-    float scale = 1024.f / (st.rig == 1 ? 132.f : 16.f);
+    if (st.rig == 6) st.sun = V{-.46f,1,.24f}.unit();
+    float scale = 1024.f / (st.landscape() ? 132.f : 16.f);
     st.horizontal = st.sun.cross({0, 0, 1}).unit() * scale;
     st.vertical = st.horizontal.cross(st.sun);
     for (const auto &tri : st.triangles)
@@ -375,6 +395,8 @@ EXPORT void render(int w, int h, int aa, const Matrix *camera, float factor, flo
             }
     };
     int threads = min(6u, max(1u, thread::hardware_concurrency()));
+    if (const char *limit = getenv("CINEFORGE_THREADS"))
+        threads = clamp(atoi(limit), 1, min(32, int(max(1u, thread::hardware_concurrency()))));
     vector<thread> workers;
     for (int i = 1; i < threads; ++i)
         workers.emplace_back(scan, h*i/threads, h*(i+1)/threads);

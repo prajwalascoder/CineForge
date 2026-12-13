@@ -120,6 +120,17 @@ export type Project = {
   }[];
 };
 export type Asset = {
+  approved?: boolean;
+  quality?: string;
+  skeleton?: string;
+  rig_issues?: string[];
+  quality_score?: number;
+  suggested_quality?: string;
+  material_quality?: string;
+  rig_quality?: string;
+  purpose?: string;
+  period?: string;
+  polygons?: number;
   id: string;
   name: string;
   category: string;

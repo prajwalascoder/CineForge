@@ -1,8 +1,22 @@
 # CineForge Studio development status
 
+## 14 December 2026 · Phase 5 representative implementation
+
+Started at `39f6971` on the sole branch, main, in the existing CineForge root. The root marker, recovery record, repository integrity, remotes, working tree and duplicate implementation checks were reviewed first. Three Chromium tests then exercised the previous workflow, including timed cuts, animated output through background Blender, playback and MP4 export. No separate application or data migration was needed.
+
+- **5A** adds semantic requirements, project and library ranking, dependency checks, model inspection, ZIP intake, an opt-in provider adapter and a reusable inventory. One individually approved [Poly Haven desk lamp](https://polyhaven.com/a/desk_lamp_arm_01) was processed in an isolated library. Its alias resolved to the same model offline. Acquisition was disabled again. No downloaded source entered Git.
+- **5B** adds bounded, versioned parameters for trains, spacecraft, settlements, planets and electric motors, including real component motion. The existing survey vessel, submarine and wreck were integrated into the revised prompt handling.
+- **5C** adds named skeleton family recognition, constrained humanoid gesture matching, procedural terrain, buildings, rail, conifers, wind and weather integration. The synthetic transfer checks used Blender. A compatible one-second nod was selected and rendered.
+- **5D** adds scene estimates, measured setup and encoding times, native thread control, automatic framing rules and a 720p Director preview. In the existing UI, Generate shows resolution and animation decisions and can regenerate one scene. Assets supports semantic lookup, review and usage inspection.
+- **Verification** exercised six accepted demonstration prompts through the real UI for 93 seconds at 360p12, plus the two-second lamp study. The whale brief remained blocked with the missing mesh, rig, motion and species adapter identified. Framing was revised and rerendered for D and G. A sunrise misclassification and native lighting defect were corrected and F was rerendered. [Measurements and prompts](docs/RENDERING_BENCHMARKS.md) separate rendered results from production estimates.
+- **Regression** passed 175 Python tests with Blender, 163 with 12 skips when Blender was disabled, four Vitest tests, type checking, the production build and 11 Chromium tests. The browser tests cover cancellation, recovery, the original workflow, offline discovery and selective rendering. Unit tests use mocked corrupt responses and synthetic timing fixtures. A separate live download was authorized for the single verified model. Optional AI services were not called. Starlette test-client and frontend bundle-size warnings remain.
+- **Data preservation** was checked on four local data roots. All 24 saved project revisions revalidated, and rows for projects and 16 historical job records matched their pre-restart SQLite backups. No jobs were active during restarts.
+
+This is partial coverage of the larger Phase 5 brief. General model generation, unrestricted motion transfer, animal production, film-quality visual correction, advanced simulations and cross-platform production benchmarks remain open. See the [capability matrix](CAPABILITY_MATRIX.md) and [known limits](docs/KNOWN_ISSUES.md).
+
 ## 13 December 2026 · prompt workflow repair
 
-The single checkout at `/Users/prajwalkm/CineForge` was clean on main at bb4b89a when the repair started. The root marker, integrity scan, branch and remote checks found one application. No project, source directory or database was removed. This is a repair to the existing cinematic system. Phase 5 has not started.
+The single checkout at `/Users/prajwalkm/CineForge` was clean on main at bb4b89a when the repair started. The root marker, integrity scan, branch and remote checks found one application. No project, source directory or database was removed. This is a repair to the existing cinematic system. This work preceded Phase 5.
 
 The former default Script panel called the photo and title planner at `/api/direct`. The separate cinematic director already accepted text but interpreted every non-empty line as a scene, split total duration evenly and sent the user out to another workspace. The supplied expedition failed on the overview, scene descriptions and individual output settings. Neither a submarine nor a wreck existed in the capability registry. The preview renderer was also restricted to its lowest output profile.
 

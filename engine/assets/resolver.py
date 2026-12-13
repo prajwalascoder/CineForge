@@ -1,9 +1,11 @@
 """Rank compatible installed objects. Explicit selections fail closed."""
 
-from engine.assets import library
+from engine.assets import library, providers
+from engine.assets.intelligence import rank, relevance, rights
 from engine.core.semantic import Finding
+from engine.renderer.stage.recipes import RECIPES, parameters
 
-PROCEDURAL = frozenset(
+PROCEDURAL = frozenset(RECIPES) | frozenset(
     {
         "cf_planet",
         "cf_star",
@@ -24,79 +26,153 @@ SOURCES = {
 }
 
 
-def resolve(entity, spec, actions, assets, project_ids=()):
-    name = entity.subject.casefold()
-    candidates = []
+def resolve(entity, spec, actions, assets, project_ids=(), need=None):
     reasons = []
+    choices = []
+
+    def reject(a, msg):
+        reasons.append(f"{a.name} · {msg}")
+        if need:
+            need.evidence.append(f"{a.id} rejected · {msg}")
+
     for a in assets:
         if entity.geometry:
             if a.id != entity.geometry:
                 continue
-        elif name not in {a.name.casefold(), *[t.casefold() for t in a.tags]}:
+        elif not relevance(a, entity.subject):
+            continue
+        if not entity.geometry and relevance(a, entity.subject) < 90:
+            reject(a, "Tag the exact subject before automatic use")
             continue
         if (
             a.category != "model"
-            or a.quality not in ("hero", "midground")
             or not a.polygons
+            or a.quality not in ("hero", "midground", "background")
         ):
-            reasons.append("Review model quality and mesh")
+            reject(a, "Review model quality and mesh")
             continue
-        if (
-            a.commercial_use != "allowed"
-            or a.license.lower() in ("unknown", "unspecified")
-            or a.source.lower() == "unknown"
-        ):
-            reasons.append("Confirm source and commercial licence")
+        if not rights(a):
+            reject(a, "Confirm source and commercial licence")
             continue
         if (
             a.missing
             or a.scale <= 0
-            or not a.dimensions
-            or not all(d > 0 for d in a.dimensions)
+            or len(a.dimensions) != 3
+            or min(a.dimensions) <= 0
         ):
-            reasons.append("Repair missing textures, scale or bounds")
+            reject(a, "Repair missing textures, scale or bounds")
             continue
         if (
-            spec.id in ("submarine", "wreck")
-            or entity.kind in ("human", "animal")
-            or set(actions)
-            - {
-                "rotate",
-                "sail",
-                "drive",
-                "fly",
-                "dive",
-                "stop",
-            }
+            need
+            and not a.approved
+            and (
+                need.detail == "hero"
+                or (need.detail != "background" and a.quality == "background")
+            )
         ):
-            reasons.append("Rig or component animation needs a dedicated adapter")
+            reject(a, "Explicit production approval required for this shot")
+            continue
+        if (
+            spec.id
+            in ("submarine", "wreck", "train", "motor", "spacecraft", "settlement")
+            or entity.kind in ("human", "animal", "environment")
+            or set(actions) - {"rotate", "sail", "drive", "fly", "dive", "stop"}
+        ):
+            reject(a, "Rig or component animation needs a dedicated adapter")
             continue
         if entity.skeleton and a.rig != entity.skeleton:
-            reasons.append("Rig mismatch")
+            reject(a, "Rig mismatch")
             continue
-        candidates.append(
-            (a.id in project_ids, a.quality == "hero", a.version, a.id, a)
+        priority = (
+            rank(a, need, project_ids, explicit=bool(entity.geometry))
+            if need
+            else (a.approved, a.id in project_ids, a.quality == "hero", a.version, a.id)
         )
-    for *_, a in sorted(candidates, reverse=True, key=lambda v: v[:-1]):
+        if not priority:
+            reject(a, "Rig, physical dimensions or period mismatch")
+            continue
+        choices.append((priority, a))
+    selected = None
+    for score, a in sorted(choices, reverse=True, key=lambda row: row[0]):
         try:
-            for key in [a.id, *a.dependencies, *entity.dependencies]:
+            pending = [a.id, *entity.dependencies]
+            checked = set()
+            while pending:
+                key = pending.pop()
+                if key in checked:
+                    continue
+                checked.add(key)
                 item, file = library.fetch(key)
                 if not file.is_file() or library.sha(file) != item.checksum:
                     raise ValueError("Missing or changed " + key)
-            return a.id, Finding(
-                subject=entity.id,
-                state="Ready",
-                detail=f"{a.name} v{a.version} · {a.source} · {a.license} · {a.checksum}",
+                pending.extend(item.dependencies)
+                if not rights(item):
+                    raise ValueError("Unconfirmed dependency rights " + key)
+            if need:
+                need.alternatives.append(
+                    {
+                        "id": a.id,
+                        "name": a.name,
+                        "approved": a.approved,
+                        "quality": a.quality,
+                        "score": score[2],
+                        "project": a.id in project_ids,
+                    }
+                )
+            if not selected:
+                selected = a
+                if need:
+                    need.dependencies = sorted(checked - {a.id})
+        except (OSError, ValueError) as exc:
+            reject(a, str(exc))
+    if selected:
+        a = selected
+        if need:
+            need.source, need.licence, need.checksum, need.attribution = (
+                a.source,
+                a.license,
+                a.checksum,
+                a.attribution,
             )
-        except ValueError as exc:
-            reasons.append(str(exc))
-    asset = spec.assets[0]
+            need.triangles = a.polygons * 2
+            need.texture_bytes = sum(w * h * 4 for w, h in a.texture_sizes.values())
+            need.evidence.append(
+                "Validated the explicitly selected model"
+                if entity.geometry
+                else "Ranked by production approval, project reuse, semantic fit, detail and version"
+            )
+        return a.id, Finding(
+            subject=entity.id,
+            state="Ready",
+            detail=f"{a.name} v{a.version} · {a.source} · {a.license} · {a.checksum}",
+        )
     if entity.geometry or spec.status == "Requires assets" or entity.dependencies:
-        reason = (
+        if need:
+            need.offers = providers.discover(entity.subject)
+        why = (
             ", ".join(dict.fromkeys(reasons))
             or "Import and tag a compatible licensed asset"
         )
-        return None, Finding(subject=entity.id, state="Requires asset", detail=reason)
+        if entity.kind == "animal":
+            why = (
+                f"Missing verified {entity.subject} mesh, {need.rig if need else 'species'} rig and compatible swim cycle. "
+                + why
+            )
+        return None, Finding(subject=entity.id, state="Requires asset", detail=why)
+    asset = spec.assets[0]
+    if need:
+        if asset in RECIPES:
+            recipe = RECIPES[asset]
+            need.parameters = parameters(asset, entity.metadata)
+            need.material = recipe.material
+            need.triangles = recipe.triangles
+        need.source = "CineForge" if asset != "land" else "Natural Earth"
+        need.licence = (
+            "Original procedural work" if asset != "land" else "Public domain"
+        )
+        need.evidence.append(
+            "No compatible reviewed local model · using registered generator " + asset
+        )
     return asset, Finding(
         subject=entity.id,
         state="Ready",

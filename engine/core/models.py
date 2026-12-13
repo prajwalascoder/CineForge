@@ -124,12 +124,29 @@ class Character(Model):
 
 
 class QualityReview(Model):
+    approved: bool = False
+    period: str = ""
+    purpose: str = ""
     quality: Literal["placeholder", "background", "midground", "hero", "unrated"]
     material_quality: Name
     rig_quality: Name
 
 
 class Asset(Model):
+    approved: bool = False
+    period: str = ""
+    purpose: str = ""
+    attribution: str = ""
+    normal_map: bool = False
+    normalized_dimensions: list[float] = []
+    skeleton: str = ""
+    hierarchy: dict[str, str] = {}
+    bone_axes: dict[str, Vec] = {}
+    rig_issues: list[str] = []
+    clip_seconds: dict[str, float] = {}
+    quality_score: int = 0
+    suggested_quality: str = ""
+    processing_seconds: float = 0
     quality: Literal["placeholder", "background", "midground", "hero", "unrated"] = (
         "unrated"
     )
@@ -243,6 +260,18 @@ class Grip(Model):
 
 
 class Object(Model):
+    parameters: dict[ID, int] = Field(default_factory=dict, exclude_if=lambda v: not v)
+
+    @model_validator(mode="after")
+    def check_generator(self):
+        from engine.renderer.stage.recipes import RECIPES
+
+        if self.parameters:
+            if self.asset_id not in RECIPES:
+                raise ValueError("Unsupported generator")
+            RECIPES[self.asset_id].validate(self.parameters)
+        return self
+
     mass_kg: float | None = Field(None, gt=0, le=100000, exclude_if=lambda x: x is None)
     motion: MotionOptions | None = Field(None, exclude_if=lambda v: v is None)
     follow_path: bool = Field(False, exclude_if=lambda x: not x)
@@ -314,6 +343,8 @@ class Environment(Model):
         "underwater",
         "laboratory",
         "control_room",
+        "valley",
+        "settlement",
         "mountains",
         "airport",
         "studio",
@@ -335,7 +366,7 @@ class Environment(Model):
     ] = "mountains"
     hdri: ID | None = None
     weather: Literal["clear", "clouds", "fog"] = "clear"
-    time_of_day: Literal["day", "sunset", "night"] = "sunset"
+    time_of_day: Literal["day", "sunrise", "sunset", "night"] = "sunset"
 
 
 Style = Literal["Investigative", "Aviation", "Geographical", "Engineering"]

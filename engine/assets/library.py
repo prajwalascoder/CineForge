@@ -1,13 +1,16 @@
 import hashlib
 import json
 import os
-import shutil
+from io import BytesIO
 from pathlib import Path
+from threading import RLock
+from time import monotonic
 
 import numpy as np
 from PIL import Image, ImageOps
 
-from engine.assets.models import inspect_model
+from engine.assets.intelligence import assess, search
+from engine.assets.models import LIMIT, archive, inspect_model, validate_container
 from engine.core.config import DATA, ROOT, run
 from engine.core.models import Asset, uid
 
@@ -122,21 +125,14 @@ def inspect(
         != "FeatureCollection"
     ):
         raise ValueError("Expected a GeoJSON FeatureCollection")
-    if ext == "gltf":
-        doc = json.loads(path.read_text())
-        if any(
-            "uri" in item and not item["uri"].startswith("data:")
-            for field in ("images", "buffers")
-            for item in doc.get(field, [])
-        ):
-            raise ValueError(
-                "Missing dependencies. Embed textures and buffers or use GLB."
-            )
     if cat in ("model", "animation"):
+        validate_container(path)
         info = inspect_model(path, thumb, axis)
         if info["animations"] and info["bones"] and not info["polygons"]:
             info["category"] = "animation"
         a = Asset.model_validate({**a.model_dump(), **info})
+        a.normalized_dimensions = [round(d * a.scale, 6) for d in a.dimensions]
+        a.quality_score, a.suggested_quality = assess(a)
     if cat == "texture":
         info = json.loads(
             run(
@@ -224,12 +220,9 @@ def records():
 def listing(offset=0, limit=None, query="", category=None):
     from itertools import islice
 
-    matches = (
-        a
-        for a in records()
-        if (not category or a.category == category)
-        and query.casefold() in (" ".join([a.name, a.source, *a.tags])).casefold()
-    )
+    matches = (a for a in records() if not category or a.category == category)
+    if query.strip():
+        matches = search(matches, query)
     return list(islice(matches, offset, None if limit is None else offset + limit))
 
 
@@ -247,9 +240,21 @@ def fetch(key):
     return a, BUILTIN.get(key, LIB / a.location)
 
 
+_ingest_lock = RLock()
+
+
 def ingest(
     stream, filename, license, source, tags, commercial_use="unknown", axis="AUTO"
 ):
+    with _ingest_lock:
+        return _register(stream, filename, license, source, tags, commercial_use, axis)
+
+
+def _register(stream, filename, license, source, tags, commercial_use, axis):
+    started = monotonic()
+    if Path(filename).suffix.lower() == ".zip":
+        filename, packed = archive(stream)
+        stream = BytesIO(packed)
     ext = Path(filename).suffix.lower()
     if ext[1:] not in TYPES:
         raise ValueError("Unsupported file type")
@@ -257,15 +262,29 @@ def ingest(
     path = LIB / (key + ext)
     try:
         with path.open("wb") as f:
-            shutil.copyfileobj(stream, f)
+            while chunk := stream.read(1 << 20):
+                if f.tell() + len(chunk) > LIMIT and TYPES[ext[1:]] in (
+                    "model",
+                    "animation",
+                    "texture",
+                ):
+                    raise ValueError("Model import exceeds 128 MiB")
+                f.write(chunk)
         digest = sha(path)
         for other in records():
             if other.checksum == digest:
-                path.unlink()
+                existing = BUILTIN.get(other.id, LIB / other.location)
+                if not existing.is_file() or sha(existing) != digest:
+                    if other.id in BUILTIN or existing.suffix != ext:
+                        raise ValueError("Repair original asset storage")
+                    path.replace(existing)
+                else:
+                    path.unlink()
                 return other
         a = inspect(
             path, key, Path(filename).stem, license, source, tags, commercial_use, axis
         )
+        a.processing_seconds = round(monotonic() - started, 4)
         save(a)
         return a
     except Exception:
@@ -278,21 +297,25 @@ def dependencies(project):
     keys = {project.timeline.music} if project.timeline.music else set()
     from engine.assets.resolver import PROCEDURAL
 
-    known = PROCEDURAL | {c.id for c in project.characters} | {
-        "aircraft",
-        "turbine",
-        "station",
-        "landform",
-        "lift",
-        "solo_lift",
-        "winding",
-        "truck",
-        "ship",
-        "character",
-        "vehicle",
-        "cube",
-        "sphere",
-    }
+    known = (
+        PROCEDURAL
+        | {c.id for c in project.characters}
+        | {
+            "aircraft",
+            "turbine",
+            "station",
+            "landform",
+            "lift",
+            "solo_lift",
+            "winding",
+            "truck",
+            "ship",
+            "character",
+            "vehicle",
+            "cube",
+            "sphere",
+        }
+    )
     for s in project.scenes:
         if s.film:
             keys.update(
@@ -311,11 +334,16 @@ def dependencies(project):
             keys.add(s.voice)
         keys.update(o.asset_id for o in s.objects if o.asset_id not in known)
     files = {}
-    for k in keys:
+    pending = list(keys)
+    while pending:
+        k = pending.pop()
+        if k in files:
+            continue
         a, path = fetch(k)
         if not path.exists() or sha(path) != a.checksum:
             raise ValueError(f"Missing or changed asset {a.name}")
         files[k] = (a, path)
+        pending.extend(a.dependencies)
     if project.timeline.music and files[project.timeline.music][0].category != "audio":
         raise ValueError("Invalid music track")
     for s in project.scenes:
@@ -335,6 +363,27 @@ def dependencies(project):
                     raise ValueError(
                         f"Replace placeholder {k} with a reviewed asset before production"
                     )
+        if project.category == "Cinematic study":
+            from engine.assets.intelligence import rights
+
+            for o in s.objects:
+                if o.asset_id not in files:
+                    continue
+                a = files[o.asset_id][0]
+                if not rights(a) or a.missing:
+                    raise ValueError(
+                        f"Confirm model rights and dependencies for {a.name}"
+                    )
+                if (
+                    project.settings.profile not in ("Preview", "720p")
+                    and not a.approved
+                    and any(
+                        c.preset in ("Detail", "Close-up", "Extreme close-up")
+                        and (c.target or s.objects[0].id) == o.id
+                        for c in [s.camera, *[shot.camera for shot in s.shots]]
+                    )
+                ):
+                    raise ValueError("Approve model before close-up export")
         if s.direction:
             d = s.direction
             layers = s.projection.images if s.projection else ()

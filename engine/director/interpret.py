@@ -72,6 +72,9 @@ def from_provider(prompt):
 # silently consume an unfamiliar requirement elsewhere in the same line.
 VOCABULARY = set(
     """
+sequence illuminated detailed detail rocky side medieval pathways pathway environmental details
+cutaway cutaways explanation modern mountain mountains valley train panel panels
+rings ringed gas giant cars slots floors storey floor houses windows snowy rain snow dust
 a an the this that in of on out through while to toward towards across above from
 around over between during and with inside at into for then show shows visualize
 create make animate animation animated scene cinematic fictional documentary view
@@ -153,7 +156,7 @@ def natural(brief):
 
     other = unknown_words(context)
     if re.search(r"\b(?:yellow|searchlights?)\b", context) and not re.search(
-        r"\bsubmarine\b", brief.prompt, re.IGNORECASE
+        r"\b(submarine|research submersible)\b", brief.prompt, re.IGNORECASE
     ):
         other.add("yellow paint or searchlights require a survey submarine")
     if other:
@@ -179,6 +182,8 @@ def natural(brief):
             ]
             if matches:
                 names.append((provider, max(matches, key=len)))
+        if has("research submersible"):
+            names = [pair for pair in names if pair[0].id != "rov"]
         if not names and beats and has("wide|close-up|tracking|dolly|camera|reveal"):
             names = [
                 (registry.providers[k.rstrip("0123456789")], entities[k].subject)
@@ -217,9 +222,15 @@ def natural(brief):
                 )
             )
         for pattern, allowed in [
+            ("cars|windows", {"train"}),
+            ("slots|cutaways?", {"motor"}),
+            ("rocky|rings|ringed|gas giant", {"planet"}),
+            ("panels?", {"spacecraft"}),
+            ("pathways?|floors?|houses|storey", {"settlement"}),
             ("swims?|swimming", {"marine_animal"}),
             ("walks?|walking|runs?|running|nods?|waves?|enter|review", {"atlas"}),
-            ("drives?|driving|road", {"road"}),
+            ("drives?|driving", {"road", "train"}),
+            ("road", {"road"}),
             ("sails?|sailing|ocean|sea", {"maritime", "marine_animal", "rov"}),
             (
                 "dives?|underwater|seabed",
@@ -229,7 +240,7 @@ def natural(brief):
                 "explode|exploded|exploding|components|separates?|separating",
                 {"fan", "motor"},
             ),
-            ("fly|flies|flying|flight", {"aerial"}),
+            ("fly|flies|flying|flight", {"aerial", "spacecraft"}),
             ("drop|drops|falls|falling", {"bearing"}),
             ("orbiting|orbits", {"planet", "star", "asteroid", "moon"}),
         ]:
@@ -246,7 +257,8 @@ def natural(brief):
             len(kinds) > 1
             and not inspection
             and not kinds <= {"submarine", "wreck"}
-            and not kinds <= {"planet", "star", "asteroid", "moon"}
+            and not kinds <= {"planet", "star", "asteroid", "moon", "spacecraft"}
+            and not kinds <= {"settlement", "atlas"}
         ):
             gaps.append(
                 Finding(
@@ -287,6 +299,9 @@ def natural(brief):
                     ("wreck", "underwater"),
                     ("aerial", "airport"),
                     ("road", "road"),
+                    ("train", "valley"),
+                    ("settlement", "settlement"),
+                    ("spacecraft", "space"),
                     ("planet", "space"),
                     ("moon", "space"),
                     ("star", "space"),
@@ -296,7 +311,7 @@ def natural(brief):
             ),
             "studio",
         )
-        if "atlas" in kinds:
+        if "atlas" in kinds and "settlement" not in kinds:
             env = (
                 "laboratory"
                 if has("lab|laboratory")
@@ -343,7 +358,7 @@ def natural(brief):
                         "three (engineers|scientists|people)|3 (engineers|scientists|people)"
                     )
                     else 2
-                    if has("scientists|engineers|humans|people")
+                    if has("scientists|engineers|humans|people|inhabitants|villagers")
                     else 1
                 )
             for i in range(count):
@@ -360,7 +375,9 @@ def natural(brief):
                         if env != "studio"
                         else (i - (count - 1) / 2) * 1.1
                     )
-                    walk = has("walks?|walking|enter|enters|run|runs|running|entering")
+                    walk = has(
+                        "walks?|walking|enter|enters|run|runs|running|entering"
+                    ) or (env == "settlement" and has("moving"))
                     moving = "run" if has("runs?|running") else "walk"
                     x = -1.11 if env != "studio" or inspection else 0
                     span = (
@@ -368,12 +385,21 @@ def natural(brief):
                         if moving == "run"
                         else min(3.6, duration * 0.57)
                     )
+                    if env == "settlement":
+                        span = min(duration * (0.92 + i * 0.07), 24)
+                        x = span * 0.5 - i * 1.8
                     if walk and key in cursors:
                         x = cursors[key][0] + span
                     pos = (x - span if walk else x, y, 0)
                     if walk:
-                        event(key, moving, 0, 0.51, destination=(x, y, 0))
-                    start = 0.52 if walk else 0
+                        event(
+                            key,
+                            moving,
+                            0,
+                            0.94 if env == "settlement" else 0.51,
+                            destination=(x, y, 0),
+                        )
+                    start = (0.95 if env == "settlement" else 0.52) if walk else 0
                     if has("documents?|review|reports?|reviewing"):
                         if env == "studio":
                             gaps.append(
@@ -407,6 +433,18 @@ def natural(brief):
                                 detail="Use a calibrated office performance for contacts and seating.",
                             )
                         )
+                elif kind == "train":
+                    travel = duration * 6
+                    pos = (-travel / 2, 0, 0.25)
+                    start = cursors.get(key, pos)
+                    event(key, "drive", destination=(start[0] + travel, 0, 0.25))
+                elif kind == "spacecraft":
+                    center = 3.4 if "planet" in kinds and "star" in kinds else 0
+                    pos = (center - 1.32, -1.06, 0.22)
+                    start = cursors.get(key, pos)
+                    event(key, "fly", destination=(start[0] + 2.64, -0.94, 0.53))
+                elif kind == "settlement":
+                    event(key, "inspect")
                 elif kind == "submarine":
                     pos = (-6, 0, 5.6 if has("descending|descend|descends") else 2.1)
                     start = cursors.get(key, pos)
@@ -505,6 +543,47 @@ def natural(brief):
                     )
                 else:
                     event(key, "rotate", amount=0.58)
+                metadata = {}
+                if kind == "planet" and has("rocky") and has("gas giant"):
+                    gaps.append(
+                        Finding(
+                            subject=key,
+                            state="Requires configuration",
+                            detail="Choose a rocky planet or gas giant.",
+                        )
+                    )
+                if kind == "planet":
+                    if has("rocky"):
+                        metadata["gen_rocky"] = "1"
+                    if has("rings|ringed"):
+                        metadata["gen_rings"] = "1"
+                if kind == "motor" and has("cutaways?|sectioned"):
+                    metadata["gen_cutaway"] = "1"
+                if (
+                    kind == "settlement"
+                    and name in ("stone building", "stone house")
+                    and not has("buildings|houses|village|settlement")
+                ):
+                    metadata["gen_houses"] = "1"
+                for attr in {
+                    "train": ["cars", "windows"],
+                    "spacecraft": ["panels"],
+                    "motor": ["slots"],
+                    "settlement": ["floors", "houses"],
+                }.get(kind, []):
+                    m = re.search(r"\b(\d+)\s+" + attr + r"\b", text)
+                    if m:
+                        metadata["gen_" + attr] = m[1]
+                if key in entities and any(
+                    entities[key].metadata.get(k) != v for k, v in metadata.items()
+                ):
+                    gaps.append(
+                        Finding(
+                            subject=key,
+                            state="Requires configuration",
+                            detail="Generator settings conflict across shots. Use separate entity IDs.",
+                        )
+                    )
                 entities.setdefault(
                     key,
                     Entity(
@@ -512,7 +591,12 @@ def natural(brief):
                         subject=name,
                         kind=spec.kind,
                         material="#ffbd16" if kind == "submarine" else "#839fae",
-                        scale=0.31 if inspection and kind == "motor" else 1,
+                        metadata=metadata,
+                        scale=0.078
+                        if kind == "spacecraft" and "planet" in kinds
+                        else 0.31
+                        if inspection and kind == "motor"
+                        else 1,
                         position=pos,
                         parent=parent,
                         physics=Physics(mode="rigid", collision="sphere", radius=0.24)
@@ -531,6 +615,29 @@ def natural(brief):
                 )
             )
         cameras = camera_directions(text) or camera_directions(meta.casefold())
+        if (
+            "wreck" in kinds
+            and "submarine" in kinds
+            and has("descending|descends|descend")
+            and not cameras
+        ):
+            cameras = [
+                Camera(
+                    target="submarine",
+                    preset="Tracking shot",
+                    position=(3, -8, 1.6),
+                    end_position=(-3, -7, 1.5),
+                    focal_length_mm=38,
+                ),
+                Camera(
+                    target="wreck",
+                    preset="Wide",
+                    position=(-12, -16, 6),
+                    end_position=(-7, -20, 5),
+                    offset=(-2, 0, 0),
+                    focal_length_mm=38,
+                ),
+            ]
         if "wreck" in kinds and (not cameras or cameras[0].preset == "Wide"):
             wide = has("wide|scale") or bool(cameras and cameras[0].preset == "Wide")
             d = 1.6 if brief.settings.vertical else 1
@@ -578,6 +685,22 @@ def natural(brief):
                 )
             ]
         light_text = text + " " + context
+        if has("medieval") and env != "settlement":
+            gaps.append(
+                Finding(
+                    subject=bid,
+                    state="Requires configuration",
+                    detail="Medieval construction requires a settlement.",
+                )
+            )
+        if has("mountain|mountains|valley") and env != "valley":
+            gaps.append(
+                Finding(
+                    subject=bid,
+                    state="Requires configuration",
+                    detail="Choose a compatible mountain valley subject.",
+                )
+            )
         requested_light = next(
             (
                 name
@@ -601,6 +724,10 @@ def natural(brief):
                 duration=duration,
                 cameras=cameras,
                 route=route,
+                time_of_day="sunrise"
+                if env not in ("underwater", "space")
+                and re.search(r"\b(sunrise|dawn)\b", light_text)
+                else None,
                 lighting=requested_light
                 or (
                     "Golden hour"
@@ -609,10 +736,14 @@ def natural(brief):
                     else "Cool dusk"
                     if env == "underwater" or has("dusk")
                     else "Daylight"
-                    if has("daylight")
+                    if has("daylight") or env in ("settlement", "valley")
                     else "Studio"
                 ),
-                weather="clouds"
+                weather=next(w for w in ("rain", "snow", "dust") if has(w))
+                if has("rain|snow|dust")
+                else "snow"
+                if has("snowy")
+                else "clouds"
                 if has("clouds?")
                 else "fog"
                 if re.search(r"\b(fog|misty)\b", text + " " + meta.casefold())
@@ -620,6 +751,8 @@ def natural(brief):
             )
         )
     for spec in registry.providers.values():
+        if spec.id == "rov" and "research submersible" in context:
+            continue
         if any(
             re.search(r"\b" + re.escape(term) + r"s?\b", context)
             for term in spec.subjects

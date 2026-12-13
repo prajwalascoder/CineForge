@@ -1,6 +1,6 @@
 # CineForge capabilities
 
-The cinematic director is experimental. It accepts a controlled English screenplay, a validated [Board](schemas/board.schema.json), or an explicitly configured model returning the same Board. The runtime declaration list is available from `GET /api/capabilities`. A ready check means the request can enter the renderer. Review the resulting motion and framing before approving it.
+The cinematic director is experimental. Lettered examples in the first table refer to the earlier universal director studies. It accepts a controlled English screenplay, a validated [Board](schemas/board.schema.json), or an explicitly configured model returning the same Board. The runtime declaration list is available from `GET /api/capabilities`. A ready check means the request can enter the renderer. Review the resulting motion and framing before approving it.
 
 | Area | Status | Verified scope and boundary |
 | --- | --- | --- |
@@ -15,8 +15,25 @@ The cinematic director is experimental. It accepts a controlled English screenpl
 | Physics | Experimental | Blender rigid-body gravity and collision for spherical bearings on a studio deck, baked to transform keys. Other motion is kinematic unless explicitly stated. |
 | Maps and graphics | Available for supported inputs | Real geodesic route animation, tracked annotations, measurements and highlights. Existing structured story tools retain charts, timelines, masked graphics and archive workflows. |
 | Abstract graphics | Experimental | Procedural rotating ring sculpture. |
-| Asset selection | Partial | Tagged, reviewed local model search, explicit asset IDs, project preference, rights, checksum, bounds and missing-file checks. External repositories are discovery links only. |
+| Asset selection | Partial | Tagged, reviewed local model search, explicit asset IDs, project preference, rights, checksum, bounds and missing-file checks. One reviewed catalogue adapter is available with explicit opt-in. |
 | World and interaction | Partial | Stable entity IDs, state transitions, event prerequisites, resource reservation, level pathfinding, actor spacing and reach anchors. No general animated prop exchange. |
 | Other subjects | Unsupported unless explicitly registered | No general animal locomotion, arbitrary scientific or medical simulation, arbitrary building synthesis, fluid or cloth solver integration, or automated fact checking. |
 
 The existing manual editor, historical example projects and the earlier structured story planner remain available. Legacy still-image workflows are separate from the cinematic director. This director never substitutes those workflows for a missing capability. Narration generation, music generation and lip synchronization are outside this phase.
+
+## Phase 5 · Verified scope on 14 December 2026
+
+The [Phase 5 results](docs/RENDERING_BENCHMARKS.md) use a separate set of prompts. The tests ran through Generate and the ordinary Studio queue. No prompt selects a finished video or an entire demonstration template.
+
+| Area | What worked | Limits |
+| --- | --- | --- |
+| Discovery and processing | Subject aliases, tags, shot detail, source and licence checks, compatible project reuse, ranked alternatives, rejection reasons, hashes, model inspection, thumbnails, advisory score, recipe inventory and quality review | Finite vocabulary and one pinned external model. No embeddings, visual matching, broad web search or AI mesh service. |
+| A · Underwater | Research vessel, moving waves, scanner, submarine descent and propeller, twin survey lights, suspended particles and freighter wreck | Keyed depth and approximate beam scattering. No buoyancy or hydrodynamic solver. |
+| B · Space | Rocky surface, atmosphere rim, orbiting moon, spacecraft flyby and animated solar hinges. One to five panels per array | Stylized scale, shadows and orbital paths. No ephemeris. |
+| C · Whale | Correctly blocked at planning with species and motion requirements | Needs a reviewed licensed whale mesh, cetacean rig, compatible swim cycle and a species-specific transfer and playback adapter. No animal render. |
+| D · Fictional settlement | 1–12 houses, 1–4 floors, façade width and age controls, timber, masonry, roofs, path, stalls, spruce, wind and walking Atlas inhabitants | Flat walking strip and stylized wardrobe. No verified historical reconstruction or terrain-aware crowd navigation. |
+| E · Engineering | 8–28 motor slots, cutaway option, keyed shaft and rotor, separated components and tracked labels | Illustrative geometry. No electromagnetic calculation, tolerances or general CAD importer. |
+| F · Rail | 1–6 cars, 4–12 windows, wheel motion, sleepers, forest, seeded ridges, morning light and tracking shots | Level straight track. No curved rail, routing or suspension simulation. |
+| G · New combination | Ringed gas planet, then an asteroid orbiting a star. Automatic adjustments to single-planet framing and orbital coverage | Two short beats, artistic trajectories. |
+| Imported motion | Naming and hierarchy inspection, approved humanoid action selection, Atlas bind-space transfer, tested with a synthetic clip | Automatic transfer requires a compatible full-beat solo action for the actor, limited to wave, nod or look. Family recognition alone cannot animate a new species. |
+| Planning and delivery | Per-scene workload, hardware checks, measured cost history, camera rules, selective preview, recovery, 360p and 720p native previews | Single job worker. Only selected compositions have framing corrections. No general image critic, automatic scene repair or new production-length benchmark. |

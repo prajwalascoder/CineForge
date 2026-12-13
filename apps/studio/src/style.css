@@ -1908,3 +1908,48 @@ input::file-selector-button {
 .inlineJob > progress {
   accent-color: var(--mint);
 }
+.director .manifest details {
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+  overflow-wrap: anywhere;
+}
+.director .manifest summary span {
+  text-transform: capitalize;
+}
+.director .manifest summary small {
+  float: right;
+  margin-left: 8px;
+}
+.director .manifest .ok,
+.director .manifest a {
+  color: var(--mint);
+}
+.director .manifest .attention {
+  color: #efb973;
+}
+.director .manifest p {
+  font-size: 13px;
+  line-height: 1.5;
+}
+.director .manifest summary::after {
+  content: "";
+  display: block;
+  clear: both;
+}
+.libraryUsage {
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.libraryUsage summary {
+  cursor: pointer;
+}
+.libraryUsage > div {
+  max-height: 230px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.libraryUsage p {
+  font-size: 12px;
+  margin: 8px 0;
+}

@@ -15,7 +15,9 @@ from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.background import BackgroundTask
 
-from engine.assets import characters, library
+from engine.assets import characters, library, providers
+from engine.assets.catalogue import catalogue
+from engine.assets.intelligence import rights
 from engine.assets.resolver import SOURCES
 from engine.audio import analysis
 from engine.compositor.movie import render
@@ -395,6 +397,59 @@ def storyboard(data: dict[str, str]):
     return direct(data.get("script", ""))
 
 
+@app.get("/api/asset-library")
+def asset_library():
+    # Include previous use while reading each saved revision only once.
+    from .db import db
+
+    with db.connect() as conn:
+        return catalogue(
+            conn.execute(sql.select(projects.c.id, projects.c.body)).mappings()
+        )
+
+
+@app.get("/api/acquisition")
+def acquisition():
+    config = providers.policy()
+    root = config.folder()
+    return {
+        "policy": config,
+        "cache_bytes": sum(p.stat().st_size for p in root.glob("*") if p.is_file()),
+    }
+
+
+@app.post("/api/acquisition/{provider}/{key}")
+def acquire(provider: ID, key: ID, approve: bool = False):
+    if not approve:
+        raise HTTPException(422, "Approve the individual asset first")
+    config = providers.policy()
+    if not config.enabled:
+        raise HTTPException(403, "External downloads disabled")
+
+    def messages():
+        events = SimpleQueue()
+
+        def run():
+            try:
+                asset = providers.acquire(
+                    provider,
+                    key,
+                    config,
+                    notify=lambda name: events.put({"stage": name}),
+                )
+                events.put({"asset": asset.model_dump()})
+            except Exception as exc:  # noqa: BLE001 - report failures to stream consumers
+                events.put({"error": str(exc)[:600]})
+            finally:
+                events.put(None)
+
+        Thread(target=run, daemon=True).start()
+        while (item := events.get()) is not None:
+            yield json.dumps(item) + "\n"
+
+    return StreamingResponse(messages(), media_type="application/x-ndjson")
+
+
 @app.get("/api/assets")
 def assets(
     offset: int = Query(0, ge=0),
@@ -423,7 +478,14 @@ def upload(
     try:
         stream = file.file
         if sidecars and file.filename.lower().endswith(".gltf"):
-            from engine.assets.models import embed_gltf
+            from engine.assets.models import LIMIT, embed_gltf
+
+            if (
+                len(sidecars) > 128
+                or sum(i.size or 0 for i in [file, *sidecars]) > LIMIT
+                or len({i.filename for i in sidecars}) != len(sidecars)
+            ):
+                raise ValueError("Too many, duplicate or oversized dependencies")
 
             stream = BytesIO(
                 embed_gltf(
@@ -454,6 +516,17 @@ def grade_asset(key: ID, review: QualityReview):
         raise HTTPException(
             422, "Only models and motion clips have stage quality ratings"
         )
+    if review.approved and (
+        not rights(asset)
+        or asset.missing
+        or review.quality not in ("hero", "midground")
+    ):
+        raise HTTPException(
+            422, "Approval requires a reviewed model and confirmed rights"
+        )
+    asset.approved = review.approved
+    asset.period = review.period
+    asset.purpose = review.purpose
     asset.quality = review.quality
     asset.material_quality = review.material_quality
     asset.rig_quality = review.rig_quality

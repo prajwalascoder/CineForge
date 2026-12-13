@@ -262,9 +262,13 @@ def test_timed_screenplay_roundtrip_and_progress(monkeypatch):
             == [
                 "Interpreting prompt",
                 "Planning scenes",
+                "Asset requirements",
                 "Validating capabilities",
+                "Searching local assets",
                 "Resolving assets",
+                "Validating rigs and matching animations",
                 "Compiling timeline",
+                "Checking framing and render budget",
             ]
         )
         assert data["project"], data["checks"]

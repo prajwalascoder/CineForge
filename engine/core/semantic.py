@@ -104,6 +104,7 @@ class Beat(Model):
     events: list[Event] = Field(default_factory=list, max_length=1024)
     cameras: list[Camera] = Field(default_factory=list, max_length=64)
     lighting: Light = "Studio"
+    time_of_day: Literal["day", "sunrise", "sunset", "night"] | None = None
     weather: ID = "clear"
     obstacles: list[tuple[float, float, float, float]] = Field(
         default_factory=list, max_length=64

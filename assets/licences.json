@@ -1,5 +1,8 @@
 {
   "desk_lamp_arm_01": {
+    "provider": "polyhaven",
+    "subject": "desk lamp",
+    "model": "lamp.gltf",
     "source": "https://polyhaven.com/a/desk_lamp_arm_01",
     "license": "CC0-1.0",
     "commercial_use": "allowed",

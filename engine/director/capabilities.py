@@ -83,7 +83,7 @@ def register(key, kind, names, verbs, asset, limits, status="Experimental", **kw
 register(
     "atlas",
     "human",
-    "human|engineer|scientist|person",
+    "human|engineer|scientist|person|inhabitant|villager",
     "walk run stand point look nod look_down wave listen sit rise reach pickup read carry type turn",
     "atlas",
     "Stylized Atlas adults. Seated contacts and pickup need the calibrated office.",
@@ -207,7 +207,7 @@ register(
 register(
     "submarine",
     "vehicle",
-    "research submarine|submarine",
+    "research submarine|submarine|research submersible",
     "dive",
     "cf_submarine",
     "Procedural survey sub with working lamps. Approximate propulsion.",
@@ -219,4 +219,40 @@ register(
     "inspect",
     "cf_wreck",
     "Procedural corroded ship hull resting on a seabed.",
+)
+
+
+register(
+    "lamp",
+    "object",
+    "desk lamp|task lamp",
+    "rotate",
+    "uploaded",
+    "Reviewed desk lamp, rigid turntable only.",
+    "Requires assets",
+)
+
+register(
+    "spacecraft",
+    "vehicle",
+    "spacecraft|space probe|orbiter",
+    "fly stop",
+    "cf_spacecraft",
+    "Illustrative bus with articulated photovoltaic arrays.",
+)
+register(
+    "train",
+    "vehicle",
+    "train|passenger train|railcar",
+    "drive stop",
+    "cf_train",
+    "Straight, level track. Linked coaches and wheel rotation.",
+)
+register(
+    "settlement",
+    "object",
+    "settlement|village|stone building|stone house",
+    "inspect",
+    "cf_settlement",
+    "Illustrative masonry, pitched roofs and wood framing. No surveyed dimensions.",
 )

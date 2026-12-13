@@ -2,15 +2,19 @@
 
 import shutil
 from functools import lru_cache
+from time import perf_counter
 from typing import get_args
 
 from pydantic import Field
 
+from engine.assets.intelligence import Need, environments, requirement
 from engine.assets.library import records
+from engine.assets.matching import adapt
 from engine.assets.resolver import resolve
 from engine.core import config
 from engine.core.models import Environment, Model, Project, Render
 from engine.core.semantic import Board, Finding
+from engine.director.budget import assess
 from engine.director.capabilities import registry
 from engine.director.interpret import Brief, interpret
 from engine.director.screenplay import output
@@ -19,6 +23,10 @@ from engine.scene_compiler.storyboard import compile_board
 
 
 class Proposal(Model):
+    requirements: list[Need] = Field(default_factory=list)
+    environments: list[dict] = Field(default_factory=list)
+    resolution_ms: float = 0
+    complexity: list[dict] = Field(default_factory=list)
     board: Board | None = None
     stages: list[str] = Field(default_factory=list)
     native: bool = False
@@ -57,6 +65,10 @@ def propose(brief: Brief, project_ids=(), notify=None):
         if board is None:
             return result
         result.board = board
+        stage("Asset requirements")
+        result.requirements = [requirement(board, e) for e in board.entities]
+        needs = {n.entity: n for n in result.requirements}
+        result.environments = environments(board)
         stage("Validating capabilities")
         if sum(b.duration for b in board.beats) > 1800:
             issue(
@@ -89,7 +101,10 @@ def propose(brief: Brief, project_ids=(), notify=None):
                     "No generator for " + beat.environment,
                     "Requires implementation",
                 )
-            if beat.weather not in ("clear", "clouds", "fog"):
+            if beat.weather not in ("clear", "clouds", "fog") and not (
+                beat.environment in ("settlement", "valley", "road", "airport")
+                and beat.weather in ("rain", "snow", "dust")
+            ):
                 issue(
                     beat.id,
                     "No weather adapter for " + beat.weather,
@@ -103,6 +118,32 @@ def propose(brief: Brief, project_ids=(), notify=None):
                 issue(beat.id, "Use a single route entity and supply coordinates.")
             for k in beat.subjects:
                 entity = subjects[k]
+                if (
+                    entity.subject in ("train", "passenger train", "railcar")
+                    and beat.environment != "valley"
+                ):
+                    issue(k, "Rail vehicles need a valley with tracks.")
+                if (
+                    entity.subject in ("spacecraft", "orbiter", "space probe")
+                    and beat.environment != "space"
+                ):
+                    issue(k, "Spacecraft require space.")
+                if (
+                    entity.subject
+                    in ("settlement", "village", "stone house", "stone building")
+                    and beat.environment != "settlement"
+                ):
+                    issue(k, "Place buildings on the settlement terrain.")
+                if beat.environment == "valley" and any(
+                    x.destination
+                    and (abs(x.destination[0]) > 525 or x.destination[1:] != (0, 0.25))
+                    for x in beat.events
+                    if x.actor == k and x.action == "drive"
+                ):
+                    issue(
+                        k,
+                        "Keep rail travel on the track within 525 metres of the origin.",
+                    )
                 if (
                     entity.subject == "bearing"
                     and entity.physics.mode == "rigid"
@@ -133,6 +174,7 @@ def propose(brief: Brief, project_ids=(), notify=None):
                     entity.subject
                     in (
                         "research submarine",
+                        "research submersible",
                         "submarine",
                         "wreck",
                         "shipwreck",
@@ -206,15 +248,31 @@ def propose(brief: Brief, project_ids=(), notify=None):
                     "Implement a species-specific rig and swim animation adapter.",
                     "Requires implementation",
                 )
-            if check.state != "Ready":
+            needs[entity.id].capability = spec.id if spec else ""
+            if not spec or (check.state != "Ready" and check.state != "Requires asset"):
                 continue
             pending.append((entity, spec, operations))
-        stage("Resolving assets")
+        stage("Searching local assets")
+        started = perf_counter()
         available = list(records())
+        stage("Resolving assets")
         for entity, spec, operations in pending:
-            asset, report = resolve(entity, spec, operations, available, project_ids)
+            need = needs[entity.id]
+            asset, report = resolve(
+                entity, spec, operations, available, project_ids, need
+            )
             result.checks.append(report)
             items[entity.id] = asset
+            need.selected = asset
+            if report.state != "Ready":
+                need.evidence.append(report.detail)
+            if asset and spec.status == "Requires assets":
+                for c in result.checks:
+                    if c.subject == entity.id and c.state == "Requires asset":
+                        c.state = "Ready"
+        result.resolution_ms = round((perf_counter() - started) * 1000, 3)
+        stage("Validating rigs and matching animations")
+        matched = adapt(board, available, needs)
         cinematic = any(b.environment != "map" for b in board.beats)
         if cinematic and not config.BLENDER:
             issue("Blender", "Install Blender 4.5 LTS or set BLENDER_BIN.")
@@ -241,6 +299,7 @@ def propose(brief: Brief, project_ids=(), notify=None):
                 "Low estimated cache space. Shorten the job or change CINEFORGE_HOME.",
             )
         if any(c.state != "Ready" for c in result.checks):
+            result.complexity = assess(board, needs, settings, None)
             return result
         settings.viewport = bool(
             cinematic
@@ -252,7 +311,9 @@ def propose(brief: Brief, project_ids=(), notify=None):
             and result.native
         )
         stage("Compiling timeline")
-        project, changes = compile_board(board, settings, items)
+        project, changes = compile_board(board, settings, items, matched)
+        stage("Checking framing and render budget")
+        result.complexity = assess(board, needs, settings, project)
         project.script = brief.prompt
         compile_plan(Render(project=project))
         result.project = project

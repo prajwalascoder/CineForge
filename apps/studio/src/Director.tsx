@@ -8,13 +8,66 @@ import {
   sizes,
   useStore,
   state,
+  set,
+  type Asset,
+  show,
   dimensions,
   type Job,
   type Project,
 } from "./model";
+import { AssetReview } from "./AssetReview";
 import { Select, Field } from "./ui";
 
+type Offer = {
+  provider: string;
+  key: string;
+  subject: string;
+  source: string;
+  licence: string;
+  attribution: string;
+  bytes: number;
+  enabled: boolean;
+};
+type Requirement = {
+  entity: string;
+  subject: string;
+  role: string;
+  detail: string;
+  capability: string;
+  selected: string | null;
+  source: string;
+  licence: string;
+  attribution: string;
+  rig: string;
+  animation: string[];
+  offers: Offer[];
+  parameters: Record<string, number>;
+  evidence: string[];
+  shots: string[];
+  material: string;
+  period: string;
+  alternatives: { name: string; id: string; quality: string }[];
+};
 type Proposal = {
+  requirements?: Requirement[];
+  environments?: {
+    shot: string;
+    elements: string;
+    terrain: string;
+    materials: string;
+    weather: string;
+  }[];
+  resolution_ms?: number;
+  complexity?: {
+    scene: string;
+    triangles: number;
+    estimated_mib: number;
+    seconds: number | null;
+    observations: number;
+    changes: string[];
+    review: string[];
+    resolved: boolean;
+  }[];
   board?: {
     objective: string;
     entities: { id: string; subject: string }[];
@@ -58,6 +111,13 @@ async function generate(
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(brief),
   });
+  return stream<Proposal>(response, stage, "result");
+}
+async function stream<T>(
+  response: Response,
+  stage: (s: string) => void,
+  field: string,
+): Promise<T> {
   if (
     response.ok &&
     !response.headers.get("content-type")?.includes("application/x-ndjson")
@@ -86,7 +146,7 @@ async function generate(
       const event = JSON.parse(line);
       if (event.error) throw Error(event.error);
       if (event.stage) stage(event.stage);
-      if (event.result) return event.result;
+      if (event[field]) return event[field];
     }
   }
   throw Error("Planning stopped before the storyboard arrived.");
@@ -95,6 +155,7 @@ async function generate(
 const options: [string, string] = ["", "From prompt"];
 const examples = [
   "A research vessel sails across an ocean at sunset.",
+  "A train with 3 cars travels through a mountain valley at sunrise.",
   "A planet orbits a star while a moon orbits the planet.",
   "An electric motor with an exploded view and labels.",
   "Three engineers enter a control room and review documents.",
@@ -108,6 +169,25 @@ export function Director({
   children: ReactNode;
 }) {
   const current = useStore((s) => s.p);
+  const [imported, review] = useState<Asset>();
+  const draftKey = "cineforge-unresolved-" + current.id;
+  async function acquire(item: Offer) {
+    setBusy(true);
+    setError("");
+    try {
+      const response = await fetch(
+        "/api/acquisition/" + item.provider + "/" + item.key + "?approve=true",
+        { method: "POST" },
+      );
+      review(await stream<Asset>(response, setStep, "asset"));
+      set({ assets: await api("assets") });
+    } catch (e) {
+      setError(String(e));
+    } finally {
+      setBusy(false);
+      setStep("");
+    }
+  }
   const [mode, setMode] = useState("offline");
   const [text, setText] = useState("");
   const [seconds, setSeconds] = useState("");
@@ -129,6 +209,20 @@ export function Director({
     Boolean(submitted && submitted !== job?.id);
   const blocked = result?.checks.filter((c) => c.state !== "Ready") || [];
   useEffect(() => {
+    const pending = sessionStorage.getItem(draftKey);
+    if (pending) {
+      const b = JSON.parse(pending);
+      setText(b.text);
+      setMode(b.mode);
+      setSeconds(b.seconds);
+      setStyle(b.style);
+      setProfile(b.profile);
+      setFps(b.fps);
+      setAspect(b.aspect);
+      setQuality(b.quality);
+      setBusy(false);
+      return;
+    }
     if (current.category !== "Cinematic study") return;
     let live = true;
     api<{ brief: Request; result: Proposal } | null>("plans/" + current.id)
@@ -166,6 +260,8 @@ export function Director({
     if (job?.id === submitted) submit("");
   }, [job?.id, submitted]);
   function clear() {
+    sessionStorage.removeItem(draftKey);
+    review(undefined);
     setResult(undefined);
     setError("");
     setStep("");
@@ -214,7 +310,22 @@ export function Director({
         await flush();
         const saved = await api<Project>("projects", next.project);
         if (state().p.id === current.id) loadProject(saved, state().page);
-      } else setResult(next);
+      } else {
+        setResult(next);
+        sessionStorage.setItem(
+          draftKey,
+          JSON.stringify({
+            text,
+            mode,
+            seconds,
+            style,
+            profile,
+            fps,
+            aspect,
+            quality,
+          }),
+        );
+      }
     } catch (e) {
       setError(String(e));
     } finally {
@@ -222,7 +333,7 @@ export function Director({
       setStep("");
     }
   }
-  async function render(draft: boolean) {
+  async function render(draft: boolean, sceneId?: string) {
     if (!project || rendering || !result) return;
     setBusy(true);
     setError("");
@@ -230,8 +341,8 @@ export function Director({
       const settings = draft
         ? {
             ...project.settings,
-            profile: "Preview",
-            fps: preview === "smooth" ? 24 : 12,
+            profile: preview === "director" ? "720p" : "Preview",
+            fps: preview === "smooth" || preview === "director" ? 24 : 12,
             samples: 2,
             lod: preview === "fast" ? "proxy" : "auto",
             viewport:
@@ -242,6 +353,8 @@ export function Director({
         : project.settings;
       const request = await api<{ id: string }>("jobs", {
         project: { ...project, settings },
+        scene_id: sceneId,
+        refresh: Boolean(sceneId),
       });
       submit(request.id);
     } catch (e) {
@@ -452,6 +565,10 @@ export function Director({
                         ],
                         ...(result.native
                           ? [
+                              ["director", "Director · 720p / 24 fps"] as [
+                                string,
+                                string,
+                              ],
                               ["smooth", "Smooth · 360p / 24 fps"] as [
                                 string,
                                 string,
@@ -487,10 +604,112 @@ export function Director({
               )}
             </div>
             {project && children}
+            {Boolean(result.requirements?.length) && (
+              <div className="board manifest">
+                <div className="row">
+                  <b className="grow">Asset plan</b>
+                  <small>{result.resolution_ms} ms · local search</small>
+                </div>
+                {result.requirements?.map((n) => (
+                  <details key={n.entity} open={!n.selected}>
+                    <summary>
+                      <span>{n.subject}</span>
+                      <small className={n.selected ? "ok" : "attention"}>
+                        {n.selected
+                          ? n.source === "CineForge"
+                            ? "Procedural"
+                            : "Library"
+                          : "Missing"}{" "}
+                        · {n.detail}
+                      </small>
+                    </summary>
+                    <p>
+                      {n.role} · {n.capability || "Unsupported"} ·{" "}
+                      {n.selected || "Unresolved"}{" "}
+                      {n.period && " · " + n.period}
+                      <br />
+                      {n.material} {n.rig && " · " + n.rig}
+                    </p>
+                    {Object.keys(n.parameters).length > 0 && (
+                      <p>
+                        {Object.entries(n.parameters)
+                          .map(([k, v]) => k + " " + v)
+                          .join(" · ")}
+                      </p>
+                    )}
+                    {n.animation.map((a, i) => (
+                      <p key={i}>{a}</p>
+                    ))}
+                    {n.evidence.map((a, i) => (
+                      <p key={i}>{a}</p>
+                    ))}
+                    {n.selected && (
+                      <p>
+                        {[n.source, n.licence, n.attribution]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </p>
+                    )}
+                    {n.alternatives.map((a) => (
+                      <p key={a.id}>
+                        {a.name} · {a.quality}
+                      </p>
+                    ))}
+                    {n.offers.map((o) => (
+                      <div className="requirement" key={o.key}>
+                        <a href={o.source} target="_blank" rel="noreferrer">
+                          {o.subject} · {o.provider}
+                        </a>
+                        <p>
+                          {o.licence} · {o.attribution} ·{" "}
+                          {(o.bytes / 1e6).toFixed(1)} MB
+                        </p>
+                        {o.enabled ? (
+                          <button
+                            className="secondary"
+                            disabled={busy}
+                            onClick={() => acquire(o)}
+                          >
+                            Approve download
+                          </button>
+                        ) : (
+                          <p>
+                            Downloads disabled. Configure acquisition.json to
+                            opt in.
+                          </p>
+                        )}
+                      </div>
+                    ))}
+                    {!n.selected && (
+                      <button
+                        className="secondary"
+                        onClick={() => show("Import asset")}
+                      >
+                        Import a replacement
+                      </button>
+                    )}
+                  </details>
+                ))}
+                {imported && (
+                  <>
+                    <img
+                      className="liveFrame"
+                      alt={imported.name}
+                      src={"/api/assets/" + imported.id + "?thumb=true"}
+                    />
+                    <AssetReview asset={imported} onSave={review} />
+                    <p>Generate the storyboard again after review.</p>
+                  </>
+                )}
+              </div>
+            )}
+
             {result.board?.beats.map((b, i) => {
               const start = cursor;
               cursor += b.duration;
               const scene = project?.scenes[i];
+              const budget = result.complexity?.[i];
+              const env = result.environments?.[i];
               return (
                 <article className="board beat" key={b.id}>
                   <small>
@@ -519,6 +738,41 @@ export function Director({
                         ? "Animated route"
                         : scene.shots.map((s) => s.camera.preset).join(" → ")}
                     </div>
+                  )}
+                  {env && (
+                    <p>
+                      {env.terrain} · {env.elements} · {env.weather}
+                    </p>
+                  )}
+                  {budget && (
+                    <>
+                      <small>
+                        {budget.resolved ? "Assets resolved" : "Missing assets"}{" "}
+                        · estimated {budget.triangles.toLocaleString()}{" "}
+                        triangles · {budget.estimated_mib} MiB
+                      </small>
+                      <p>
+                        {budget.seconds !== null
+                          ? "Estimated " +
+                            budget.seconds +
+                            "s using " +
+                            budget.observations +
+                            " local runs"
+                          : "Timing available after a comparable render"}
+                      </p>
+                      {[...budget.changes, ...budget.review].map((v, j) => (
+                        <p key={j}>{v}</p>
+                      ))}
+                    </>
+                  )}
+                  {scene && (
+                    <button
+                      className="secondary"
+                      disabled={busy || rendering}
+                      onClick={() => render(true, b.id)}
+                    >
+                      Regenerate scene {i + 1} preview
+                    </button>
                   )}
                 </article>
               );

@@ -191,6 +191,13 @@ def layout(brief):
     else:
         # Wrapped descriptions stay with their shot.
         for ch, line in plain:
+            # Separate a surface journey from its subsequent underwater descent.
+            if re.search(r"(?i)\b(ship|vessel)\b", line):
+                line = re.sub(
+                    r"(?i),\s*(?:and )?(?=(?:a |the )?(?:descending |yellow )*(?:research )?(?:submarine|submersible)\b)",
+                    ", then ",
+                    line,
+                )
             parts = re.split(
                 r"(?i)(?:^|,?\s+)(?:and then|then|next|followed by|finally|cut to)\b[:,]?\s*"
                 r"|,\s+(?:and )?(?=(?:a |an |the )?(?:final |yellow )?(?:research )?(?:submarine|vessel|aircraft|planet|motor|wide (?:underwater )?shot)\b)",
@@ -243,7 +250,7 @@ def layout(brief):
         raise ValueError("Choose a duration between 0.25 and 1800 seconds.")
     if not specified and len(cues) > 1:
         m = re.search(
-            r"(?i)(\d+(?:\.\d+)?\s*-?\s*(?:seconds?|minutes?))\s+(?:[\w-]+ ){0,4}(?:video|documentary|film|animation)\b",
+            r"(?i)(\d+(?:\.\d+)?\s*-?\s*(?:seconds?|minutes?))\s+(?:[\w-]+ ){0,4}(?:video|sequence|documentary|film|animation)\b",
             cues[0].text,
         )
         if m:

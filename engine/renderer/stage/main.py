@@ -66,6 +66,9 @@ scene.view_settings.look = "AgX - Medium High Contrast"
 scene.render.film_transparent = False
 scene["continuity"] = s["continuity"]
 scene["seed"] = s["seed"]
+scene["detail"] = (
+    "proxy" if cfg["lod"] == "proxy" or (fast and cfg["lod"] != "full") else "full"
+)
 if cfg["backend"] == "GPU":
     prefs = bpy.context.preferences.addons["cycles"].preferences
     for backend in ["OPTIX", "CUDA", "HIP", "METAL", "ONEAPI"]:
@@ -227,7 +230,12 @@ warm = {
     "Cool dusk": "8fa5dd",
     "Volumetric": "d3e3ff",
 }.get(preset, "eff8ff")
-if env in ("space", "underwater", "laboratory", "control_room"):
+stage("Preparing materials")
+if env in ("settlement", "valley"):
+    import landscape
+
+    landscape.build(s, fps, length, warm)
+elif env in ("space", "underwater", "laboratory", "control_room"):
     import worlds
 
     worlds.environment(env, bg, tree, fps, length)
@@ -300,6 +308,7 @@ if film:
             )
         box("Record tab", (0.737, -0.167, 0.828), (0.009, 0.072, 0.002), mat("b85c39"))
     optics.illuminate(film, power, env, fast)
+    stage("Preparing simulations")
     optics.particles(film, fps, length)
 for lamp in list(bpy.data.lights):
     if lamp.type == "SUN" and preset == "Overcast":
@@ -312,6 +321,7 @@ for lamp in list(bpy.data.lights):
             lamp.energy = start * evaluate("set", "light", f / fps, (1, 0, 0))[0]
             key(lamp, f, "energy")
 stage("Configuring animations")
+stage("Generating procedural geometry")
 roots = {}
 defaults = {}
 for obj in s["objects"]:
@@ -576,7 +586,13 @@ viewport = None
 if cfg.get("viewport"):
     from raster import Viewport
 
-    viewport = Viewport(scene, film, job["size"], environment=env)
+    viewport = Viewport(
+        scene,
+        film,
+        job["size"],
+        environment=env,
+        time_of_day=s["environment"]["time_of_day"],
+    )
 stage("Rendering frames")
 for f in job["frames"]:
     scene.frame_set(f)

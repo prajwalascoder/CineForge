@@ -95,6 +95,24 @@ def inspect(input_path, out, thumb, axis):
 
     root = pivot("Inspection")
     objs = read(input_path, axis)
+    if (
+        len(objs) > 8000
+        or sum(len(o.data.polygons) for o in objs if o.type == "MESH") > 3000000
+    ):
+        raise ValueError("Model exceeds geometry budget")
+    if (
+        # Appending local objects leaves a source library record in Blender 4.5.
+        any(
+            Path(lib.filepath).resolve() != Path(input_path).resolve()
+            for lib in bpy.data.libraries
+        )
+        or any(o.library for o in objs)
+        or bpy.data.texts
+        or any(o.animation_data and o.animation_data.drivers for o in objs)
+    ):
+        raise ValueError(
+            "Remove external libraries, embedded scripts and drivers before importing"
+        )
     skeleton_only = not any(o.type == "MESH" and o.data.vertices for o in objs)
     if skeleton_only:
         if not any(o.type == "ARMATURE" for o in objs) or not bpy.data.actions:
@@ -133,7 +151,41 @@ def inspect(input_path, out, thumb, axis):
         )
     armatures = [o for o in objs if o.type == "ARMATURE"]
     count = sum(len(o.data.polygons) for o in objs if o.type == "MESH")
+    bones = [b for arm in armatures for b in arm.data.bones]
+    hierarchy = {b.name: b.parent.name if b.parent else "" for b in bones}
+    axes = {b.name: list((b.tail_local - b.head_local).normalized()) for b in bones}
+    issues = []
+    if len(hierarchy) != len(bones):
+        issues.append("Ambiguous bone names")
+    if any(
+        abs(o.matrix_world.determinant()) < 1e-10
+        or not all(math.isfinite(x) for row in o.matrix_world for x in row)
+        for o in objs
+    ):
+        raise ValueError("Invalid object transform")
+    if any(b.length < 1e-7 for b in bones):
+        issues.append("Degenerate bones")
+    if bones and list(hierarchy.values()).count("") != 1:
+        issues.append("Expected one root")
+    from skeleton import recognize
+
+    rig_type, missing_bones = recognize(hierarchy)
+    issues.extend(missing_bones)
     metadata = {
+        "skeleton": rig_type,
+        "hierarchy": hierarchy,
+        "bone_axes": axes,
+        "rig_issues": issues,
+        "clip_seconds": {
+            a.name: float(a.frame_range[1] - a.frame_range[0]) / scene.render.fps
+            for a in bpy.data.actions
+        },
+        "normal_map": any(
+            n.type == "NORMAL_MAP"
+            for m in bpy.data.materials
+            if m.node_tree
+            for n in m.node_tree.nodes
+        ),
         "polygons": count,
         "texture_sizes": {
             im.name: list(im.size) for im in bpy.data.images if im.name in textures

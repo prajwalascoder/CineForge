@@ -56,6 +56,7 @@ import {
   type Settings as Preferences,
 } from "./model";
 import { Icon, Field, Input, CheckBox, Select, Thumb } from "./ui";
+import { AssetReview, LibraryUsage } from "./AssetReview";
 import { Director } from "./Director";
 import { Review } from "./Review";
 import { Scenes, Inspector, Audio } from "./Panels";
@@ -300,14 +301,29 @@ function Library({ action }: { action?: "New scene" | "Replace visual" }) {
     } else insert(next);
   }
   const visual = ["photo", "video", "model"];
-  const list = assets.filter(
+  const [matches, results] = useState<Asset[]>();
+  useEffect(() => {
+    let live = true;
+    if (!search.trim()) {
+      results(undefined);
+      return;
+    }
+    const timer = setTimeout(() => {
+      api<Asset[]>("assets?query=" + encodeURIComponent(search))
+        .then((v) => {
+          if (live) results(v);
+        })
+        .catch(notify);
+    }, 160);
+    return () => {
+      live = false;
+      clearTimeout(timer);
+    };
+  }, [search, assets]);
+  const list = (matches ?? assets).filter(
     (a) =>
       (!action || visual.includes(a.category)) &&
-      (type === "All media" || type === a.category) &&
-      [a.name, a.source, ...a.tags]
-        .join(" ")
-        .toLowerCase()
-        .includes(search.toLowerCase()),
+      (type === "All media" || type === a.category),
   );
   return (
     <div className="stack">
@@ -377,6 +393,7 @@ function Library({ action }: { action?: "New scene" | "Replace visual" }) {
           <Upload /> Import
         </button>
       </div>
+      {!action && <LibraryUsage search={search} current={p.id} />}
       <div className="assetgrid">
         {list.map((a) => (
           <button
@@ -424,6 +441,9 @@ function Library({ action }: { action?: "New scene" | "Replace visual" }) {
               </>
             )}
           </p>
+          {["model", "animation"].includes(selected.category) && (
+            <AssetReview key={selected.id} asset={selected} onSave={A} />
+          )}
           <small className="mono break-all">SHA-256 {selected.checksum}</small>
           <div className="row">
             <a

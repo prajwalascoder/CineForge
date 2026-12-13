@@ -55,7 +55,7 @@ Use **Assets → Import** with a meaningful source and licence. Mark commercial 
 
 Blender measures the model at import, records materials, textures, armatures, bone names and available actions, and generates a thumbnail. At placement a parent transform centres the footprint, grounds the lowest point and fits the longest dimension to three metres. Set object scale to the desired longest dimension divided by three. Validate orientation and real units against the source. Store each file and its JSON receipt in CINEFORGE_HOME/library. Duplicate checks reuse the first matching SHA-256. The API supports offset, limit, category and query on GET /api/assets. GET /api/licences exports the local inventory. Only referenced geometry enters Blender. The metadata scan and the current browser inventory can grow expensive for very large libraries.
 
-The following optional command obtains one reviewed Poly Haven model. It checks each file against the SHA-256 list in [the manifest](../assets/licences.json) before importing. Run it again to use the cached downloads. No external model is needed for Meridian. Pre-downloaded resources can be supplied using --from-folder with the relative names in the manifest.
+The following optional command obtains one reviewed Poly Haven model. Network retrieval requires the [workstation's opt-in policy](../README.md#optional-model-acquisition). It checks each file against the SHA-256 list in [the manifest](../assets/licences.json) before importing. Run it again to use the cached downloads. No external model is needed for Meridian. Pre-downloaded resources can be supplied using --from-folder with the relative names in the manifest.
 
 ```sh
 python -m scripts.acquire desk_lamp_arm_01

@@ -7,6 +7,120 @@
       "title": "Schema Version",
       "type": "string"
     },
+    "approved": {
+      "default": false,
+      "title": "Approved",
+      "type": "boolean"
+    },
+    "period": {
+      "default": "",
+      "maxLength": 200000,
+      "title": "Period",
+      "type": "string"
+    },
+    "purpose": {
+      "default": "",
+      "maxLength": 200000,
+      "title": "Purpose",
+      "type": "string"
+    },
+    "attribution": {
+      "default": "",
+      "maxLength": 200000,
+      "title": "Attribution",
+      "type": "string"
+    },
+    "normal_map": {
+      "default": false,
+      "title": "Normal Map",
+      "type": "boolean"
+    },
+    "normalized_dimensions": {
+      "default": [],
+      "items": {
+        "type": "number"
+      },
+      "title": "Normalized Dimensions",
+      "type": "array"
+    },
+    "skeleton": {
+      "default": "",
+      "maxLength": 200000,
+      "title": "Skeleton",
+      "type": "string"
+    },
+    "hierarchy": {
+      "additionalProperties": {
+        "maxLength": 200000,
+        "type": "string"
+      },
+      "default": {},
+      "propertyNames": {
+        "maxLength": 200000
+      },
+      "title": "Hierarchy",
+      "type": "object"
+    },
+    "bone_axes": {
+      "additionalProperties": {
+        "maxItems": 3,
+        "minItems": 3,
+        "prefixItems": [
+          {
+            "type": "number"
+          },
+          {
+            "type": "number"
+          },
+          {
+            "type": "number"
+          }
+        ],
+        "type": "array"
+      },
+      "default": {},
+      "propertyNames": {
+        "maxLength": 200000
+      },
+      "title": "Bone Axes",
+      "type": "object"
+    },
+    "rig_issues": {
+      "default": [],
+      "items": {
+        "maxLength": 200000,
+        "type": "string"
+      },
+      "title": "Rig Issues",
+      "type": "array"
+    },
+    "clip_seconds": {
+      "additionalProperties": {
+        "type": "number"
+      },
+      "default": {},
+      "propertyNames": {
+        "maxLength": 200000
+      },
+      "title": "Clip Seconds",
+      "type": "object"
+    },
+    "quality_score": {
+      "default": 0,
+      "title": "Quality Score",
+      "type": "integer"
+    },
+    "suggested_quality": {
+      "default": "",
+      "maxLength": 200000,
+      "title": "Suggested Quality",
+      "type": "string"
+    },
+    "processing_seconds": {
+      "default": 0,
+      "title": "Processing Seconds",
+      "type": "number"
+    },
     "quality": {
       "default": "unrated",
       "enum": [
