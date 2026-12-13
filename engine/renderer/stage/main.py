@@ -231,7 +231,9 @@ warm = {
     "Volumetric": "d3e3ff",
 }.get(preset, "eff8ff")
 stage("Preparing materials")
-if env in ("settlement", "valley"):
+if env == "estuary":
+    light("Winter daylight", "SUN", (7, -6, 2.65), "ffe3bf", 3.8, 0.014)
+elif env in ("settlement", "valley"):
     import landscape
 
     landscape.build(s, fps, length, warm)
@@ -307,7 +309,8 @@ if film:
                 mat("413b32"),
             )
         box("Record tab", (0.737, -0.167, 0.828), (0.009, 0.072, 0.002), mat("b85c39"))
-    optics.illuminate(film, power, env, fast)
+    if env != "estuary":
+        optics.illuminate(film, power, env, fast)
     stage("Preparing simulations")
     optics.particles(film, fps, length)
 for lamp in list(bpy.data.lights):
@@ -367,7 +370,18 @@ for obj in s["objects"]:
     elif asset in job["models"]:
         import imports
 
-        defaults[oid] = imports.place(job["models"][asset], root, job["axes"][asset])
+        if env == "estuary":
+            # Metric survey geometry shares one datum with the animated subject.
+            parts = imports.read(job["models"][asset], job["axes"][asset])
+            for part in parts:
+                if not part.parent:
+                    part.parent = root
+            lo, hi = imports.measure(parts)
+            defaults[oid] = (zero, max(hi - lo) * 1.6)
+        else:
+            defaults[oid] = imports.place(
+                job["models"][asset], root, job["axes"][asset]
+            )
     else:
         import ground
 
@@ -577,6 +591,12 @@ if s.get("direction"):
         )
     (cache / "camera.json").write_text(json.dumps(samples))
     scene.frame_set(0)
+if env == "estuary":
+    import estuary
+
+    estuary.build(
+        scene, s["environment"].get("water_entry"), evaluate, fps, length, s["seed"]
+    )
 scene.render.filepath = "//frames/"
 bpy.context.preferences.filepaths.save_version = 0
 if job["models"] or job["hdri"] or job.get("planes") or job.get("maps"):
@@ -591,6 +611,7 @@ if cfg.get("viewport"):
         film,
         job["size"],
         environment=env,
+        motion_blur=cfg["motion_blur"],
         time_of_day=s["environment"]["time_of_day"],
     )
 stage("Rendering frames")

@@ -48,7 +48,7 @@ def fetch(items, key, count, dtype=np.float32):
     return a.reshape(-1, count)
 
 
-def geometry(o, dg, mats):
+def geometry(o, dg, mats, textured):
     evaluated = o.evaluated_get(dg)
     data = evaluated.to_mesh()
     try:
@@ -63,7 +63,11 @@ def geometry(o, dg, mats):
         mi = lookup[fetch(tri, "material_index", 1, np.int32).clip(0, len(lookup) - 1)]
         smooth = fetch(tri, "use_smooth", 1, np.bool_)
         faces = np.concatenate([idx, mi, smooth], axis=1)
-        return vertices, faces
+        uv = None
+        if textured and data.uv_layers.active:
+            loops = fetch(tri, "loops", 3, np.int32)
+            uv = fetch(data.uv_layers.active.data, "uv", 2)[loops].copy()
+        return vertices, faces, uv
     finally:
         evaluated.to_mesh_clear()
 
@@ -85,7 +89,16 @@ def moving(o):
 
 
 class Viewport:
-    def __init__(self, scene, film, size, aa=2, environment=None, time_of_day=None):
+    def __init__(
+        self,
+        scene,
+        film,
+        size,
+        aa=2,
+        environment=None,
+        time_of_day=None,
+        motion_blur=False,
+    ):
         self.scene = scene
         self.film = film
         self.size = size
@@ -129,13 +142,63 @@ class Viewport:
             rig = 5
         if environment in ("valley", "settlement") and time_of_day == "sunrise":
             rig = 6
-        self.distance = (4, 66, 7, 15, 8, 21, 66)[rig]
+        self.estuary = environment == "estuary"
+        self.motion_blur = motion_blur
+        if self.estuary:
+            rig = 7
+        self.distance = (4, 66, 7, 15, 8, 21, 66, 90)[rig]
         lib.begin(rig, len(table), table.ctypes.data, len(lamps), lights.ctypes.data)
+        if self.estuary:
+            if not hasattr(lib, "assign_surface"):
+                raise ValueError(
+                    "Rebuild the native renderer with python -m scripts.build_viewport"
+                )
+            lib.assign_surface.argtypes = [I, I, I, I, P]
+            lib.map_uv.argtypes = [P]
+            lib.water_state.argtypes = [P, P]
+            lib.droplets.argtypes = [I, P]
+            self.spray = scene.objects.get(scene.get("ballistic_spray", ""))
+            # Store a linear-to-square-root encoded table for bilinear sampling.
+            for mat, index in self.mats.items():
+                kind = (
+                    1
+                    if mat.name.startswith("Masonry")
+                    else 2
+                    if mat.name.startswith("Curtain")
+                    else 3
+                    if mat.name.startswith("Roof")
+                    else 0
+                )
+                image = (
+                    next(
+                        (
+                            n.image
+                            for n in mat.node_tree.nodes
+                            if n.type == "TEX_IMAGE" and n.image
+                        ),
+                        None,
+                    )
+                    if mat.use_nodes
+                    else None
+                )
+                if image and min(image.size) > 0 and max(image.size) <= 8192:
+                    w, h = image.size
+                    rgba = np.empty(w * h * 4, np.float32)
+                    image.pixels.foreach_get(rgba)
+                    pixels = (np.sqrt(np.clip(rgba, 0, 1)) * 255).astype(np.uint8)
+                    lib.assign_surface(index, kind, w, h, pixels.ctypes.data)
+                    del rgba, pixels
+                else:
+                    lib.assign_surface(index, kind, 0, 0, None)
         self.dynamic = []
         self.count = 0
         for o in scene.objects:
             if (
                 o.type not in ("MESH", "FONT", "CURVE", "SURFACE")
+                or (
+                    self.estuary
+                    and (o == self.spray or o.name == scene.get("analytic_surface"))
+                )
                 or o.hide_render
                 or not o.visible_camera
             ):
@@ -143,12 +206,14 @@ class Viewport:
             if any(mod.type == "ARMATURE" for mod in o.modifiers) or o.data.shape_keys:
                 self.dynamic.append((o, None))
             elif moving(o):
-                self.dynamic.append((o, geometry(o, self.dg, self.mats)))
+                self.dynamic.append((o, geometry(o, self.dg, self.mats, self.estuary)))
             else:
-                self.count = self.push(o, geometry(o, self.dg, self.mats))
+                self.count = self.push(o, geometry(o, self.dg, self.mats, self.estuary))
 
     def push(self, o, mesh):
-        v, f = mesh
+        v, f, uv = mesh
+        if self.estuary:
+            self.lib.map_uv(uv.ctypes.data if uv is not None else None)
         transform = matrix(o)
         return self.lib.append(
             len(v), v.ctypes.data, len(f), f.ctypes.data, transform.ctypes.data
@@ -177,9 +242,41 @@ class Viewport:
                 ]
             )
             self.lib.set_spots(len(beams), beams.ctypes.data)
+        if self.estuary:
+            contact = list(scene.get("contact", (0, 0, 1, 0, 1e6, 1)))
+            subject = scene.objects.get(scene.get("water_source", ""))
+            pos = subject.matrix_world.translation if subject else (0, 0, 0)
+            state = array([*contact, *pos])
+            cam = scene.camera
+            # Camera translation over a half-frame shutter interval.
+            drift = array([0, 0, 0])
+            if self.motion_blur and cam.animation_data and cam.animation_data.action:
+                drift = array(
+                    [
+                        (
+                            fc.evaluate(scene.frame_current + 0.25)
+                            - fc.evaluate(scene.frame_current - 0.25)
+                        )
+                        for fc in cam.animation_data.action.fcurves
+                        if fc.data_path == "location"
+                    ]
+                )
+                if len(drift) != 3:
+                    drift = array([0, 0, 0])
+            self.lib.water_state(state.ctypes.data, drift.ctypes.data)
+            self.lib.droplets(0, None)
+            if self.spray and scene.frame_current >= contact[4] * scene.render.fps:
+                obj = self.spray.evaluated_get(self.dg)
+                data = fetch(obj.data.vertices, "co", 3).reshape(-1, 4, 3)
+                drops = array(
+                    np.column_stack(
+                        [data.mean(1), (data[:, 0, 0] - data[:, 1, 0]) * 0.5]
+                    )
+                )
+                self.lib.droplets(len(drops), drops.ctypes.data)
         self.lib.reset(self.count, len(feet), feet.ctypes.data)
         for o, data in self.dynamic:
-            self.push(o, data or geometry(o, self.dg, self.mats))
+            self.push(o, data or geometry(o, self.dg, self.mats, self.estuary))
         w, h = self.size
         cam = scene.camera
         camera = matrix(cam)

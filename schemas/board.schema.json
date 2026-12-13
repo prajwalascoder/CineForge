@@ -9,6 +9,25 @@
           "title": "Schema Version",
           "type": "string"
         },
+        "camera_times": {
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 64,
+          "title": "Camera Times",
+          "type": "array"
+        },
+        "water_entry": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/WaterEntry"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "id": {
           "maxLength": 200000,
           "pattern": "^[A-Za-z0-9_-]{1,80}$",
@@ -987,6 +1006,43 @@
         "keys"
       ],
       "title": "Track",
+      "type": "object"
+    },
+    "WaterEntry": {
+      "additionalProperties": false,
+      "description": "First contact of an animated object with a horizontal free surface.",
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "default": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "target": {
+          "maxLength": 200000,
+          "pattern": "^[A-Za-z0-9_-]{1,80}$",
+          "title": "Target",
+          "type": "string"
+        },
+        "time": {
+          "maximum": 1800,
+          "minimum": 0,
+          "title": "Time",
+          "type": "number"
+        },
+        "beam": {
+          "exclusiveMinimum": 0,
+          "maximum": 100,
+          "title": "Beam",
+          "type": "number"
+        }
+      },
+      "required": [
+        "target",
+        "time",
+        "beam"
+      ],
+      "title": "WaterEntry",
       "type": "object"
     }
   },

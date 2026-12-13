@@ -67,6 +67,7 @@ export type Scene = {
   tracks?: { target: string; channel: string; keys: { time: number }[] }[];
   environment: {
     hdri?: string | null;
+    water_entry?: { target: string; time: number; beam: number } | null;
     preset: string;
     weather: string;
     time_of_day: string;

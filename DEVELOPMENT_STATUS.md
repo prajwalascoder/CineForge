@@ -1,5 +1,13 @@
 # CineForge Studio development status
 
+## 14 December 2026 · Flight 1549 production workflow
+
+- A structured beat can set explicit `camera_times` in seconds. Omit the field for evenly spaced cuts. An `estuary` scene preserves metric coordinates for imported models. Its optional `water_entry` names a subject with a location track and provides the contact time in seconds and beam in metres. Studio exposes the tracked subject and contact frame.
+- Rebuild the native helper with `python -m scripts.build_viewport` after pulling. Use the native setting for the waterfront shader. The background Blender stage evaluates the geometry, camera animation and keyed ballistic spray. CineForge's CPU rasterizer applies mapped textures, shadowing, reflections, waves, foam and camera motion blur. The saved Blender scene uses an editable ocean modifier. Standalone Blender playback differs from the native finish.
+- Production checks covered one 60-second timeline with nine cameras, a 46,352-face aircraft and 417,930-face mapped environment. The 72-frame 1080p24 landing preview took 150.9 seconds including encoding. Its decoded frames were unique. A second export reused all 240 opening frames. The camera and aircraft transforms were checked at all 1,440 timeline positions. No aircraft hull vertices fell outside the frame.
+- The model is an adapted A320-family exterior. The shoreline, skyline and flight path are illustrative. The water treatment approximates displacement and spray. It does not solve fluid dynamics, structural damage or flotation. The generated media, asset sources, editable project, per-frame logs and render measurements stay under the local output directory.
+- Regression checks passed 184 Python tests with Blender, four Studio unit tests, the TypeScript and production build, and 11 browser tests. A short independent water-entry test checks that partial renders preserve the animation clock and that a missing plate can be regenerated deterministically.
+
 ## 14 December 2026 · Phase 5 representative implementation
 
 Started at `39f6971` on the sole branch, main, in the existing CineForge root. The root marker, recovery record, repository integrity, remotes, working tree and duplicate implementation checks were reviewed first. Three Chromium tests then exercised the previous workflow, including timed cuts, animated output through background Blender, playback and MP4 export. No separate application or data migration was needed.

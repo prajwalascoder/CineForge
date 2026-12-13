@@ -44,8 +44,27 @@ struct Lamp {
     float power;
 };
 struct Spot { V origin, axis; float slope; };
+struct UV {
+    float u = 0, v = 0;
+    UV operator+(UV b) const { return {u + b.u, v + b.v}; }
+    UV operator*(float f) const { return {u * f, v * f}; }
+};
+struct Texture {
+    int kind = 0, w = 0, h = 0;
+    vector<uint8_t> texels;
+    V get(int x, int y) const {
+        auto i = 4 * (y * w + x);
+        return {sq(texels[i] / 255.f), sq(texels[i + 1] / 255.f), sq(texels[i + 2] / 255.f)};
+    }
+    V sample(UV uv) const {
+        float x = sat(uv.u) * (w - 1), y = sat(uv.v) * (h - 1);
+        int a = int(x), b = int(y), c = min(a + 1, w - 1), d = min(b + 1, h - 1);
+        return lerp(lerp(get(a, b), get(c, b), x - a), lerp(get(a, d), get(c, d), x - a), y - b);
+    }
+};
 struct Vertex {
     V p, n;
+    UV uv;
 };
 struct Face {
     int a, b, c, m, smooth;
@@ -54,6 +73,7 @@ struct Pixel {
     V normal;
     float z;
     int m;
+    UV uv;
 };
 struct Triangle {
     Vertex a, b, c;
@@ -84,7 +104,20 @@ struct Buffer {
         for (int y = y0; y <= y1; ++y) {
             float b0 = (y + .5f - a.y) * dy + (.5f - a.x) * dx;
             float c0 = (y + .5f - a.y) * ey + (.5f - a.x) * ex;
-            for (int x = x0; x <= x1; ++x) {
+            // Trim long thin terrain triangles to the occupied scanline.
+            int left = x0, right = x1;
+            if (x1 - x0 > 80 && y1 - y0 > 10) {
+                auto clip = [&](float a, float b) {
+                    if (a > 0)
+                        left = max(left, int(min(float(w), max(0.f, (-b - .000002f) / a - 2))));
+                    if (a < 0)
+                        right = min(right, int(min(float(w), max(-1.f, (-b - .000002f) / a + 2))));
+                };
+                clip(dx, b0);
+                clip(ex, c0);
+                clip(-dx - ex, 1 - b0 - c0);
+            }
+            for (int x = left; x <= right; ++x) {
                 float k = b0 + x * dx, l = c0 + x * ex, i = 1 - k - l;
                 if (i < -.000001f || k < -.000001f || l < -.000001f)
                     continue;
@@ -97,6 +130,7 @@ struct Buffer {
                 o.z = d;
                 if (perspective) {
                     o.normal = A.n * (i * a.z * d) + B.n * (k * b.z * d) + C.n * (l * c.z * d);
+                    o.uv = A.uv * (i * a.z * d) + B.uv * (k * b.z * d) + C.uv * (l * c.z * d);
                     o.m = m;
                 }
             }
@@ -104,7 +138,93 @@ struct Buffer {
     }
 };
 struct Stage {
-    Buffer screen, shade;
+    Buffer screen, shade, reflection, district;
+    struct Drop {
+        V pos;
+        float radius;
+    };
+    vector<Drop> spray;
+    int staticCount = 0;
+    V mapShadow(V p) const {
+        V a = p - V{-1250, 2100, 0};
+        return {1536 + a.dot(horizontal.unit()) * .33f, 1536 + a.dot(vertical.unit()) * .33f,
+                -a.dot(sun)};
+    }
+    float cityLight(V p) {
+        V s = mapShadow(p);
+        int x = int(s.x), y = int(s.y);
+        if (x < 1 || y < 1 || x >= district.w - 1 || y >= district.h - 1)
+            return 1;
+        float value = 0;
+        for (int u = 0; u < 2; u++)
+            for (int v = 0; v < 2; v++)
+                value += district.get(x + u, y + v).z >= s.z - 5;
+        return .19f + .2025f * value;
+    }
+    void scatter(int width, int height, int aa, uint8_t *out) {
+        for (auto drop : spray) {
+            V v = drop.pos - eye;
+            float z = v.dot(forward);
+            if (drop.pos.z < .01f || drop.radius < .002f || z < .5f)
+                continue;
+            float size = zoom / (z * aa), cx = width * .5f + size * v.dot(right),
+                  cy = height * .5f - size * v.dot(up);
+            float radius =
+                clamp(size * drop.radius * (drop.radius < .095f ? 1.45f : 5.8f), 1.15f, 52.f);
+            float opacity = drop.radius < .095f ? .78f : .24f;
+            for (int y = max(0, int(cy - radius)); y <= min(height - 1, int(cy + radius)); y++)
+                for (int x = max(0, int(cx - radius)); x <= min(width - 1, int(cx + radius)); x++) {
+                    float v = 1 - (sq(x - cx) + sq(y - cy)) / sq(radius);
+                    if (v <= 0 || screen.get(x * aa, y * aa).z < z)
+                        continue;
+                    auto dst = out + 3 * (y * width + x);
+                    float f = sq(v) * opacity;
+                    for (int c = 0; c < 3; c++)
+                        dst[c] = uint8_t(dst[c] + f * ((227 + 5 * c) - dst[c]));
+                }
+        }
+    }
+    void shutter(int w, int h, int aa, uint8_t *out) {
+        if (drift.dot(drift) < .00001f)
+            return;
+        vector<uint8_t> raw(out, out + 3 * w * h);
+        float vx = -drift.dot(right) * zoom / aa, vy = drift.dot(up) * zoom / aa,
+              vz = drift.dot(forward);
+        for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++) {
+                float depth = screen.get(x * aa, y * aa).z;
+                // A tracked foreground shares the camera translation.
+                if (depth < 280)
+                    continue;
+                float rz = forward.z + (right.z * (x - w * .5f) - up.z * (y - h * .5f)) * aa / zoom;
+                if (rz < -.001f)
+                    depth = min(depth, -eye.z / rz);
+                float dx = (vx + (x - w * .5f) * vz) / depth;
+                float dy = (vy + (y - h * .5f) * vz) / depth;
+                float span = max(fabsf(dx), fabsf(dy));
+                if (span < 1.4f)
+                    continue;
+                int total = 0, sum[3] = {};
+                int n = min(5, 1 + int(span * .5f));
+                float scale = min(1.f, 12.f / span) * .5f / n;
+                for (int k = -n; k <= n; k++) {
+                    int a = clamp(int(x + .5f + k * dx * scale), 0, w - 1),
+                        b = clamp(int(y + .5f + k * dy * scale), 0, h - 1);
+                    if (screen.get(a * aa, b * aa).z < 280)
+                        continue;
+                    const auto *src = raw.data() + 3 * (b * w + a);
+                    for (int c = 0; c < 3; c++)
+                        sum[c] += src[c];
+                    total++;
+                }
+                for (int c = 0; c < 3; c++)
+                    out[3 * (y * w + x) + c] = uint8_t(sum[c] / max(1, total));
+            }
+    }
+    vector<Texture> textures;
+    const UV *coords = nullptr;
+    V contactOrigin{}, travel{}, source{}, drift{};
+    float onset = 1e6f, beam = 1;
     vector<Mat> materials;
     vector<Lamp> lamps;
     vector<Spot> spots;
@@ -115,15 +235,23 @@ struct Stage {
     float focus, haze, zoom, time;
     Vertex project(Vertex a) const {
         float iz = 1 / a.p.z;
-        return {{screen.w * .5f + a.p.x * zoom * iz, screen.h * .5f - a.p.y * zoom * iz, iz}, a.n};
+        return {{screen.w * .5f + a.p.x * zoom * iz, screen.h * .5f - a.p.y * zoom * iz, iz},
+                a.n,
+                a.uv};
     }
     V shadow(V p) const {
         V v = p - center;
         return {shade.w * .5f + v.dot(horizontal), shade.h * .5f + v.dot(vertical), -v.dot(sun)};
     }
-    void draw(const Triangle &t) {
+    void draw(const Triangle &t, bool mirror = false) {
         Vertex A = t.a, B = t.b, C = t.c;
-        if (max({A.p.z, B.p.z, C.p.z}) > .06f)
+        if (mirror) {
+            if (max({A.p.z, B.p.z, C.p.z}) < 0.02f)
+                return;
+            A.p.z = -A.p.z;
+            B.p.z = -B.p.z;
+            C.p.z = -C.p.z;
+        } else if (max({A.p.z, B.p.z, C.p.z}) > .06f)
             shade.raster<false>({shadow(A.p), {}}, {shadow(B.p), {}}, {shadow(C.p), {}}, 0);
         Vertex src[3] = {A, B, C}, dst[5];
         int count = 0;
@@ -137,11 +265,19 @@ struct Stage {
                 dst[count++] = project(a);
             if ((a.p.z >= .035f) != (b.p.z >= .035f)) {
                 float f = (.035f - a.p.z) / (b.p.z - a.p.z);
-                dst[count++] = project({lerp(a.p, b.p, f), lerp(a.n, b.n, f)});
+                dst[count++] =
+                    project({lerp(a.p, b.p, f), lerp(a.n, b.n, f), a.uv * (1 - f) + b.uv * f});
+            }
+        }
+        if (mirror) {
+            float scale = float(reflection.w) / screen.w;
+            for (int i = 0; i < count; i++) {
+                dst[i].p.x *= scale;
+                dst[i].p.y *= scale;
             }
         }
         for (int i = 2; i < count; i++)
-            screen.raster<true>(dst[0], dst[i - 1], dst[i], t.mat);
+            (mirror ? reflection : screen).raster<true>(dst[0], dst[i - 1], dst[i], t.mat);
     }
     bool landscape() const { return rig == 1 || rig == 6; }
     float light_at(V p) {
@@ -187,10 +323,160 @@ struct Stage {
         }
         return color;
     }
+    // Daylight over a mapped waterfront. Distances and wavelengths are metres.
+    static float fract(float x) { return x - floorf(x); }
+    static float hash2(int x, int y) {
+        unsigned h = unsigned(x) * 0x9e3779b9u + unsigned(y) * 0x77777777u;
+        h = (h ^ (h >> 16)) * 0x7feb352du;
+        h = (h ^ (h >> 15)) * 0x846ca68bu;
+        return (h ^ (h >> 16)) * 2.3283064e-10f;
+    }
+    static float noise(float x, float y) {
+        int i = int(floorf(x)), j = int(floorf(y));
+        float u = x - i, v = y - j;
+        u = u * u * (3 - 2 * u);
+        v = v * v * (3 - 2 * v);
+        return ((1 - u) * hash2(i, j) + u * hash2(i + 1, j)) * (1 - v) +
+               ((1 - u) * hash2(i, j + 1) + u * hash2(i + 1, j + 1)) * v;
+    }
+    V sky(V r) const {
+        float a = sat(r.dot(sun));
+        float h = sat(r.z * 2.1f);
+        V c = lerp({.87f, 1.06f, 1.28f}, {.115f, .32f, .69f}, sqrtf(h));
+        if (r.z > .012f) {
+            float u = r.x / (r.z + .04f) * 2.23f + time * .009f, v = r.y / (r.z + .04f) * 2.23f;
+            float field =
+                noise(u, v) * .63f + noise(u * 2.9f, v * 2.9f) * .24f + noise(u * 9, v * 9) * .13f;
+            c = lerp(c, {1.32f, 1.33f, 1.37f}, sat((field - .515f) * 3.3f) * sat(r.z * 8));
+        }
+        return c + V{1, .73f, .44f} *
+                       (.49f * sq(sq(a)) + 2.2f * powf(a, 240) + 12 * sat((a - .99996f) * 72000));
+    }
+    V land(Pixel q, V p, V r, float dist, bool reflected = false) {
+        auto &m = materials[q.m];
+        auto &tex = textures[q.m];
+        V base = tex.w ? tex.sample(q.uv) : m.color;
+        V n = q.normal.unit();
+        if (n.dot(r) > 0)
+            n = n * (-1);
+        float diff = sat(n.dot(sun)), fres = 1 - sat(-r.dot(n));
+        V refl = r - n * (2 * r.dot(n));
+        float shining = sat(refl.dot(sun));
+        V light = V{.41f, .54f, .72f} * (.53f + .38f * n.z);
+        if (dist < 250) {
+            float visibility = light_at(p);
+            light = light + V{1, .83f, .62f} * (diff * 1.63f * visibility);
+            V indirect = lerp({.04f, .083f, .117f}, {.53f, .72f, 1.04f}, sat(refl.z * 2 + .55f));
+            float gloss = .036f + m.metal * .36f + sq(sq(fres)) * .52f;
+            V c =
+                base * light + indirect * gloss +
+                V{1, .89f, .69f} * (visibility * powf(shining, 22 + sq(1 - m.rough) * 420) * 1.77f);
+            if (!reflected && p.z < 10)
+                c = c + V{.02f, .055f, .06f} * sat(-n.z);
+            return c + base * m.glow;
+        }
+        float shadow = cityLight(p);
+        light = light * .76f + V{1, .80f, .61f} * (diff * 1.93f * shadow);
+        if (tex.kind && tex.kind <= 2 && fabsf(n.z) < .5f) {
+            float x = (n.x * p.y - n.y * p.x) / (tex.kind == 2 ? 2.0f : 3.f);
+            float y = p.z / 3.29f;
+            float window = hash2(int(floorf(x)), int(floorf(y)));
+            float pane =
+                sat((.34f - fabsf(fract(x) - .5f)) * 5) * sat((.353f - fabsf(fract(y) - .5f)) * 5);
+            float fade = sat((dist - 2600) / 3900);
+            pane = pane * (1 - fade) + .38f * fade;
+            V glass = V{.17f, .26f, .38f} * (.24f + window * .65f + sq(fres)) +
+                      V{1, .65f, .29f} * (sq(sq(shining)) * .18f + float(window > .987f) * .34f);
+            base = lerp(base, glass, pane * (tex.kind == 1 ? .84f : 1.f));
+            float sill = tex.kind == 1 ? .88f : .96f;
+            float joints = fract(x) < .070f ? .79f : fract(y) > sill ? .63f : 1.f;
+            float ambient = .41f + .59f * sat(p.z / 47);
+            base = base * (ambient * joints);
+            if (tex.kind == 2)
+                base = base + V{.06f, .09f, .14f} * (window * .6f + .4f);
+        }
+        if (tex.kind == 3)
+            base = base * (.72f + .39f * noise(p.x * .19f, p.y * .19f));
+        V c = base * light;
+        if (tex.kind == 0 && p.z < 15)
+            c = c * (.66f + .36f * noise(.12f * p.x, .12f * p.y));
+        float horizon = sat((dist - 3100) / 5600);
+        float fog = 1 - expf(-dist * haze);
+        return lerp(lerp(c, {.49f, .65f, .85f}, fog), {.87f, 1.06f, 1.28f},
+                    horizon * horizon * (3 - 2 * horizon));
+    }
+    V shore(Pixel q, V ray, int x, int y) {
+        V r = ray.unit();
+        float d = ray.z < -.0001f ? -eye.z / ray.z : 1e10f;
+        if (q.m >= 0 && q.z < d) {
+            V p = eye + ray * q.z;
+            V color = land(q, p, r, q.z);
+            if (q.z < 200)
+                color = color * (.72f + .28f * contact(x, y, q.z));
+            return color;
+        }
+        if (d > 14000)
+            return sky(r);
+        V p = eye + ray * d;
+        float u = p.x - .64f * time, v = p.y + .12f * time;
+        float coarse = noise(u * .36f, v * .64f);
+        float fine = noise(u * 2.5f - time * .6f, v * 4.1f);
+        float micro = noise(u * 8 + time, v * 10);
+        float ripples = (coarse - .5f) + (.12f + .94f * sat(1 - d / 935)) * (fine - .5f) +
+                        sat(1 - d / 280) * .67f * (micro - .5f);
+        float w = sinf(u * 2 + v * 3.51f + time * 1.7f + fine * 3.2f);
+        float wave = (ripples + .18f * w) * (.042f + .055f * sat(1 - d / 520));
+        float froth = 0;
+        float age = time - onset;
+        if (age >= 0) {
+            V a = p - contactOrigin;
+            float along = a.dot(travel), back = (source - p).dot(travel);
+            float span = fabsf(a.y * travel.x - a.x * travel.y);
+            float front = beam * (1.05f + sat(age) * .8f);
+            float radius = (front + sat(back / 175) * 14 + age * .51f) * sat(age * 3);
+            float edge = span - radius + 3 * ripples;
+            float coverage = sat((back + front + 3 * ripples) / 5) *
+                             sat((along + 9 + age * 1.35f) / 7) * sat(age * 7);
+            float roll = sinf(edge * 2.15f + time * 1.7f) * sat(1 - fabsf(edge) / 8);
+            wave += coverage * (roll * .19f + ripples * .12f);
+            float decay = 1 / (1 + sq(age * .197f));
+            froth = coverage * sat(1 - edge * .32f) * decay *
+                    sat(.38f + 1.37f * ripples + .45f * micro) *
+                    (.65f + .35f * noise(.24f * a.x, .49f * a.y));
+            froth += coverage * sat(1 - fabsf(edge) / 3) * (.6f + .4f * fine) * sqrtf(decay);
+        }
+        V rr = V{r.x + wave * .3f, r.y - wave * .27f, -r.z + wave}.unit();
+        float facing = sat(-r.z + wave), f = sq(sq(1 - facing)) * (1 - facing);
+        V reflectionColor = lerp({.8f, .95f, 1.15f}, {.19f, .39f, .64f}, sat(rr.z * 1.8f));
+        if (reflection.w) {
+            int xx = int(x + wave * zoom * .095f), yy = int(y + wave * zoom * .26f);
+            if (xx >= 0 && xx < screen.w && yy >= 0 && yy < screen.h) {
+                Pixel b =
+                    reflection.get(xx * reflection.w / screen.w, yy * reflection.h / screen.h);
+                if (b.m >= 0) {
+                    V a = eye + ray * b.z;
+                    reflectionColor = land(b, {a.x, a.y, -a.z}, rr, b.z, true) * .82f;
+                }
+            }
+        }
+        float lobe = sat(rr.dot(sun));
+        V c = lerp(V{.023f, .074f, .105f} * (.96f + .34f * ripples), reflectionColor,
+                   .11f + .69f * f);
+        c = c + V{1, .77f, .51f} * (powf(lobe, 440) * 2.1f + powf(lobe, 60) * .23f);
+        c = c * (.91f + .11f * coarse + .04f * fine);
+        if (d < 280)
+            c = c * (.41f + .59f * light_at(p));
+        if (froth > 0)
+            c = lerp(c, {.89f, .99f, 1.04f}, sat(froth));
+        return lerp(c, {.87f, 1.06f, 1.28f}, sat(1 - expf(-haze * d) + sat((d - 3600) / 7500)));
+    }
+
     V color(int x, int y) {
         Pixel q = screen.get(x, y);
         V ray = forward + right * ((x + .5f - screen.w * .5f) / zoom) +
                 up * ((screen.h * .5f - y - .5f) / zoom);
+        if (rig == 7)
+            return shore(q, ray, x, y);
         if (q.m < 0) {
             if (rig == 3) return {.002f, .005f, .016f};
             if (rig == 4) return water(ray, 100.f, lerp({.001f, .018f, .035f}, {.02f, .34f, .46f}, sat(.32f + ray.z)));
@@ -321,27 +607,58 @@ EXPORT void begin(int rig, int count, const Mat *m, int lamps, const Lamp *l) {
     st = Stage{};
     st.rig = rig;
     st.materials.assign(m, m + count);
+    st.textures.resize(count);
     st.lamps.assign(l, l + lamps);
+}
+EXPORT void assign_surface(int index, int kind, int w, int h, const uint8_t *pixels) {
+    auto &m = st.textures.at(index);
+    m.kind = kind;
+    m.w = w;
+    m.h = h;
+    if (pixels)
+        m.texels.assign(pixels, pixels + 4 * w * h);
+}
+EXPORT void map_uv(const UV *uv) { st.coords = uv; }
+EXPORT void water_state(const float *c, const V *drift) {
+    st.contactOrigin = {c[0], c[1], 0};
+    st.travel = {c[2], c[3], 0};
+    st.onset = c[4];
+    st.beam = c[5];
+    st.source = {c[6], c[7], c[8]};
+    st.drift = *drift;
+}
+EXPORT void droplets(int n, const float *data) {
+    st.spray.clear();
+    for (int i = 0; i < n; i++, data += 4)
+        st.spray.push_back({{data[0], data[1], data[2]}, data[3]});
 }
 EXPORT void set_spots(int n, const Spot *v) { st.spots.assign(v, v + n); }
 EXPORT void reset(int count, int n, const V *v) {
+    st.staticCount = count;
     st.triangles.resize(count);
     st.feet.assign(v, v + n);
 }
-EXPORT int append(int n, const Vertex *v, int nf, const Face *faces, const Matrix *matrix) {
+EXPORT int append(int n, const float *v, int nf, const Face *faces, const Matrix *matrix) {
     vector<Vertex> verts(n);
     for (int i = 0; i < n; i++)
-        verts[i] = {matrix->apply(v[i].p, 1), matrix->apply(v[i].n).unit()};
+        verts[i] = {matrix->apply({v[6 * i], v[6 * i + 1], v[6 * i + 2]}, 1),
+                    matrix->apply({v[6 * i + 3], v[6 * i + 4], v[6 * i + 5]}).unit()};
     for (int i = 0; i < nf; i++) {
         Face f = faces[i];
         if (unsigned(f.a) >= verts.size() || unsigned(f.b) >= verts.size() ||
             unsigned(f.c) >= verts.size() || unsigned(f.m) >= st.materials.size())
             continue;
         Vertex a = verts[f.a], b = verts[f.b], c = verts[f.c];
+        if (st.coords) {
+            a.uv = st.coords[i * 3];
+            b.uv = st.coords[i * 3 + 1];
+            c.uv = st.coords[i * 3 + 2];
+        }
         if (!f.smooth)
             a.n = b.n = c.n = (b.p - a.p).cross(c.p - a.p).unit();
         st.triangles.push_back({a, b, c, f.m});
     }
+    st.coords = nullptr; // Per-loop UVs belong to the caller for this append only.
     return int(st.triangles.size());
 }
 EXPORT void render(int w, int h, int aa, const Matrix *camera, float factor, float focus,
@@ -360,10 +677,30 @@ EXPORT void render(int w, int h, int aa, const Matrix *camera, float factor, flo
     if (st.rig == 5) st.sun = V{-.49f,1,.057f}.unit();
     if (st.rig == 6) st.sun = V{-.46f,1,.24f}.unit();
     float scale = 1024.f / (st.landscape() ? 132.f : 16.f);
+    if (st.rig == 7) {
+        st.sun = V{.77f, -.64f, .287f}.unit();
+        st.center = st.source;
+        scale = 1024.f / 72.f;
+        if (st.eye.z < 95)
+            st.reflection.reset(w, h);
+        else
+            st.reflection.w = 0;
+    }
     st.horizontal = st.sun.cross({0, 0, 1}).unit() * scale;
     st.vertical = st.horizontal.cross(st.sun);
+    if (st.rig == 7 && !st.district.w) {
+        st.district.reset(3072, 3072);
+        for (int i = 0; i < st.staticCount; i++) {
+            auto &t = st.triangles[i];
+            st.district.raster<false>({st.mapShadow(t.a.p), {}}, {st.mapShadow(t.b.p), {}},
+                                      {st.mapShadow(t.c.p), {}}, 0);
+        }
+    }
     for (const auto &tri : st.triangles)
         st.draw(tri);
+    if (st.rig == 7 && st.reflection.w)
+        for (const auto &tri : st.triangles)
+            st.draw(tri, true);
     auto transfer = [](float c) {
         c = max(0.f, c);
         float mapped = (c * (1.64f * c + .17f)) / (c * (1.58f * c + .73f) + .137f);
@@ -402,4 +739,8 @@ EXPORT void render(int w, int h, int aa, const Matrix *camera, float factor, flo
         workers.emplace_back(scan, h*i/threads, h*(i+1)/threads);
     scan(0, h/threads);
     for (auto &worker : workers) worker.join();
+    if (st.rig == 7) {
+        st.shutter(w, h, aa, out);
+        st.scatter(w, h, aa, out);
+    }
 }

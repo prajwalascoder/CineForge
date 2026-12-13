@@ -32,6 +32,11 @@ RIGS = {
 }
 CONTEXT = {
     "underwater": ("seabed", "rock, silt, water", "suspended particles"),
+    "estuary": (
+        "mapped shoreline",
+        "river, urban surfaces",
+        "current, ripples, impact spray and wake",
+    ),
     "ocean": ("water surface", "waves, specular water", "swell"),
     "space": ("star field", "emissive points", "vacuum"),
     "valley": (

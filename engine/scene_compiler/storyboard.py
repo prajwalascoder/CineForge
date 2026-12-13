@@ -194,6 +194,7 @@ def stage(beat, items, world, after, paths, actions, settings, scene):
     vehicle = any(e.kind == "vehicle" for e in subjects)
     env = beat.environment
     rig = {
+        "estuary": "airfield",
         "ocean": "sunset" if beat.lighting == "Golden hour" else "airfield",
         "road": "airfield",
         "valley": "airfield",
@@ -213,6 +214,7 @@ def stage(beat, items, world, after, paths, actions, settings, scene):
         template="character" if human else "vehicle" if vehicle else "engineering",
         environment=Environment(
             preset=env,
+            water_entry=beat.water_entry,
             weather=beat.weather if beat.weather in ("clouds", "fog") else "clear",
             time_of_day=beat.time_of_day
             or ("sunset" if beat.lighting == "Golden hour" else "day"),

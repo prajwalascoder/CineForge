@@ -278,6 +278,7 @@ export function Inspector() {
       ? s.shots.filter((sh) => sh.start <= t - length(p, i) + 1e-7).at(-1)
       : undefined,
     cam = active?.camera || s.camera,
+    entry = s.environment.water_entry,
     light = s.lighting;
   const cameraEdit = (camera: typeof cam) =>
     active
@@ -465,13 +466,22 @@ export function Inspector() {
             {s.cinematic && s.template === "vehicle" && (
               <Field label="Vehicle">
                 <Select
+                  label="Vehicle"
                   value={obj?.asset_id || "vehicle"}
                   options={[
                     ["vehicle", "Car"],
                     ["ship", "Ship"],
                     ["truck", "Truck"],
+                    ...options(assets, "model"),
                   ]}
-                  onChange={(v) => element(v, "drive")}
+                  onChange={(v) =>
+                    element(
+                      v,
+                      entry?.target === obj?.id && obj
+                        ? obj.animation
+                        : "drive",
+                    )
+                  }
                 />
               </Field>
             )}
@@ -499,6 +509,7 @@ export function Inspector() {
                   "ocean",
                   ...(s.cinematic
                     ? [
+                        "estuary",
                         "corridor",
                         "residential",
                         "hangar",
@@ -516,10 +527,65 @@ export function Inspector() {
                 ]}
                 value={s.environment.preset}
                 onChange={(preset) =>
-                  patch({ environment: { ...s.environment, preset } })
+                  patch({
+                    environment: {
+                      ...s.environment,
+                      preset,
+                      water_entry: preset === "estuary" ? entry : undefined,
+                    },
+                  })
                 }
               />
             </Field>
+            {s.cinematic && s.environment.preset === "estuary" && (
+              <Field label="Water entry">
+                <Select
+                  label="Water entry"
+                  options={[
+                    ["", "None"],
+                    ...(s.tracks || [])
+                      .filter(
+                        (tr) =>
+                          tr.channel === "location" && tr.target !== "set",
+                      )
+                      .map((tr) => [tr.target, tr.target] as [string, string]),
+                  ]}
+                  value={entry?.target || ""}
+                  onChange={(target) =>
+                    patch({
+                      environment: {
+                        ...s.environment,
+                        water_entry: target
+                          ? {
+                              time: s.duration_seconds / 2,
+                              beam: 4,
+                              ...entry,
+                              target,
+                            }
+                          : undefined,
+                      },
+                    })
+                  }
+                />
+              </Field>
+            )}
+            {entry && (
+              <Field label="Contact frame">
+                <Slider
+                  label="Contact frame"
+                  value={Math.round(entry.time * p.settings.fps)}
+                  max={Math.round(s.duration_seconds * p.settings.fps) - 1}
+                  change={(frame) =>
+                    patch({
+                      environment: {
+                        ...s.environment,
+                        water_entry: { ...entry, time: frame / p.settings.fps },
+                      },
+                    })
+                  }
+                />
+              </Field>
+            )}
             <Field label="Atmosphere">
               <Select
                 options={["clear", "fog", "clouds"]}

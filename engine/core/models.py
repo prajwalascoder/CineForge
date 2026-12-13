@@ -337,7 +337,17 @@ class Lighting(Model):
     intensity: int = Field(100, ge=10, le=180)
 
 
+class WaterEntry(Model):
+    """First contact of an animated object with a horizontal free surface."""
+
+    target: ID
+    time: float = Field(ge=0, le=1800)
+    beam: float = Field(gt=0, le=100)
+
+
 class Environment(Model):
+    water_entry: WaterEntry | None = Field(None, exclude_if=lambda v: v is None)
+
     preset: Literal[
         "space",
         "underwater",
@@ -351,6 +361,7 @@ class Environment(Model):
         "office",
         "road",
         "ocean",
+        "estuary",
         "corridor",
         "hangar",
         "industrial",
@@ -708,6 +719,20 @@ class Scene(Model):
             raise ValueError("Use cinematic mode for engineering")
         if not self.cinematic and (self.actions or self.tracks):
             raise ValueError("Enable cinematic mode for motion tracks")
+        water = self.environment.water_entry
+        if water and (
+            self.environment.preset != "estuary"
+            or water.target not in ids
+            or water.time >= self.duration_seconds
+            or not self.cinematic
+            or not any(
+                t.target == water.target and t.channel == "location"
+                for t in self.tracks
+            )
+        ):
+            raise ValueError(
+                "Water entry needs a tracked subject in an estuary and an in-range contact time"
+            )
         channels = set()
         for tr in self.tracks:
             if tr.target not in ids | {"set"}:

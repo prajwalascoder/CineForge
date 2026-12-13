@@ -15,6 +15,7 @@ from engine.core.models import (
     Style,
     Track,
     Vec,
+    WaterEntry,
 )
 
 Kind = Literal[
@@ -95,6 +96,10 @@ class Event(Model):
 
 
 class Beat(Model):
+    camera_times: list[float] = Field(
+        default_factory=list, max_length=64, exclude_if=lambda v: not v
+    )
+    water_entry: WaterEntry | None = Field(None, exclude_if=lambda v: v is None)
     id: ID
     chapter: str = ""
     purpose: Name
@@ -129,6 +134,25 @@ class Beat(Model):
                 and event.target not in self.subjects
             ):
                 raise ValueError("Event requires visible entities")
+        times = self.camera_times
+        entry = self.water_entry
+        if entry and (
+            self.environment != "estuary"
+            or entry.target not in self.subjects
+            or entry.time >= self.duration
+        ):
+            raise ValueError(
+                "Water entry requires a visible subject and a time within an estuary beat"
+            )
+        if times and (
+            len(times) != len(self.cameras)
+            or times != sorted(set(times))
+            or times[0] != 0
+            or times[-1] >= self.duration
+        ):
+            raise ValueError(
+                "Camera times must match cameras, begin at zero and increase within the beat"
+            )
         if any(c.target and c.target not in self.subjects for c in self.cameras):
             raise ValueError("Camera target missing from beat")
         return self

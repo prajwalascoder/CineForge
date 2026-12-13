@@ -232,6 +232,12 @@ def coverage(beat, entities, vertical):
     if not cameras:
         cameras = default if duration >= 5 else default[:1]
     return [
-        Shot(id=f"cut{i}", camera=cam, start=i * duration / len(cameras))
+        Shot(
+            id=f"cut{i}",
+            camera=cam,
+            start=beat.camera_times[i]
+            if beat.camera_times
+            else i * duration / len(cameras),
+        )
         for i, cam in enumerate(cameras)
     ], graphics
