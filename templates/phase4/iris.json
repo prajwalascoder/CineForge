@@ -1,0 +1,39 @@
+{
+  "schema_version": "1.0",
+  "persona": {
+    "schema_version": "1.0",
+    "version": 1,
+    "body": "female",
+    "age": "adult",
+    "skeleton": "Atlas-1",
+    "hair": "bun",
+    "hair_color": "#38261f",
+    "trousers": "#242d38",
+    "collection": "business",
+    "accessories": [
+      "watch",
+      "earrings"
+    ],
+    "compatibility": [
+      "Atlas-1",
+      "Meridian",
+      "mapped FK"
+    ],
+    "dependencies": [
+      "atlas-body",
+      "atlas-tailoring"
+    ],
+    "source": "CineForge original Atlas patterns",
+    "licence": "Original project geometry"
+  },
+  "id": "iris",
+  "name": "Iris Vale",
+  "height": 1.8,
+  "coat": "#454e54",
+  "skin": "#bf906e",
+  "hat": false,
+  "build": 1.0,
+  "wardrobe": "jacket",
+  "helmet": false,
+  "badge": false
+}

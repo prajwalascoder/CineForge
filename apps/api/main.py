@@ -14,12 +14,13 @@ from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.background import BackgroundTask
 
-from engine.assets import library
+from engine.assets import characters, library
 from engine.audio import analysis
 from engine.compositor.movie import render
 from engine.core.config import DATA, ROOT, capabilities
-from engine.core.models import ID, Project, QualityReview, Render, Scene, uid
+from engine.core.models import ID, Character, Project, QualityReview, Render, Scene, uid
 from engine.director import provider
+from engine.director.humans import ScreenTest, case
 from engine.director.offline import direct, example
 from engine.director.story import Story, continuity, direct_story
 from engine.geospatial.route import layer
@@ -138,8 +139,36 @@ def system():
     return capabilities()
 
 
+@app.get("/api/characters")
+def cast_versions():
+    return characters.history()
+
+
+@app.post("/api/characters")
+def save_cast(actor: Character):
+    return characters.save(actor)
+
+
+@app.get("/api/characters/{key}/portrait")
+def cast_portrait(key: ID):
+    if key not in ("iris", "sol", "june"):
+        raise HTTPException(404)
+    return FileResponse(ROOT / "templates/phase4" / f"{key}.jpg")
+
+
+@app.post("/api/screen-test")
+def screen_test(req: ScreenTest):
+    return req.build(viewport=(ROOT / "engine/renderer/stage/raster.bin").is_file())
+
+
 @app.get("/api/studies/{key}")
 def study(key: ID):
+    if key == "file07":
+        project = case()
+        project.settings.viewport = (
+            ROOT / "engine/renderer/stage/raster.bin"
+        ).is_file()
+        return project
     if key == "northwell":
         return Project.model_validate_json(
             (ROOT / "templates/northwell/project.json").read_bytes()

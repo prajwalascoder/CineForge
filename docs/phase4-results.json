@@ -1,0 +1,287 @@
+{
+  "views": {
+    "video": {
+      "codec_name": "h264",
+      "width": 640,
+      "height": 360,
+      "avg_frame_rate": "12/1",
+      "duration": "3.000000",
+      "nb_frames": "36",
+      "distinct_frames": 36
+    },
+    "cache_key": "7c1583ede918a0fea1bdb3f0eca3478dbe8a9d95168466444fd2493053a9be59",
+    "runs": [
+      {
+        "seconds": 27.752,
+        "peak_rss": 359059456,
+        "frames": 36,
+        "backend": "CPU viewport",
+        "exit": 0
+      }
+    ]
+  },
+  "file07": {
+    "video": {
+      "codec_name": "h264",
+      "width": 640,
+      "height": 360,
+      "avg_frame_rate": "24/1",
+      "duration": "28.000000",
+      "nb_frames": "672",
+      "distinct_frames": 672
+    },
+    "cache_key": "ec2f875515ec4b9a1e7dd78966b146eb78002ce19396caeddd9189b37213d0e2",
+    "repair_runs": [
+      {
+        "seconds": 159.765,
+        "peak_rss": 443244544,
+        "frames": 120,
+        "backend": "CPU viewport",
+        "exit": 0
+      }
+    ],
+    "initial_runs": [
+      {
+        "seconds": 329.164,
+        "peak_rss": 454553600,
+        "frames": 360,
+        "backend": "CPU viewport",
+        "exit": 0
+      },
+      {
+        "seconds": 629.686,
+        "peak_rss": 457261056,
+        "frames": 312,
+        "backend": "CPU viewport",
+        "exit": 0
+      }
+    ],
+    "repair_range_inclusive": [
+      286,
+      405
+    ],
+    "frames_reused_from_first_pass": 552,
+    "initial_intersections": {
+      "Thenar.001 / Writing surface": [
+        300,
+        324,
+        366,
+        372
+      ],
+      "Thenar / Writing surface": [
+        366,
+        372
+      ]
+    }
+  },
+  "performance": {
+    "frames": 672,
+    "mesh_samples": 112,
+    "possible_intersections": {},
+    "fps": 24,
+    "seconds": 28.0,
+    "cameras": 9,
+    "bones": 45,
+    "peak_root_m_s": 1.094306967476255,
+    "peak_root_change_m_s": [
+      0.120574951171875,
+      87
+    ],
+    "peak_heading_deg": 2.8074075319084635,
+    "peak_joint_deg": [
+      21.60803152305952,
+      173,
+      "Shin.L"
+    ],
+    "boundary_joint_deg": [
+      2.0751949776469547,
+      77,
+      "Shin.L"
+    ],
+    "stance_path_mm": 4.378636770405934,
+    "max_stance_drift_mm": 0.9379386901855469,
+    "walking_stance_max_step_mm": 0.9379386901855469,
+    "max_ground_penetration_mm": 0.00018535430967858701,
+    "swing_mm": 94.81693804264069,
+    "max_grasp_mm": 0.0008690073079957565,
+    "worst_grasp": [
+      8.690073079957565e-07,
+      387,
+      ".L"
+    ],
+    "lift_m": 0.39778703451156616
+  },
+  "baseline": {
+    "frames": 504,
+    "mesh_samples": 84,
+    "possible_intersections": {
+      "Palm.001 / Writing surface": [
+        312,
+        336,
+        366,
+        372,
+        378
+      ],
+      "Palm / Writing surface": [
+        366,
+        372,
+        378
+      ]
+    },
+    "fps": 24,
+    "seconds": 21.0,
+    "cameras": 8,
+    "bones": 15,
+    "peak_root_m_s": 1.2412262082004657,
+    "peak_root_change_m_s": [
+      0.15916442797952204,
+      13
+    ],
+    "peak_heading_deg": 0.0,
+    "peak_joint_deg": [
+      29.709158252827134,
+      85,
+      "Shin.L"
+    ],
+    "boundary_joint_deg": [
+      12.611860765454157,
+      395,
+      "Hand.R"
+    ],
+    "stance_path_mm": 3.5060537258402014,
+    "max_stance_drift_mm": 1.388311370754291,
+    "walking_stance_max_step_mm": 1.0561943054199219,
+    "max_ground_penetration_mm": 0.00018339666496558493,
+    "swing_mm": 94.57408636808395
+  },
+  "environment": {
+    "os": "Linux x86_64",
+    "vcpus": 2,
+    "ram_gib": 8,
+    "blender": "4.5.3 LTS",
+    "backend": "CPU viewport"
+  },
+  "playback": {
+    "ended": true,
+    "seconds": 28,
+    "frames": 672,
+    "dropped": 6,
+    "width": 640,
+    "height": 360
+  },
+  "replay": {
+    "ended": true,
+    "seconds": 28,
+    "frames": 673,
+    "dropped": 28,
+    "width": 640,
+    "height": 360
+  },
+  "cache-review": {
+    "channels": 438,
+    "changed": 111,
+    "first": 289,
+    "last": 402,
+    "outside": []
+  },
+  "footing": {
+    "run": {
+      "frames": 36,
+      "distinct_foot_poses": 36,
+      "penetration_mm": 0,
+      "unsupported_frames": 8
+    },
+    "upstairs": {
+      "frames": 36,
+      "distinct_foot_poses": 36,
+      "penetration_mm": 0,
+      "unsupported_frames": 0
+    },
+    "downstairs": {
+      "frames": 36,
+      "distinct_foot_poses": 36,
+      "penetration_mm": 1.4901161193847656e-05,
+      "unsupported_frames": 0
+    },
+    "walk": {
+      "frames": 36,
+      "distinct_foot_poses": 35,
+      "penetration_mm": 0.00014565947026312642,
+      "unsupported_frames": 0
+    }
+  },
+  "interchange": {
+    "blend": {
+      "bones": 15,
+      "displacement_m": 0.30986836522713873,
+      "rotation_rad": 0.41178957372903824
+    },
+    "bvh": {
+      "bones": 15,
+      "displacement_m": 0.31019750171826427,
+      "rotation_rad": 0.4109501428902149
+    },
+    "fbx": {
+      "bones": 15,
+      "displacement_m": 0.31019997564773166,
+      "rotation_rad": 0.4070909507572651
+    },
+    "glb": {
+      "bones": 15,
+      "displacement_m": 0.3101999756477319,
+      "rotation_rad": 0.4109511859714985
+    }
+  },
+  "movement": {
+    "video": {
+      "avg_frame_rate": "12/1",
+      "duration": "12.000000",
+      "nb_frames": "144",
+      "distinct_frames": 144
+    },
+    "runs": {
+      "run": [
+        {
+          "seconds": 51.327,
+          "peak_rss": 352727040,
+          "frames": 36,
+          "backend": "CPU viewport",
+          "exit": 0
+        }
+      ],
+      "upstairs": [
+        {
+          "seconds": 33.177,
+          "peak_rss": 356302848,
+          "frames": 36,
+          "backend": "CPU viewport",
+          "exit": 0
+        }
+      ],
+      "downstairs": [
+        {
+          "seconds": 61.206,
+          "peak_rss": 358248448,
+          "frames": 36,
+          "backend": "CPU viewport",
+          "exit": 0
+        }
+      ],
+      "walk": [
+        {
+          "seconds": 38.938,
+          "peak_rss": 352980992,
+          "frames": 36,
+          "backend": "CPU viewport",
+          "exit": 0
+        }
+      ]
+    }
+  },
+  "tests_passed": {
+    "pytest_regression": 81,
+    "pytest_phase4": 18,
+    "vitest": 3,
+    "playwright": 6
+  }
+}

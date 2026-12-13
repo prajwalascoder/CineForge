@@ -9,7 +9,7 @@ import bpy
 from mathutils import Vector
 
 
-def read(path, axis="AUTO"):
+def read(path, axis="AUTO", scale_time=False):
     old = set(bpy.data.objects)
     ext = Path(path).suffix.lower()
     if ext in (".glb", ".gltf"):
@@ -24,6 +24,7 @@ def read(path, axis="AUTO"):
         bpy.ops.import_scene.fbx(filepath=path, use_anim=True)
     elif ext == ".bvh":
         bpy.ops.import_anim.bvh(
+            use_fps_scale=scale_time,
             filepath=path,
             axis_up="Z" if axis == "Z" else "Y",
             axis_forward="-Y" if axis == "Z" else "-Z",
@@ -31,6 +32,7 @@ def read(path, axis="AUTO"):
     elif ext == ".blend":
         with bpy.data.libraries.load(path, link=False) as (source, dest):
             dest.objects = source.objects
+            dest.actions = source.actions
         for obj in dest.objects:
             if obj:
                 bpy.context.scene.collection.objects.link(obj)
@@ -60,10 +62,10 @@ def measure(objects):
     return lo, hi
 
 
-def import_scene(path, holder, axis):
+def import_scene(path, holder, axis, imported=None):
     from kit import mat, pivot
 
-    imported = read(path, axis)
+    imported = read(path, axis) if imported is None else imported
     materials = set()
     for o in imported:
         if o.type == "MESH":
@@ -92,8 +94,11 @@ def inspect(input_path, out, thumb, axis):
     from kit import add, aim, box, light, mat, pivot, scene
 
     root = pivot("Inspection")
-    if input_path.endswith(".bvh"):
-        objs = read(input_path, axis)
+    objs = read(input_path, axis)
+    skeleton_only = not any(o.type == "MESH" and o.data.vertices for o in objs)
+    if skeleton_only:
+        if not any(o.type == "ARMATURE" for o in objs) or not bpy.data.actions:
+            raise ValueError("No geometry or animated skeleton")
         dims = Vector((0, 0, 0))
         factor = 1
         materials = []
@@ -112,7 +117,7 @@ def inspect(input_path, out, thumb, axis):
                     steel,
                 )
     else:
-        objs, dims, factor, materials = import_scene(input_path, root, axis)
+        objs, dims, factor, materials = import_scene(input_path, root, axis, objs)
     missing = []
     textures = []
     for im in bpy.data.images:

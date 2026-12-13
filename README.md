@@ -4,6 +4,8 @@ CineForge is an offline-first documentary editor and render engine. This version
 
 See [Phase 3 lighting, character motion and camera studies](docs/PHASE3.md) for the new editable projects and the optional CPU preview renderer.
 
+[Phase 4A • Digital humans](docs/PHASE4A.md) includes Intel Mac setup, the character library, motion import and the 28-second office study.
+
 ## Run the studio
 
 Use Python 3.12, Node 24 with npm, and FFmpeg with FFprobe, libx264 and AAC on PATH. Blender 4.5 LTS is required for the 3D render paths. Set the BLENDER_BIN environment variable to the Blender executable if it is outside PATH. Installation needs package registry access or local mirrors. Run commands in the repository root.

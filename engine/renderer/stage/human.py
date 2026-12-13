@@ -72,14 +72,28 @@ def build(root, obj, job, sample, fps, length, evaluate=None):
             "badge": True,
         },
     )
+    profile = identity.get("persona")
+    if profile:
+        import atlas
+
+        identity = dict(
+            identity,
+            helmet="helmet" in profile["accessories"],
+            badge="badge" in profile["accessories"],
+        )
     scale = identity["height"] / 1.8
     root.scale *= scale
     width = identity["build"]
+    cut = profile["body"] if profile else "neutral"
+    if cut == "female":
+        width *= 0.90
     uniform = identity["wardrobe"] != "jacket"
+    if profile:
+        uniform = profile["collection"] in ("aviation", "rescue", "industrial")
     # Allow clearance for the swinging thigh below the work jacket.
     workwear = identity["wardrobe"] == "workwear"
     coat = mat(identity["coat"], 0.06, 0.72, 63)
-    textile = mat("233242", 0, 0.81, 55)
+    textile = mat(profile["trousers"] if profile else "233242", 0, 0.81, 55)
     lapel = mat("192c36", 0, 0.67, 66)
     leather = mat("291e1d", 0.05, 0.41, 32)
     skin = mat(identity["skin"], 0.02, 0.63)
@@ -105,13 +119,17 @@ def build(root, obj, job, sample, fps, length, evaluate=None):
                 "Hand" + tag: (wrist, (0, shoulder[1], 0.665), "Forearm" + tag),
             }
         )
-    data = bpy.data.armatures.new("Meridian biped")
+    if profile:
+        bones = atlas.chain(bones)
+    data = bpy.data.armatures.new("Atlas-1" if profile else "Meridian biped")
     rig = add("Investigator • skeleton", data, parent=root)
     bpy.context.view_layer.objects.active = rig
     rig.select_set(True)
     bpy.ops.object.mode_set(mode="EDIT")
     for name, (head, tail, parent) in bones.items():
         b = data.edit_bones.new(name)
+        if name.startswith("IK.") or name == "Root":
+            b.use_deform = False
         b.head = head
         b.tail = tail
         if parent:
@@ -146,7 +164,17 @@ def build(root, obj, job, sample, fps, length, evaluate=None):
             (
                 z,
                 x + (0.015 if workwear and z <= 0.905 else 0),
-                (y + (0.017 if workwear and z <= 0.905 else 0)) * width,
+                (y + (0.017 if workwear and z <= 0.905 else 0))
+                * width
+                * (
+                    1.135
+                    if cut == "female" and z < 1
+                    else 0.965
+                    if cut == "female" and 1 < z < 1.22
+                    else 1.05
+                    if cut == "male" and z > 1.28
+                    else 1
+                ),
                 dx,
                 0,
             )
@@ -184,7 +212,7 @@ def build(root, obj, job, sample, fps, length, evaluate=None):
         "Neck",
         [(1.469, 0.064, 0.063), (1.544, 0.065, 0.059), (1.643, 0.063, 0.064)],
         skin,
-        "Head",
+        "Neck" if profile else "Head",
     )
     garment(
         "Stand collar",
@@ -224,7 +252,8 @@ def build(root, obj, job, sample, fps, length, evaluate=None):
             ball("Crown", (-0.008, 0, 1.736), (0.119, 0.103, 0.088), cap, root), "Head"
         )
         bind(ball("Visor", (0.065, 0, 1.717), (0.107, 0.102, 0.011), cap, root), "Head")
-    bind(box("Zip", (0.147, 0, 1.24), (0.011, 0.009, 0.46), steel, root), "Spine")
+    if not profile or profile["collection"] not in ("business", "formal", "aviation"):
+        bind(box("Zip", (0.147, 0, 1.24), (0.011, 0.009, 0.46), steel, root), "Spine")
     if identity["badge"]:
         bind(
             box(
@@ -336,35 +365,42 @@ def build(root, obj, job, sample, fps, length, evaluate=None):
                 cyl("Rank stripe", (0, ay, 0.923), 0.065, 0.017, copper, root),
                 "Forearm" + tag,
             )
-        bind(
-            ball("Palm", (0.003, ay, 0.782), (0.044, 0.032, 0.075), skin, root),
-            "Hand" + tag,
-        )
-        for j in range(4):
+        if profile:
+            atlas.hand(bind, root, bones, tag, side, ay, skin)
+        else:
+            bind(
+                ball("Palm", (0.003, ay, 0.782), (0.044, 0.032, 0.075), skin, root),
+                "Hand" + tag,
+            )
+            for j in range(4):
+                bind(
+                    ball(
+                        "Finger",
+                        (
+                            -0.025 + 0.019 * j,
+                            ay - side * 0.008,
+                            0.722 + 0.005 * abs(j - 2),
+                        ),
+                        (0.011, 0.016, 0.049 - 0.004 * abs(j - 2)),
+                        skin,
+                        root,
+                        n=12,
+                    ),
+                    "Hand" + tag,
+                )
             bind(
                 ball(
-                    "Finger",
-                    (-0.025 + 0.019 * j, ay - side * 0.008, 0.722 + 0.005 * abs(j - 2)),
-                    (0.011, 0.016, 0.049 - 0.004 * abs(j - 2)),
+                    "Thumb",
+                    (0.041, ay - side * 0.013, 0.763),
+                    (0.018, 0.019, 0.042),
                     skin,
                     root,
-                    n=12,
+                    (0, -0.37, 0),
+                    14,
                 ),
                 "Hand" + tag,
             )
-        bind(
-            ball(
-                "Thumb",
-                (0.041, ay - side * 0.013, 0.763),
-                (0.018, 0.019, 0.042),
-                skin,
-                root,
-                (0, -0.37, 0),
-                14,
-            ),
-            "Hand" + tag,
-        )
-        if side == -1:
+        if side == -1 and (not profile or "watch" in profile["accessories"]):
             bind(
                 cyl("Timepiece", (0, ay, 0.829), 0.048, 0.031, dark, root),
                 "Forearm" + tag,
@@ -381,15 +417,17 @@ def build(root, obj, job, sample, fps, length, evaluate=None):
                 ),
                 "Forearm" + tag,
             )
+    if profile:
+        atlas.styling(root, rig, bind, identity, width)
     if obj.get("clip_id"):
         from retarget import bake
 
-        bake(rig, root, job["clips"][obj["clip_id"]], length)
+        bake(rig, root, job["clips"][obj["clip_id"]], length, obj.get("motion"))
         return (0, 0, 0.956), 5.36
     clips = [a for a in job["scene"]["actions"] if a["target"] == obj["id"]]
     if not clips:
         kind = obj["animation"]
-        if kind == "run":
+        if kind == "run" and not profile:
             kind = "walk"
         clips = [
             {
@@ -430,17 +468,18 @@ def build(root, obj, job, sample, fps, length, evaluate=None):
                     ),
                     "Forearm" + tag,
                 )
-            bind(
-                box(
-                    "Shoulder seam",
-                    (0, side * 0.169 * width, 1.475),
-                    (0.148, 0.046, 0.012),
-                    lapel,
-                    root,
-                    0.004,
-                ),
-                "Spine",
-            )
+            if not profile or uniform:
+                bind(
+                    box(
+                        "Shoulder seam",
+                        (0, side * 0.169 * width, 1.475),
+                        (0.148, 0.046, 0.012),
+                        lapel,
+                        root,
+                        0.004,
+                    ),
+                    "Spine",
+                )
             for j in range(3):
                 bind(
                     box(
@@ -453,7 +492,7 @@ def build(root, obj, job, sample, fps, length, evaluate=None):
                     ),
                     "Foot" + tag,
                 )
-        for j in range(5):
+        for j in range(2 if profile else 5):
             bind(
                 cyl(
                     "Placket",
@@ -467,13 +506,24 @@ def build(root, obj, job, sample, fps, length, evaluate=None):
                 ),
                 "Spine",
             )
+    document = (
+        atlas.folder()
+        if profile and any(c["kind"] == "pickup" for c in clips)
+        else None
+    )
     origin = Vector(obj["position"])
+    if profile:
+        import locomotion
+
+        if clips[0]["kind"] in ("upstairs", "downstairs"):
+            locomotion.stairs(origin, scale, clips[0]["kind"] == "downstairs")
+    previous = {}
     rest = {b.name: b.matrix_local.copy() for b in data.bones}
     for f in range(length):
         t = f / fps
         x = y = seated = lean = gaze = heading = reach = point = wave = walk = 0.0
         feet = {-1: Vector(zero), 1: Vector(zero)}
-        cycle = 0
+        cycle = phase = running = climb_height = 0
         swivel = {-1: 0, 1: 0}
         pitch = {-1: 0, 1: 0}
         contact = None
@@ -484,6 +534,25 @@ def build(root, obj, job, sample, fps, length, evaluate=None):
             span = clip["end"] - clip["start"]
             u = sat((t - clip["start"]) / span)
             weight = smooth(min(u, 1 - u) * span / max(0.001, clip["blend"]))
+            if profile and k in ("upstairs", "downstairs"):
+                advance, climb_height, cycle = locomotion.climb(
+                    feet, u, k == "downstairs"
+                )
+                x += advance
+                walk = weight
+                continue
+            if profile and k == "run":
+                advance, phase, roll = locomotion.jogging(
+                    feet, clip["distance"] / scale, u
+                )
+                angle = heading + obj["rotation"][2]
+                x += advance * cos(angle)
+                y += advance * sin(angle)
+                if u < 1:
+                    cycle = phase
+                    pitch = roll
+                    running = walk = weight
+                continue
             if k == "walk":
                 dist = clip["distance"] / scale
                 if film:
@@ -560,7 +629,7 @@ def build(root, obj, job, sample, fps, length, evaluate=None):
                     ) / scale
                     feet[side].z += 0.084 * sin(pi * u) ** 2
                 walk = max(walk, sin(phase * pi))
-        root.location = side_step + Vector((x * scale, y * scale, 0))
+        root.location = side_step + Vector((x * scale, y * scale, climb_height * scale))
         root.rotation_euler.z = sample("rotation", t, obj["rotation"])[2] + heading
         key(root, f, "location", "rotation_euler")
         pelvis = Vector(
@@ -583,6 +652,46 @@ def build(root, obj, job, sample, fps, length, evaluate=None):
                 lean += 0.24 * reach
             elif contact is not None:
                 lean += 0.15 * reach
+        if profile:
+            grasp, lift, reading, nod, look, typing = atlas.channels(clips, t)
+            for layer in job["scene"].get("gestures", []):
+                if (
+                    layer["target"] != obj["id"]
+                    or not layer["start"] <= t <= layer["end"]
+                ):
+                    continue
+                amount = layer["strength"]
+                ease = (
+                    smooth(min(t - layer["start"], layer["end"] - t) / layer["blend"])
+                    * amount
+                )
+                if layer["kind"] == "wave":
+                    wave = ease
+                elif layer["kind"] == "point":
+                    reach = point = ease
+                else:
+                    extra = atlas.channels([layer], t)
+                    nod += extra[3] * amount
+                    look += extra[4] * amount
+            bending = grasp * (1 - lift)
+            lean += 0.16 * running
+            lean += 0.53 * bending + 0.10 * typing + 0.036 * reading
+            pelvis.z -= 0.057 * bending + 0.014 * walk
+            # Transfer weight onto the support side before the free leg crosses.
+            pelvis.y += (
+                0.032 * (sin(phase * 2 * pi) if walk and cycle == 0 else 0)
+                if any(
+                    tr["target"] == obj["id"]
+                    and tr["channel"] == "location"
+                    and tr["keys"][0]["time"] <= t < tr["keys"][-1]["time"]
+                    for tr in job["scene"]["tracks"]
+                )
+                else 0
+            )
+            if document:
+                doc_pos, doc_rot = atlas.file_pose(
+                    document, t, f, root, pelvis, grasp, lift, reading
+                )
         if film and seated:
             for side in (-1, 1):
                 # Keep the shoes planted as the pelvis travels back into the chair.
@@ -599,7 +708,11 @@ def build(root, obj, job, sample, fps, length, evaluate=None):
             )
             pelvis.z = min(
                 pelvis.z,
-                feet[sign].z + 0.07 + sqrt(max(0, 0.859**2 - delta.x**2 - delta.y**2)),
+                feet[sign].z
+                + 0.07
+                + sqrt(
+                    max(0, (0.852 if profile else 0.859) ** 2 - delta.x**2 - delta.y**2)
+                ),
             )
         deforms = {"Pelvis": shift(pelvis - Vector((0, 0, 0.93)))}
         spine = rotation(
@@ -628,6 +741,32 @@ def build(root, obj, job, sample, fps, length, evaluate=None):
             @ rotation("Y", lean * 0.6 + 0.13 * seated + 0.026 * sin(2.4 * t)),
             bones["Head"][0],
         )
+        if profile:
+            deforms["Root"] = Matrix.Identity(4)
+            tilt = (
+                nod
+                + look
+                + 0.12 * typing
+                + 0.42 * grasp
+                + 0.14 * bending
+                + 0.119 * reading
+                + 0.018 * sin(t * 3.07)
+            )
+            glance = gaze + 0.126 * reading * sin(1.89 * t) + 0.04 * sin(t * 1.64)
+            deforms["Neck"] = pose(
+                neck,
+                rotation("Z", glance * 0.42) @ rotation("Y", tilt * 0.4 + lean * 0.65),
+                bones["Neck"][0],
+            )
+            skull = deforms["Neck"] @ Vector(bones["Head"][0])
+            deforms["Head"] = pose(
+                skull,
+                rotation("Z", glance)
+                @ rotation(
+                    "Y", tilt + 0.46 * lean + 0.04 * seated + 0.035 * sin(t * 1.27)
+                ),
+                bones["Head"][0],
+            )
         for side, tag in [(1, ".L"), (-1, ".R")]:
             hip = pelvis + Vector((0, side * 0.097, 0))
             foot = (
@@ -659,6 +798,10 @@ def build(root, obj, job, sample, fps, length, evaluate=None):
                     side * 0.318 * walk * cos(cycle - 0.43) - 0.06 - 0.245 * seated
                 )
             forward = reach if side == -1 else 0
+            if document and not cycle and walk:
+                # Hold the arms beside the torso while crossing a desk edge.
+                arm_angle = -0.06 + 0.032 * side * walk
+            arm_angle += running * (side * 0.20 * cos(cycle - 0.36) - 0.15)
             upper = rotation(
                 "X", side * (0.085 + 0.12 * seated + wave * (1 if side == 1 else 0))
             ) @ rotation(
@@ -669,13 +812,41 @@ def build(root, obj, job, sample, fps, length, evaluate=None):
             )
             elbow = shoulder + upper @ Vector((0, 0, -0.319))
             lower = upper @ rotation(
-                "Y", -0.22 - 1.12 * seated - 0.47 * forward + 0.77 * forward * seated
+                "Y",
+                -0.22
+                - 0.82 * running
+                - 1.12 * seated
+                - 0.47 * forward
+                + 0.77 * forward * seated,
             )
             if wave and side == 1:
                 lower = upper @ rotation("X", wave * (2.18 + 0.29 * sin(t * 6)))
             wrist = elbow + lower @ Vector((0, 0, -0.279))
             hand = lower @ rotation("Y", 0.16 * seated)
-            if side == -1 and contact is not None:
+            if profile and (grasp or typing):
+                if typing:
+                    target = Vector(
+                        (0.841, side * 0.109, 0.847 + 0.009 * sin(18 * t + side))
+                    )
+                else:
+                    # Initially pinch the near corners. As the page clears the desk,
+                    # settle the fingers further up the two outside edges.
+                    edge = -0.047 + 0.055 * lift
+                    target = doc_pos + doc_rot @ Vector((edge, side * 0.127, 0.006))
+                local = rotation("Z", -root.rotation_euler.z) @ (
+                    (target - root.location) / root.scale.x
+                )
+                elbow, wrist, upper, lower, hand = atlas.solve(
+                    side,
+                    shoulder,
+                    elbow,
+                    wrist,
+                    hand,
+                    local,
+                    max(grasp, typing),
+                    typing,
+                )
+            elif side == -1 and contact is not None:
                 goal = acting.touch(t, contact, evaluate)
                 local = rotation("Z", -root.rotation_euler.z) @ (
                     (goal - root.location) / root.scale.x
@@ -689,11 +860,17 @@ def build(root, obj, job, sample, fps, length, evaluate=None):
                 ("Hand", wrist, hand),
             ]:
                 deforms[k + tag] = pose(h, r, bones[k + tag][0])
+            if profile:
+                atlas.extra(deforms, bones, tag, side, grasp, t)
         for name, (_, _, parent) in bones.items():
             pb = rig.pose.bones[name]
             parent_matrix = deforms[parent].inverted() if parent else Matrix.Identity(4)
             pb.matrix_basis = (
                 rest[name].inverted() @ parent_matrix @ deforms[name] @ rest[name]
             )
+            if profile and f and pb.rotation_quaternion.dot(previous[name]) < 0:
+                pb.rotation_quaternion.negate()
+            if profile:
+                previous[name] = pb.rotation_quaternion.copy()
             key(pb, f, "location", "rotation_quaternion")
     return (0, 0, 0.956), 5.36

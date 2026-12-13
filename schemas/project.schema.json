@@ -80,6 +80,9 @@
         "kind": {
           "enum": [
             "stand",
+            "run",
+            "upstairs",
+            "downstairs",
             "walk",
             "sit",
             "rise",
@@ -88,7 +91,14 @@
             "reach",
             "point",
             "hold",
-            "wave"
+            "wave",
+            "pickup",
+            "read",
+            "nod",
+            "listen",
+            "type",
+            "carry",
+            "look_down"
           ],
           "title": "Kind",
           "type": "string"
@@ -358,6 +368,17 @@
           "default": "1.0",
           "title": "Schema Version",
           "type": "string"
+        },
+        "persona": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Persona"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         },
         "id": {
           "maxLength": 200000,
@@ -843,6 +864,66 @@
       "title": "Film",
       "type": "object"
     },
+    "Gesture": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "default": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "target": {
+          "maxLength": 200000,
+          "pattern": "^[A-Za-z0-9_-]{1,80}$",
+          "title": "Target",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "nod",
+            "listen",
+            "look_down",
+            "wave",
+            "point"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "start": {
+          "minimum": 0,
+          "title": "Start",
+          "type": "number"
+        },
+        "end": {
+          "exclusiveMinimum": 0,
+          "title": "End",
+          "type": "number"
+        },
+        "blend": {
+          "default": 0.35,
+          "exclusiveMinimum": 0,
+          "maximum": 2,
+          "title": "Blend",
+          "type": "number"
+        },
+        "strength": {
+          "default": 1,
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "title": "Strength",
+          "type": "number"
+        }
+      },
+      "required": [
+        "target",
+        "kind",
+        "start",
+        "end"
+      ],
+      "title": "Gesture",
+      "type": "object"
+    },
     "Graphic": {
       "additionalProperties": false,
       "properties": {
@@ -1086,6 +1167,101 @@
       "title": "Lighting",
       "type": "object"
     },
+    "MotionOptions": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "default": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "action": {
+          "anyOf": [
+            {
+              "maxLength": 120,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Action"
+        },
+        "category": {
+          "default": "performance",
+          "enum": [
+            "locomotion",
+            "gesture",
+            "performance",
+            "idle"
+          ],
+          "title": "Category",
+          "type": "string"
+        },
+        "start": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Start",
+          "type": "number"
+        },
+        "stop": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Stop"
+        },
+        "speed": {
+          "default": 1,
+          "maximum": 4,
+          "minimum": 0.1,
+          "title": "Speed",
+          "type": "number"
+        },
+        "loop": {
+          "default": false,
+          "title": "Loop",
+          "type": "boolean"
+        },
+        "blend": {
+          "default": 0.18,
+          "maximum": 3,
+          "minimum": 0,
+          "title": "Blend",
+          "type": "number"
+        },
+        "in_place": {
+          "default": false,
+          "title": "In Place",
+          "type": "boolean"
+        },
+        "mapping": {
+          "additionalProperties": {
+            "maxLength": 120,
+            "minLength": 1,
+            "type": "string"
+          },
+          "default": {},
+          "propertyNames": {
+            "maxLength": 120,
+            "minLength": 1
+          },
+          "title": "Mapping",
+          "type": "object"
+        }
+      },
+      "title": "MotionOptions",
+      "type": "object"
+    },
     "Object": {
       "additionalProperties": false,
       "properties": {
@@ -1094,6 +1270,17 @@
           "default": "1.0",
           "title": "Schema Version",
           "type": "string"
+        },
+        "motion": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MotionOptions"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         },
         "follow_path": {
           "default": false,
@@ -1240,6 +1427,146 @@
         "asset_id"
       ],
       "title": "Object",
+      "type": "object"
+    },
+    "Persona": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "default": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "version": {
+          "default": 1,
+          "minimum": 1,
+          "title": "Version",
+          "type": "integer"
+        },
+        "body": {
+          "default": "neutral",
+          "enum": [
+            "female",
+            "male",
+            "neutral"
+          ],
+          "title": "Body",
+          "type": "string"
+        },
+        "age": {
+          "default": "adult",
+          "enum": [
+            "young adult",
+            "adult",
+            "older adult"
+          ],
+          "title": "Age",
+          "type": "string"
+        },
+        "skeleton": {
+          "const": "Atlas-1",
+          "default": "Atlas-1",
+          "title": "Skeleton",
+          "type": "string"
+        },
+        "hair": {
+          "default": "swept",
+          "enum": [
+            "none",
+            "swept",
+            "bun"
+          ],
+          "title": "Hair",
+          "type": "string"
+        },
+        "hair_color": {
+          "default": "#38261f",
+          "maxLength": 200000,
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "title": "Hair Color",
+          "type": "string"
+        },
+        "trousers": {
+          "default": "#242d38",
+          "maxLength": 200000,
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "title": "Trousers",
+          "type": "string"
+        },
+        "collection": {
+          "default": "business",
+          "enum": [
+            "casual",
+            "formal",
+            "business",
+            "industrial",
+            "aviation",
+            "medical",
+            "rescue",
+            "jacket"
+          ],
+          "title": "Collection",
+          "type": "string"
+        },
+        "accessories": {
+          "default": [
+            "watch"
+          ],
+          "items": {
+            "enum": [
+              "watch",
+              "earrings",
+              "badge",
+              "helmet"
+            ],
+            "type": "string"
+          },
+          "title": "Accessories",
+          "type": "array"
+        },
+        "compatibility": {
+          "default": [
+            "Atlas-1",
+            "Meridian",
+            "mapped FK"
+          ],
+          "items": {
+            "maxLength": 200000,
+            "type": "string"
+          },
+          "title": "Compatibility",
+          "type": "array"
+        },
+        "dependencies": {
+          "default": [
+            "atlas-body",
+            "atlas-tailoring"
+          ],
+          "items": {
+            "maxLength": 200000,
+            "pattern": "^[A-Za-z0-9_-]{1,80}$",
+            "type": "string"
+          },
+          "title": "Dependencies",
+          "type": "array"
+        },
+        "source": {
+          "default": "CineForge original Atlas patterns",
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Source",
+          "type": "string"
+        },
+        "licence": {
+          "default": "Original project geometry",
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Licence",
+          "type": "string"
+        }
+      },
+      "title": "Persona",
       "type": "object"
     },
     "Projection": {
@@ -1486,6 +1813,13 @@
             "$ref": "#/$defs/Action"
           },
           "title": "Actions",
+          "type": "array"
+        },
+        "gestures": {
+          "items": {
+            "$ref": "#/$defs/Gesture"
+          },
+          "title": "Gestures",
           "type": "array"
         },
         "tracks": {

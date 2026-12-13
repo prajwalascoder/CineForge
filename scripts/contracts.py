@@ -3,11 +3,19 @@
 import json
 
 from engine.core.config import ROOT
-from engine.core.models import Asset, Environment, Project, Render, Scene, Settings
+from engine.core.models import (
+    Asset,
+    Character,
+    Environment,
+    Project,
+    Render,
+    Scene,
+    Settings,
+)
 from engine.director.offline import example
 from engine.director.story import Story
 
-for model in (Project, Render, Scene, Asset, Story):
+for model in (Project, Render, Scene, Character, Asset, Story):
     (ROOT / "schemas" / (model.__name__.lower() + ".schema.json")).write_text(
         json.dumps(model.model_json_schema(), indent=2) + "\n", encoding="utf-8"
     )

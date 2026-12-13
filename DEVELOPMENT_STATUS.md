@@ -121,3 +121,36 @@ Linux, two CPU quota, 8 GiB limit, Blender 4.5.3 LTS and FFmpeg 7.1.5. Times sum
 - The largest change in forward speed per 1/12 s between consecutive samples of the first walk fell from 0.867 to 0.293 m/s. The Phase 2 route covers 7.66 m and the new first walk covers 4.61 m. This comparison measures acceleration smoothing on two different routes. The gait remains procedural. The fingers are rigid, the seat is calibrated to one character, and fast foot swings and slight intersections still warrant review.
 - The viewport omits production texture maps, optical defocus, motion blur and path-traced reflections. The sets are stylized. Automatic occlusion testing samples a few times per cut. No external motion capture was used. General interaction solving, photorealism, production-length HD or 4K exports, GPU rendering and cross-platform validation remain open.
 - The full Python suite passed 81 tests in 379.20 s with a Starlette TestClient deprecation warning. Ruff lint and format checks passed. No audio work or frontend changes were included.
+
+## Phase 4A · The Seventh File
+
+The offline office study follows one original adult investigator through a turn, corridor walk, desk approach, two-handed file pickup, sit and quiet examination. Nine cameras share an editable 28-second Blender scene. The earlier office study and editable Phase 3 rig were examined before development and used for the comparison. For installation, reproduction and limits see [the character workflow](docs/PHASE4A.md). [Measurements](docs/phase4-results.json) and [asset rights](assets/phase4-licences.json) accompany the templates.
+
+- **Review → Characters** opens the local revision library, outfit and material controls, view studies, procedural actions and licensed clip import controls. Saved projects embed their cast. Background jobs provide progress and playback. A project that mixes a CPU viewport scene with an incompatible set switches to the full renderer.
+- Atlas adds shoulders, neck, digits, toes and baked IK references to the existing rig. The performance queue handles prerequisites, interruptions, contact timing, posture transitions, masks and gesture layers. The procedural study uses floor constraints, a controlled sidestep, arm solving and document targets. It uses no capture data or third-party character model.
+- The importer transfers compatible BVH, FBX, GLB, embedded glTF and Blender armature actions. A keyed 15-joint fixture exercised four containers including trimming, speed, retargeting, looping and displacement. This leaves commercial capture libraries and unusual skeletons unverified.
+- The Linux x86-64 worker had two CPU cores available and 8 GiB RAM. Blender 4.5.3 LTS ran in background mode. The CPU viewport rasterized Blender's evaluated geometry and cameras at 640 × 360. The first 672 frames took 958.85 s across two Blender runs under concurrent load. The largest logged process RSS was 457,261,056 bytes. These timings exclude assembly. The 3-second front, side and rear study and 12-second movement reel were rendered separately at 12 fps. Each stair sequence maintained at least one tested sole on a step, with eight airborne frames in the run.
+- Review of the initial pickup found a tight crop and four sampled frames with possible palm contact through the desktop. Reduced lateral arm swing, a revised grip and a wider lens addressed these. Rerendering frames 286–405 inclusive took 159.765 s. For this repair the other 552 validated images were explicitly copied from the initial cache. Comparing 438 non-camera animation channels in the two scenes localized all changes above 0.000001 to frames 289–402. The changed camera was confined to the repair range. Reassembled and decoded the full H.264 export at 24 fps, with 672 distinct frames. The final desk and clothing check found no palm overlap in 112 sampled poses. The document rises 0.398 m. The largest measured hand-target error was under 0.001 mm. This measures the IK reference points. Individual fingertips can still miss the surface.
+
+### Motion review
+
+Both saved rigs were evaluated at 24 fps. These studies have different choreography and lengths. A stance starts when the evaluated shoe sole is within 1.5 mm of the floor. Accumulated travel sums the horizontal shoe-center motion during contact. Joint angles compare local pose rotations on consecutive frames. Boundary tests include the neighboring frame.
+
+| Measurement | Phase 3, 21 s | Phase 4A, 28 s |
+| --- | ---: | ---: |
+| Bones | 15 | 45 |
+| Worst drift in one stance | 1.388 mm | 0.938 mm |
+| Largest walking stance step | 1.056 mm | 0.938 mm |
+| Accumulated stance travel | 3.506 mm | 4.379 mm |
+| Peak sole penetration | <0.001 mm | <0.001 mm |
+| Largest velocity change per frame | 0.159 m/s | 0.121 m/s |
+| Peak joint step | 29.71° | 21.61° |
+| Peak step at action boundaries | 12.61° | 2.08° |
+
+The reviewed contact sheets and pickup sequence show the same jacket, hair and file through the cuts. The close-up still shows simplified fingers. The silhouette, hair and garment folds are stylized and the fast viewport simplifies shading. The planted stance and action-boundary measures improved, though cumulative travel increased over the longer study. These checks do not cover every mesh, frame or body size. Freeform NLA mixing, fine finger articulation, cloth dynamics, specialized equipment and social interactions, photorealistic bodies and capture-quality motion remain open. Windows, Intel macOS and GPU runs require native verification.
+
+### Validation
+
+The original Python regression set passed 81 tests. A separate run passed 18 Phase 4A tests. Starlette issued a TestClient deprecation warning. All three Vitest checks and six Chromium end-to-end tests passed, including export, playback, wardrobe versioning and project loading. The production web build succeeded with a bundle-size warning. Ruff lint and formatting checks passed for 86 Python files.
+
+Both real-time Chromium plays over loopback reached 28 seconds. Browser playback-quality counters recorded 6 and 28 dropped frames respectively on this worker. The browser counted 672 and 673 frames around the initial seek. For the media frame count, FFprobe and the independent FFmpeg decode both returned 672. Smooth real-time playback on other systems needs testing.

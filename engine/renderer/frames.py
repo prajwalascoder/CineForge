@@ -203,7 +203,8 @@ def blender_frames(seg, p, files, indices, tmp, cancel):
         "clips": {
             k: [str(path), a.up_axis]
             for k, (a, path) in files.items()
-            if a.category == "animation"
+            if a.category in ("animation", "model")
+            and any(o.clip_id == k for o in s.objects)
         },
         "models": {
             k: str(path)

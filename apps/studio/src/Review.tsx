@@ -1,3 +1,4 @@
+import { Cast } from "./Cast";
 import { useEffect, useState } from "react";
 import {
   api,
@@ -57,6 +58,7 @@ export function Review() {
     i = locate(p, t),
     s = p.scenes[i],
     dir = s.direction;
+  const [casting, cast] = useState(false);
   const [rows, setRows] = useState<Row[]>([]),
     [playing, run] = useState(false),
     [frame, seek] = useState(0);
@@ -123,9 +125,13 @@ export function Review() {
       notify(e);
     }
   }
+  if (casting) return <Cast close={() => cast(false)} />;
   return (
     <div className="reviewDesk">
       <div className="row reviewTools">
+        <button className="secondary" onClick={() => cast(true)}>
+          Characters
+        </button>
         <button className="secondary" onClick={() => load()}>
           Open Northwell rescue
         </button>

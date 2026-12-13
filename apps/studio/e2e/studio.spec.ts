@@ -142,3 +142,30 @@ test("plan a rescue, inspect a shot and save a review decision", async ({
     "Coupling visible",
   );
 });
+
+test("inspect wardrobe versions and open the unvoiced office study", async ({
+  page,
+}) => {
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await page.goto("/");
+  await button("Review").click();
+  await button("Characters").click();
+  await expect(
+    page.getByLabel("Cast", { exact: true }).locator("img"),
+  ).toHaveCount(3);
+  await page.getByLabel("Outfit").selectOption("aviation");
+  await button("Save revision").click();
+  await expect(page.getByText("aviation · v2")).toBeVisible();
+  await button("Open The Seventh File · 28 s").click();
+  await expect(
+    page.getByLabel("Shot storyboard").locator("button"),
+  ).toHaveCount(1);
+  await expect(page.getByLabel("Shot storyboard")).toContainText(
+    "The seventh file",
+  );
+  await button("Characters").click();
+  await page.getByLabel("Movement").selectOption("walk");
+  await button("Open as project").click();
+  await expect(page.getByLabel("Shot storyboard")).toContainText("Iris Vale");
+});

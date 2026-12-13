@@ -20,6 +20,10 @@ class Segment:
 
 def renderer_revision(scene: Scene, characters=()):
     """Invalidate affected image caches when the corresponding renderer changes."""
+    if any(a.kind == "pickup" for a in scene.actions):
+        return 43
+    if any(c.persona for c in characters) or any(o.clip_id for o in scene.objects):
+        return 42 if scene.environment.preset == "studio" else 41
     # Northwell sets were introduced with unlettered plates. Older sets baked
     # their overlays into the render. Separate both variants on every set.
     if scene.environment.preset == "gallery" or any(

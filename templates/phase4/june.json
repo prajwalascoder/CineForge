@@ -1,0 +1,38 @@
+{
+  "schema_version": "1.0",
+  "persona": {
+    "schema_version": "1.0",
+    "version": 1,
+    "body": "female",
+    "age": "young adult",
+    "skeleton": "Atlas-1",
+    "hair": "swept",
+    "hair_color": "#38261f",
+    "trousers": "#242d38",
+    "collection": "medical",
+    "accessories": [
+      "badge"
+    ],
+    "compatibility": [
+      "Atlas-1",
+      "Meridian",
+      "mapped FK"
+    ],
+    "dependencies": [
+      "atlas-body",
+      "atlas-tailoring"
+    ],
+    "source": "CineForge original Atlas patterns",
+    "licence": "Original project geometry"
+  },
+  "id": "june",
+  "name": "June Park",
+  "height": 1.72,
+  "coat": "#316e71",
+  "skin": "#d7b091",
+  "hat": false,
+  "build": 1.0,
+  "wardrobe": "jacket",
+  "helmet": false,
+  "badge": true
+}

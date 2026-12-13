@@ -1,0 +1,234 @@
+{
+  "$defs": {
+    "Persona": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "default": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "version": {
+          "default": 1,
+          "minimum": 1,
+          "title": "Version",
+          "type": "integer"
+        },
+        "body": {
+          "default": "neutral",
+          "enum": [
+            "female",
+            "male",
+            "neutral"
+          ],
+          "title": "Body",
+          "type": "string"
+        },
+        "age": {
+          "default": "adult",
+          "enum": [
+            "young adult",
+            "adult",
+            "older adult"
+          ],
+          "title": "Age",
+          "type": "string"
+        },
+        "skeleton": {
+          "const": "Atlas-1",
+          "default": "Atlas-1",
+          "title": "Skeleton",
+          "type": "string"
+        },
+        "hair": {
+          "default": "swept",
+          "enum": [
+            "none",
+            "swept",
+            "bun"
+          ],
+          "title": "Hair",
+          "type": "string"
+        },
+        "hair_color": {
+          "default": "#38261f",
+          "maxLength": 200000,
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "title": "Hair Color",
+          "type": "string"
+        },
+        "trousers": {
+          "default": "#242d38",
+          "maxLength": 200000,
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "title": "Trousers",
+          "type": "string"
+        },
+        "collection": {
+          "default": "business",
+          "enum": [
+            "casual",
+            "formal",
+            "business",
+            "industrial",
+            "aviation",
+            "medical",
+            "rescue",
+            "jacket"
+          ],
+          "title": "Collection",
+          "type": "string"
+        },
+        "accessories": {
+          "default": [
+            "watch"
+          ],
+          "items": {
+            "enum": [
+              "watch",
+              "earrings",
+              "badge",
+              "helmet"
+            ],
+            "type": "string"
+          },
+          "title": "Accessories",
+          "type": "array"
+        },
+        "compatibility": {
+          "default": [
+            "Atlas-1",
+            "Meridian",
+            "mapped FK"
+          ],
+          "items": {
+            "maxLength": 200000,
+            "type": "string"
+          },
+          "title": "Compatibility",
+          "type": "array"
+        },
+        "dependencies": {
+          "default": [
+            "atlas-body",
+            "atlas-tailoring"
+          ],
+          "items": {
+            "maxLength": 200000,
+            "pattern": "^[A-Za-z0-9_-]{1,80}$",
+            "type": "string"
+          },
+          "title": "Dependencies",
+          "type": "array"
+        },
+        "source": {
+          "default": "CineForge original Atlas patterns",
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Source",
+          "type": "string"
+        },
+        "licence": {
+          "default": "Original project geometry",
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Licence",
+          "type": "string"
+        }
+      },
+      "title": "Persona",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "1.0",
+      "default": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "persona": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Persona"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "id": {
+      "maxLength": 200000,
+      "pattern": "^[A-Za-z0-9_-]{1,80}$",
+      "title": "Id",
+      "type": "string"
+    },
+    "name": {
+      "maxLength": 120,
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+    },
+    "height": {
+      "default": 1.78,
+      "maximum": 2.5,
+      "minimum": 1,
+      "title": "Height",
+      "type": "number"
+    },
+    "coat": {
+      "default": "#3c5368",
+      "maxLength": 200000,
+      "pattern": "^#[0-9a-fA-F]{6}$",
+      "title": "Coat",
+      "type": "string"
+    },
+    "skin": {
+      "default": "#ba9477",
+      "maxLength": 200000,
+      "pattern": "^#[0-9a-fA-F]{6}$",
+      "title": "Skin",
+      "type": "string"
+    },
+    "hat": {
+      "default": false,
+      "title": "Hat",
+      "type": "boolean"
+    },
+    "build": {
+      "default": 1,
+      "maximum": 1.35,
+      "minimum": 0.75,
+      "title": "Build",
+      "type": "number"
+    },
+    "wardrobe": {
+      "default": "jacket",
+      "enum": [
+        "jacket",
+        "uniform",
+        "workwear"
+      ],
+      "title": "Wardrobe",
+      "type": "string"
+    },
+    "helmet": {
+      "default": false,
+      "title": "Helmet",
+      "type": "boolean"
+    },
+    "badge": {
+      "default": true,
+      "title": "Badge",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "name"
+  ],
+  "title": "Character",
+  "type": "object"
+}

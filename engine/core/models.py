@@ -64,7 +64,53 @@ class Source(Model):
     verified: bool = False
 
 
+class Persona(Model):
+    version: int = Field(1, ge=1)
+    body: Literal["female", "male", "neutral"] = "neutral"
+    age: Literal["young adult", "adult", "older adult"] = "adult"
+    skeleton: Literal["Atlas-1"] = "Atlas-1"
+    hair: Literal["none", "swept", "bun"] = "swept"
+    hair_color: Color = "#38261f"
+    trousers: Color = "#242d38"
+    collection: Literal[
+        "casual",
+        "formal",
+        "business",
+        "industrial",
+        "aviation",
+        "medical",
+        "rescue",
+        "jacket",
+    ] = "business"
+    accessories: list[Literal["watch", "earrings", "badge", "helmet"]] = ["watch"]
+    compatibility: tuple[str, ...] = ("Atlas-1", "Meridian", "mapped FK")
+    dependencies: tuple[ID, ...] = ("atlas-body", "atlas-tailoring")
+    source: Name = "CineForge original Atlas patterns"
+    licence: Name = "Original project geometry"
+
+
+class MotionOptions(Model):
+    action: Name | None = None
+    category: Literal["locomotion", "gesture", "performance", "idle"] = "performance"
+    start: float = Field(0, ge=0)
+    stop: float | None = Field(None, gt=0)
+    speed: float = Field(1, ge=0.1, le=4)
+    loop: bool = False
+    blend: float = Field(0.18, ge=0, le=3)
+    in_place: bool = False
+    mapping: dict[Name, Name] = {}
+
+    @model_validator(mode="after")
+    def valid(self):
+        if self.stop is not None and self.stop <= self.start:
+            raise ValueError("Motion trim is empty")
+        if len(set(self.mapping.values())) != len(self.mapping):
+            raise ValueError("Duplicate target bone")
+        return self
+
+
 class Character(Model):
+    persona: Persona | None = Field(None, exclude_if=lambda v: v is None)
     id: ID = Field(default_factory=uid)
     name: Name
     height: float = Field(1.78, ge=1, le=2.5)
@@ -154,11 +200,39 @@ class Action(Model):
     start: float = Field(ge=0)
     end: float = Field(gt=0)
     kind: Literal[
-        "stand", "walk", "sit", "rise", "turn", "look", "reach", "point", "hold", "wave"
+        "stand",
+        "run",
+        "upstairs",
+        "downstairs",
+        "walk",
+        "sit",
+        "rise",
+        "turn",
+        "look",
+        "reach",
+        "point",
+        "hold",
+        "wave",
+        "pickup",
+        "read",
+        "nod",
+        "listen",
+        "type",
+        "carry",
+        "look_down",
     ]
     distance: float = Field(0, ge=0, le=300)
     angle: float = Field(0, ge=-360, le=360)
     blend: float = Field(0.35, ge=0, le=4)
+
+
+class Gesture(Model):
+    target: ID
+    kind: Literal["nod", "listen", "look_down", "wave", "point"]
+    start: float = Field(ge=0)
+    end: float = Field(gt=0)
+    blend: float = Field(0.35, gt=0, le=2)
+    strength: float = Field(1, gt=0, le=1)
 
 
 class Grip(Model):
@@ -169,6 +243,7 @@ class Grip(Model):
 
 
 class Object(Model):
+    motion: MotionOptions | None = Field(None, exclude_if=lambda v: v is None)
     follow_path: bool = Field(False, exclude_if=lambda x: not x)
     grip: Grip | None = Field(None, exclude_if=lambda x: x is None)
     id: ID = Field(default_factory=uid)
@@ -435,6 +510,9 @@ class Scene(Model):
     cinematic: bool = False
     continuity: str = ""
     actions: list[Action] = []
+    gestures: list[Gesture] = Field(
+        default_factory=list, exclude_if=lambda items: not items
+    )
     tracks: list[Track] = []
     camera: Camera = Camera()
     shots: list[Shot] = []
@@ -569,7 +647,7 @@ class Scene(Model):
         if any(o.grip for o in self.objects) and not self.cinematic:
             raise ValueError("Attachments require a 3D scene")
         if any(o.clip_id for o in self.objects) and not self.cinematic:
-            raise ValueError("BVH clips require cinematic mode")
+            raise ValueError("skeletal clips require cinematic mode")
         if self.cinematic and (
             self.template
             not in ("character", "aircraft", "engineering", "model", "vehicle")
@@ -600,8 +678,86 @@ class Scene(Model):
             times = [k.time for k in tr.keys]
             if times != sorted(set(times)) or times[-1] > self.duration_seconds:
                 raise ValueError("Invalid key times")
+        if self.gestures and (not self.cinematic or not self.film):
+            raise ValueError("Gesture overlays require cinematic film mode")
+        for i, g in enumerate(self.gestures):
+            if (
+                g.target not in ids
+                or g.end > self.duration_seconds
+                or g.end - g.start < 2 * g.blend
+            ):
+                raise ValueError("Invalid gesture window")
+
+            def mask(kind):
+                return "arm" if kind in ("point", "wave") else "head"
+
+            if any(
+                h.target == g.target
+                and mask(h.kind) == mask(g.kind)
+                and h.start < g.end
+                and g.start < h.end
+                for h in self.gestures[:i]
+            ):
+                raise ValueError("Overlapping gesture masks")
+            if any(o.id == g.target and o.clip_id for o in self.objects):
+                raise ValueError("Bake imported upper-body gestures into their action")
+            if mask(g.kind) == "arm" and any(
+                a.target == g.target
+                and (
+                    (a.kind == "pickup" and g.end > a.start)
+                    or (
+                        a.kind in ("reach", "hold", "point", "wave", "type")
+                        and a.start < g.end
+                        and g.start < a.end
+                    )
+                )
+                for a in self.actions
+            ):
+                raise ValueError("Hands already occupied")
+        docs = set()
         ends = {}
         for a in self.actions:
+            if a.kind in ("upstairs", "downstairs") and (
+                not self.film
+                or self.environment.preset != "studio"
+                or len(self.actions) != 1
+                or len(self.objects) != 1
+                or a.start
+                or a.end != self.duration_seconds
+                or a.end < 2.5
+                or any(self.objects[0].rotation)
+                or self.tracks
+                or self.objects[0].scale != 1
+                or any(self.objects[0].position)
+            ):
+                raise ValueError(
+                    "Use a single straight stair flight on the studio floor"
+                )
+            if a.kind == "run" and (
+                a.end <= a.start or not 1 <= a.distance / (a.end - a.start) <= 4
+            ):
+                raise ValueError("Jog needs a distance and running speed")
+            if a.target in docs and a.kind in (
+                "reach",
+                "hold",
+                "point",
+                "wave",
+                "type",
+            ):
+                raise ValueError("File occupies both hands")
+            if a.kind == "pickup":
+                if (
+                    docs
+                    or not self.film
+                    or self.environment.preset != "office"
+                    or a.end - a.start < 1.65
+                ):
+                    raise ValueError(
+                        "One document pickup requires the film office and time to reach"
+                    )
+                docs.add(a.target)
+            if a.kind in ("read", "carry") and a.target not in docs:
+                raise ValueError("Pick up the record before reading or carrying")
             if a.contact is not None:
                 if not self.film or (
                     isinstance(a.contact, str)
@@ -737,6 +893,32 @@ class Project(Model):
                     if o.asset_id in {"character", *[c.id for c in self.characters]}
                 }
                 for o in scene.objects:
+                    if o.motion and not o.clip_id:
+                        raise ValueError("Motion options need an animation asset")
+                    advanced = any(g.target == o.id for g in scene.gestures) or any(
+                        a.target == o.id
+                        and a.kind
+                        in (
+                            "upstairs",
+                            "downstairs",
+                            "run",
+                            "pickup",
+                            "read",
+                            "nod",
+                            "listen",
+                            "type",
+                            "carry",
+                            "look_down",
+                        )
+                        for a in scene.actions
+                    )
+                    if advanced and (
+                        not scene.film
+                        or not any(
+                            c.id == o.asset_id and c.persona for c in self.characters
+                        )
+                    ):
+                        raise ValueError("Use an Atlas character in a film scene")
                     if o.grip and (
                         o.grip.actor not in actors
                         or o.id in actors
@@ -759,7 +941,7 @@ class Project(Model):
                     for o in scene.objects
                 ):
                     raise ValueError(
-                        "Use one BVH clip or procedural actions on a character"
+                        "Use one skeletal clip or procedural actions on a character"
                     )
             if set(scene.sources) - {s.id for s in self.sources}:
                 raise ValueError("Unknown reference")

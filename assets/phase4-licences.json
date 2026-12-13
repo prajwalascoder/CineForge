@@ -1,0 +1,40 @@
+{
+  "schema_version": "1.0",
+  "project": "The Seventh File",
+  "classification": "Original fictional illustration",
+  "historical_sources": [],
+  "third_party_models": [],
+  "external_motion_capture": [],
+  "assets": [
+    {
+      "ids": ["iris", "sol", "june", "atlas-body", "atlas-tailoring"],
+      "source": ["engine/renderer/stage/atlas.py", "engine/renderer/stage/human.py", "engine/director/humans.py"],
+      "licence": "Original CineForge character designs, rigging and clothing geometry",
+      "commercial_use": "No third-party asset restrictions identified"
+    },
+    {
+      "ids": ["File 07", "Records office", "Practice flight", "Cove"],
+      "source": ["engine/renderer/stage/atlas.py", "engine/renderer/stage/interiors.py", "engine/renderer/stage/film.py", "engine/renderer/stage/locomotion.py"],
+      "licence": "Original CineForge geometry and procedural materials",
+      "commercial_use": "No third-party asset restrictions identified"
+    },
+    {
+      "ids": ["archive", "atlas-motion", "Acknowledge"],
+      "source": ["engine/director/humans.py", "engine/renderer/stage/acting.py", "engine/renderer/stage/locomotion.py", "scripts/check_motion.py"],
+      "licence": "Original procedural performance and keyed interchange fixture",
+      "commercial_use": "No third-party motion was used"
+    },
+    {
+      "ids": ["DejaVu Sans"],
+      "source": "https://dejavu-fonts.github.io/",
+      "licence": "See assets/DejaVu-LICENSE",
+      "commercial_use": "Allowed under the included licence"
+    },
+    {
+      "ids": ["Bfont"],
+      "source": "Built-in Blender lettering",
+      "licence": "Blender distribution terms. Only rendered marks on the model.",
+      "commercial_use": "Rendered lettering"
+    }
+  ]
+}

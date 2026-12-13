@@ -134,6 +134,8 @@ def inspect(
             )
     if cat in ("model", "animation"):
         info = inspect_model(path, thumb, axis)
+        if info["animations"] and info["bones"] and not info["polygons"]:
+            info["category"] = "animation"
         a = Asset.model_validate({**a.model_dump(), **info})
     if cat == "texture":
         info = json.loads(
@@ -377,10 +379,25 @@ def dependencies(project):
                     raise ValueError(
                         "Archive clip is shorter than this shot. Looping is disabled."
                     )
-        if any(
-            files[o.clip_id][0].category != "animation" for o in s.objects if o.clip_id
-        ):
-            raise ValueError("Expected a BVH motion clip")
+        for o in s.objects:
+            if o.clip_id:
+                motion = files[o.clip_id][0]
+                if (
+                    not motion.animations
+                    or not motion.bones
+                    or motion.category not in ("model", "animation")
+                ):
+                    raise ValueError("Expected a skeletal motion asset")
+                if (
+                    o.motion
+                    and o.motion.action
+                    and o.motion.action not in motion.animations
+                ):
+                    raise ValueError("Unknown motion action")
+                if motion.commercial_use != "allowed" and (
+                    o.motion or project.settings.profile not in ("Preview", "720p")
+                ):
+                    raise ValueError("Confirm motion rights before using this clip")
         if s.environment.hdri and files[s.environment.hdri][0].category != "texture":
             raise ValueError("Expected HDR or EXR")
         if s.voice and files[s.voice][0].category != "audio":

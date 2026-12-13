@@ -80,6 +80,9 @@
         "kind": {
           "enum": [
             "stand",
+            "run",
+            "upstairs",
+            "downstairs",
             "walk",
             "sit",
             "rise",
@@ -88,7 +91,14 @@
             "reach",
             "point",
             "hold",
-            "wave"
+            "wave",
+            "pickup",
+            "read",
+            "nod",
+            "listen",
+            "type",
+            "carry",
+            "look_down"
           ],
           "title": "Kind",
           "type": "string"
@@ -762,6 +772,66 @@
       "title": "Film",
       "type": "object"
     },
+    "Gesture": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "default": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "target": {
+          "maxLength": 200000,
+          "pattern": "^[A-Za-z0-9_-]{1,80}$",
+          "title": "Target",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "nod",
+            "listen",
+            "look_down",
+            "wave",
+            "point"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "start": {
+          "minimum": 0,
+          "title": "Start",
+          "type": "number"
+        },
+        "end": {
+          "exclusiveMinimum": 0,
+          "title": "End",
+          "type": "number"
+        },
+        "blend": {
+          "default": 0.35,
+          "exclusiveMinimum": 0,
+          "maximum": 2,
+          "title": "Blend",
+          "type": "number"
+        },
+        "strength": {
+          "default": 1,
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "title": "Strength",
+          "type": "number"
+        }
+      },
+      "required": [
+        "target",
+        "kind",
+        "start",
+        "end"
+      ],
+      "title": "Gesture",
+      "type": "object"
+    },
     "Graphic": {
       "additionalProperties": false,
       "properties": {
@@ -1005,6 +1075,101 @@
       "title": "Lighting",
       "type": "object"
     },
+    "MotionOptions": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "default": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "action": {
+          "anyOf": [
+            {
+              "maxLength": 120,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Action"
+        },
+        "category": {
+          "default": "performance",
+          "enum": [
+            "locomotion",
+            "gesture",
+            "performance",
+            "idle"
+          ],
+          "title": "Category",
+          "type": "string"
+        },
+        "start": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Start",
+          "type": "number"
+        },
+        "stop": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Stop"
+        },
+        "speed": {
+          "default": 1,
+          "maximum": 4,
+          "minimum": 0.1,
+          "title": "Speed",
+          "type": "number"
+        },
+        "loop": {
+          "default": false,
+          "title": "Loop",
+          "type": "boolean"
+        },
+        "blend": {
+          "default": 0.18,
+          "maximum": 3,
+          "minimum": 0,
+          "title": "Blend",
+          "type": "number"
+        },
+        "in_place": {
+          "default": false,
+          "title": "In Place",
+          "type": "boolean"
+        },
+        "mapping": {
+          "additionalProperties": {
+            "maxLength": 120,
+            "minLength": 1,
+            "type": "string"
+          },
+          "default": {},
+          "propertyNames": {
+            "maxLength": 120,
+            "minLength": 1
+          },
+          "title": "Mapping",
+          "type": "object"
+        }
+      },
+      "title": "MotionOptions",
+      "type": "object"
+    },
     "Object": {
       "additionalProperties": false,
       "properties": {
@@ -1013,6 +1178,17 @@
           "default": "1.0",
           "title": "Schema Version",
           "type": "string"
+        },
+        "motion": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MotionOptions"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         },
         "follow_path": {
           "default": false,
@@ -1588,6 +1764,13 @@
         "$ref": "#/$defs/Action"
       },
       "title": "Actions",
+      "type": "array"
+    },
+    "gestures": {
+      "items": {
+        "$ref": "#/$defs/Gesture"
+      },
+      "title": "Gestures",
       "type": "array"
     },
     "tracks": {

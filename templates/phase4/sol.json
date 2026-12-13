@@ -1,0 +1,40 @@
+{
+  "schema_version": "1.0",
+  "persona": {
+    "schema_version": "1.0",
+    "version": 1,
+    "body": "male",
+    "age": "older adult",
+    "skeleton": "Atlas-1",
+    "hair": "swept",
+    "hair_color": "#38261f",
+    "trousers": "#242d38",
+    "collection": "rescue",
+    "accessories": [
+      "badge",
+      "helmet",
+      "watch"
+    ],
+    "compatibility": [
+      "Atlas-1",
+      "Meridian",
+      "mapped FK"
+    ],
+    "dependencies": [
+      "atlas-body",
+      "atlas-tailoring"
+    ],
+    "source": "CineForge original Atlas patterns",
+    "licence": "Original project geometry"
+  },
+  "id": "sol",
+  "name": "Sol Reed",
+  "height": 1.86,
+  "coat": "#ae492a",
+  "skin": "#955e43",
+  "hat": false,
+  "build": 1.04,
+  "wardrobe": "jacket",
+  "helmet": false,
+  "badge": true
+}

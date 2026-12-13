@@ -32,6 +32,7 @@ import {
   notify,
   edit,
   flush,
+  compatibleProject,
   loadProject,
   length,
   locate,
@@ -663,7 +664,14 @@ function Output({ exporting }: { exporting: boolean }) {
   useEffect(() => {
     if (!exporting) api("system").then(Y).catch(notify);
   }, [exporting]);
-  const change = (v: Partial<Preferences>) => C({ ...cfg, ...v });
+  const change = (v: Partial<Preferences>) => {
+    const next = { ...cfg, ...v };
+    next.viewport =
+      p.settings.viewport &&
+      next.profile === "Preview" &&
+      next.backend === "CPU";
+    C(next);
+  };
   const frames =
     scope === "Entire project"
       ? Math.round(length({ ...p, settings: cfg }) * cfg.fps)
@@ -1257,10 +1265,13 @@ function Instructions() {
         onClick={() =>
           safely(async () => {
             const candidate = { ...JSON.parse(raw), scene_id: s.scene_id };
-            const checked = await api<Project>("validate", {
-              ...p,
-              scenes: p.scenes.map((a, j) => (j === i ? candidate : a)),
-            });
+            const checked = await api<Project>(
+              "validate",
+              compatibleProject({
+                ...p,
+                scenes: p.scenes.map((a, j) => (j === i ? candidate : a)),
+              }),
+            );
             const replacement = checked.scenes[i];
             if (replacement.direction) replacement.direction.review = "Draft";
             edit({ scenes: checked.scenes });

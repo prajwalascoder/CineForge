@@ -228,6 +228,8 @@ elif env in ("powerhouse", "gallery", "section", "hoist", "relief"):
 
     northwell.set_lights(env, power, warm, s, evaluate, fps, length)
 elif env == "studio":
+    if any(c.get("persona") for c in job["characters"].values()):
+        box("Portrait floor", (0, 0, -0.042), (26, 26, 0.084), mat("374350", 0, 0.82))
     if fast and job["models"]:
         light("Broad key", "AREA", (2, -4, 5), warm, 760 * power, 3.2, (0, 0, 1.4))
         light("Return", "AREA", (-3, 2, 4), "b1ddff", 620 * power, 2.5, (0, 0, 1.3))
@@ -345,6 +347,14 @@ for obj in s["objects"]:
 
         follow(root, sample, fps, length, asset, (oid, "rotation") not in tracks)
 
+if (
+    env == "studio"
+    and len(roots) == 1
+    and any(c.get("persona") for c in job["characters"].values())
+):
+    from atlas import cyclorama
+
+    cyclorama(next(iter(roots.values())))
 if any(o.get("grip") for o in s["objects"]):
     from acting import attach
 

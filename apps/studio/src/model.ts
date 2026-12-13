@@ -1,5 +1,6 @@
 import { create } from "zustand";
 export type Settings = {
+  viewport?: boolean;
   profile: string;
   lod?: string;
   fps: number;
@@ -38,6 +39,7 @@ export type Direction = {
   graphics: { text: string; start: number; end: number }[];
 };
 export type Scene = {
+  film?: { surfaces?: Record<string, unknown> } | null;
   direction?: Direction | null;
   projection?: Record<string, unknown> | null;
   scene_id: string;
@@ -362,6 +364,21 @@ export async function flush() {
   await pending;
   if (sent !== generation) return flush();
 }
+export function compatibleProject(next: Project): Project {
+  if (
+    next.settings.viewport &&
+    next.scenes.some(
+      (s) =>
+        !s.film ||
+        s.projection ||
+        s.environment.hdri ||
+        Object.keys(s.film.surfaces || {}).length,
+    )
+  ) {
+    return { ...next, settings: { ...next.settings, viewport: false } };
+  }
+  return next;
+}
 function apply(
   next: Project,
   history: Project[],
@@ -369,6 +386,7 @@ function apply(
   time?: number,
 ) {
   const { t, p } = state();
+  next = compatibleProject(next);
   generation++;
   set({
     p: { ...next, revision: p.revision },

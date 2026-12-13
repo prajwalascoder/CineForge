@@ -1,0 +1,274 @@
+{
+  "schema_version": "1.0",
+  "id": "screen-test",
+  "name": "Iris Vale • views",
+  "description": "",
+  "category": "Aviation",
+  "script": "",
+  "notes": "",
+  "sources": [],
+  "characters": [
+    {
+      "schema_version": "1.0",
+      "persona": {
+        "schema_version": "1.0",
+        "version": 1,
+        "body": "female",
+        "age": "adult",
+        "skeleton": "Atlas-1",
+        "hair": "bun",
+        "hair_color": "#38261f",
+        "trousers": "#242d38",
+        "collection": "business",
+        "accessories": [
+          "watch",
+          "earrings"
+        ],
+        "compatibility": [
+          "Atlas-1",
+          "Meridian",
+          "mapped FK"
+        ],
+        "dependencies": [
+          "atlas-body",
+          "atlas-tailoring"
+        ],
+        "source": "CineForge original Atlas patterns",
+        "licence": "Original project geometry"
+      },
+      "id": "iris",
+      "name": "Iris Vale",
+      "height": 1.8,
+      "coat": "#454e54",
+      "skin": "#bf906e",
+      "hat": false,
+      "build": 1.0,
+      "wardrobe": "jacket",
+      "helmet": false,
+      "badge": false
+    }
+  ],
+  "timeline": {
+    "schema_version": "1.0",
+    "music": null,
+    "voice_gain": 1.0,
+    "music_gain": 0.35,
+    "duck": true,
+    "denoise": false,
+    "normalize": true
+  },
+  "scenes": [
+    {
+      "schema_version": "1.0",
+      "film": {
+        "schema_version": "1.0",
+        "theme": "neutral",
+        "rig": "product",
+        "exposure": 0.51,
+        "kelvin": 6000,
+        "contrast": 1.06,
+        "saturation": 1.0,
+        "shadows": 0.0,
+        "haze": 0.0,
+        "volume": 0.0,
+        "clouds": 0.0,
+        "weather": "clear",
+        "wind": 1.0,
+        "vignette": 0.14,
+        "grain": 0.0,
+        "glow": 0.0,
+        "denoise": true,
+        "surfaces": {}
+      },
+      "scene_id": "screen-test",
+      "title": "Iris Vale • views",
+      "chapter": "",
+      "duration_seconds": 3.0,
+      "narration": "",
+      "purpose": "",
+      "historical_context": "",
+      "sources": [],
+      "classification": "Illustrative",
+      "template": "character",
+      "asset_id": null,
+      "voice": null,
+      "trim": 0.0,
+      "media_offset": 0.0,
+      "environment": {
+        "schema_version": "1.0",
+        "preset": "studio",
+        "hdri": null,
+        "weather": "clear",
+        "time_of_day": "sunset"
+      },
+      "objects": [
+        {
+          "schema_version": "1.0",
+          "id": "lead",
+          "asset_id": "iris",
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": 1.0,
+          "animation": "static",
+          "color": "#dce6f2",
+          "roughness": 0.38,
+          "metallic": 0.12
+        }
+      ],
+      "cinematic": true,
+      "continuity": "iris",
+      "actions": [],
+      "tracks": [],
+      "camera": {
+        "schema_version": "1.0",
+        "preset": "Tracking shot",
+        "focal_length_mm": 50,
+        "target": null,
+        "position": null,
+        "end_position": null,
+        "offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "end_offset": null,
+        "follow": true,
+        "focus_distance": null,
+        "aperture": 0.0,
+        "shake": 0.0
+      },
+      "shots": [
+        {
+          "schema_version": "1.0",
+          "id": "cut0",
+          "start": 0.0,
+          "duration": 1.0,
+          "camera": {
+            "schema_version": "1.0",
+            "preset": "Static",
+            "focal_length_mm": 46,
+            "target": "lead",
+            "position": [
+              4.69,
+              0.0,
+              1.14
+            ],
+            "end_position": [
+              4.69,
+              0.0,
+              1.14
+            ],
+            "offset": [
+              0.0,
+              0.0,
+              -0.042
+            ],
+            "end_offset": null,
+            "follow": true,
+            "focus_distance": null,
+            "aperture": 0.0,
+            "shake": 0.0
+          }
+        },
+        {
+          "schema_version": "1.0",
+          "id": "cut1",
+          "start": 1.0,
+          "duration": 1.0,
+          "camera": {
+            "schema_version": "1.0",
+            "preset": "Static",
+            "focal_length_mm": 46,
+            "target": "lead",
+            "position": [
+              0.0,
+              -4.69,
+              1.14
+            ],
+            "end_position": [
+              0.0,
+              -4.69,
+              1.14
+            ],
+            "offset": [
+              0.0,
+              0.0,
+              -0.042
+            ],
+            "end_offset": null,
+            "follow": true,
+            "focus_distance": null,
+            "aperture": 0.0,
+            "shake": 0.0
+          }
+        },
+        {
+          "schema_version": "1.0",
+          "id": "cut2",
+          "start": 2.0,
+          "duration": 1.0,
+          "camera": {
+            "schema_version": "1.0",
+            "preset": "Static",
+            "focal_length_mm": 46,
+            "target": "lead",
+            "position": [
+              -4.69,
+              0.0,
+              1.14
+            ],
+            "end_position": [
+              -4.69,
+              0.0,
+              1.14
+            ],
+            "offset": [
+              0.0,
+              0.0,
+              -0.042
+            ],
+            "end_offset": null,
+            "follow": true,
+            "focus_distance": null,
+            "aperture": 0.0,
+            "shake": 0.0
+          }
+        }
+      ],
+      "lighting": {
+        "schema_version": "1.0",
+        "preset": "Studio",
+        "intensity": 100
+      },
+      "overlay": "",
+      "transition": "Cut",
+      "seed": 71,
+      "route": [],
+      "chart": "Bars",
+      "values": [],
+      "labels": [],
+      "theme": "Midnight"
+    }
+  ],
+  "settings": {
+    "schema_version": "1.0",
+    "viewport": true,
+    "profile": "Preview",
+    "fps": 12,
+    "vertical": false,
+    "samples": 2,
+    "backend": "CPU",
+    "subtitles": false,
+    "motion_blur": false,
+    "lod": "auto"
+  },
+  "revision": 0
+}
