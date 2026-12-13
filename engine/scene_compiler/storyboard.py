@@ -1,0 +1,325 @@
+"""Translate a validated board to ordinary CineForge scenes. No executable payloads."""
+
+from collections import defaultdict
+from math import ceil, cos, dist, sin, tau
+
+from engine.core.models import (
+    Action,
+    Direction,
+    Environment,
+    Film,
+    Graphic,
+    Lighting,
+    Object,
+    Project,
+    Scene,
+)
+from engine.director.coverage import coverage
+from engine.director.humans import cast
+from engine.director.shots import track
+from engine.scene_compiler.world import World
+
+
+def orbital_tracks(beat, before, after):
+    events = {e.actor: e for e in beat.events if e.action == "orbit"}
+
+    def position(k, t, seen):
+        entity = before.entities[k]
+        if k not in events:
+            return entity.position
+        event = events[k]
+        source = event.target
+        if not source or source in seen or source == k or source != entity.parent:
+            raise ValueError("Orbit requires the parent as its center")
+        origin = before.entities[source].position
+        if dist(origin, entity.position) < 0.01:
+            raise ValueError("Specify a non-zero orbital radius")
+        x, y, z = [a - b for a, b in zip(entity.position, origin, strict=True)]
+        a, b, c = position(source, t, seen | {k})
+        angle = (
+            tau
+            * event.amount
+            * min(1, max(0, (t - event.start) / (event.end - event.start)))
+        )
+        return (
+            a + x * cos(angle) - y * sin(angle),
+            b + x * sin(angle) + y * cos(angle),
+            c + z,
+        )
+
+    for k, e in events.items():
+        count = max(24, ceil(48 * max(abs(event.amount) for event in events.values())))
+        if count > 4090:
+            raise ValueError("Split this orbit across shorter beats")
+        times = sorted(
+            {beat.duration * i / count for i in range(count + 1)} | {e.start, e.end}
+        )
+        after.entities[k].position = position(k, beat.duration, set())
+        yield track(
+            k, "location", *((t, position(k, t, set()), "spline") for t in times)
+        )
+
+
+def stage(beat, items, world, after, paths, actions, settings, scene):
+    duration = beat.duration
+    subjects = [world.entities[k] for k in beat.subjects]
+    cuts, graphics = coverage(beat, world.entities, settings.vertical)
+    objects = []
+    tracks = list(orbital_tracks(beat, world, after))
+    channels = defaultdict(dict)
+    for actor in subjects:
+        items_for_actor = sorted(
+            (e for e in beat.events if e.actor == actor.id), key=lambda e: e.start
+        )
+        obj = Object(
+            id=actor.id,
+            asset_id=items[actor.id],
+            position=actor.position,
+            rotation=actor.rotation,
+            scale=actor.scale,
+            color=actor.material,
+            mass_kg=actor.physics.mass if actor.physics.mode == "rigid" else None,
+        )
+        objects.append(obj)
+        tracks.extend(actor.tracks)
+        for authored in actor.tracks:
+            if authored.channel in ("location", "rotation"):
+                setattr(
+                    after.entities[actor.id],
+                    "position" if authored.channel == "location" else "rotation",
+                    authored.keys[-1].value,
+                )
+        start_angle = actor.rotation[2]
+        if obj.asset_id in ("cf_motor", "turbine"):
+            # The rotor spins inside its housing. Never rotate the assembly at a cut.
+            start_angle = float(actor.metadata.get("spin_angle", "0"))
+        for e in items_for_actor:
+            span = e.end - e.start
+            if actor.kind == "human":
+                if e.id in paths:
+                    continue
+                if (
+                    e.action in ("sit", "pickup", "carry", "read", "rise")
+                    and beat.environment != "office"
+                ):
+                    raise ValueError(
+                        "Contact performance requires the calibrated office"
+                    )
+                contact = None
+                if e.action == "reach" and e.anchor and e.target:
+                    other = world.entities[e.target]
+                    contact = tuple(
+                        a + b
+                        for a, b in zip(
+                            other.position, other.anchors[e.anchor], strict=True
+                        )
+                    )
+                    if dist(actor.position, contact) > 2:
+                        raise ValueError("Interaction anchor outside reach")
+                actions.append(
+                    Action(
+                        target=e.actor,
+                        kind=e.action,
+                        start=e.start,
+                        end=e.end,
+                        angle=e.amount if e.action == "turn" else 0,
+                        blend=min(span * 0.36, 0.38),
+                        contact=contact,
+                    )
+                )
+            elif e.id in paths:
+                path = paths[e.id]
+                if len(path) > 2 and e.action == "drive":
+                    raise ValueError(
+                        "Vehicle path crosses an obstacle. Specify clear waypoints."
+                    )
+                obj.follow_path = True
+                rows = channels[e.actor, "location"]
+                for i, point in enumerate(path):
+                    rows[e.start + i * span / (len(path) - 1)] = (point, "ease")
+            elif e.action in ("rotate", "explode"):
+                mechanical = obj.asset_id in ("cf_motor", "turbine")
+                channel = "spin" if mechanical else "rotation"
+
+                def value(angle, mechanical=mechanical, actor=actor):
+                    return angle if mechanical else (*actor.rotation[:2], angle)
+
+                rows = channels[e.actor, channel]
+                rows[e.start] = (value(start_angle), "linear")
+                start_angle += e.amount * tau
+                rows[e.end] = (value(start_angle), "hold")
+                if mechanical:
+                    after.entities[e.actor].metadata["spin_angle"] = str(start_angle)
+                else:
+                    after.entities[e.actor].rotation = (
+                        *actor.rotation[:2],
+                        start_angle,
+                    )
+                if e.action == "explode":
+                    out = channels[e.actor, "explode"]
+                    for u, d in [(0, 0), (0.43, 1), (0.81, 1), (1, 0)]:
+                        out[e.start + u * span] = (d, "ease")
+        if obj.asset_id == "ship" and obj.follow_path:
+            count = min(4094, max(8, ceil(duration * 4)))
+            rows = channels[actor.id, "rotation"]
+            for i in range(count + 1):
+                t = duration * i / count
+                rows[t] = (
+                    (
+                        0.037 * sin(1.9 * (world.time + t)),
+                        0.018 * sin(2.31 * (world.time + t)),
+                        after.entities[actor.id].rotation[2],
+                    ),
+                    "spline",
+                )
+    tracks.extend(
+        track(k, channel, *[(t, *values[t]) for t in sorted(values)])
+        for (k, channel), values in channels.items()
+    )
+    human = any(e.kind == "human" for e in subjects)
+    vehicle = any(e.kind == "vehicle" for e in subjects)
+    env = beat.environment
+    rig = {
+        "ocean": "sunset" if beat.lighting == "Golden hour" else "airfield",
+        "road": "airfield",
+        "airport": "airfield",
+        "underwater": "underground",
+        "space": "product",
+        "laboratory": "corporate",
+        "control_room": "factory",
+        "office": "investigation",
+    }.get(env, "product")
+    scene["direction"].graphics = graphics
+    return Scene(
+        **scene,
+        cinematic=True,
+        objects=objects,
+        template="character" if human else "vehicle" if vehicle else "engineering",
+        environment=Environment(preset=env, weather=beat.weather),
+        lighting=Lighting(preset=beat.lighting),
+        film=Film(
+            rig=rig,
+            theme="engineering" if not human else "investigative",
+            glow=0.09 if env == "space" else 0.03,
+            exposure=0.1 if env == "ocean" else 0,
+            vignette=0.1,
+            haze=0.018 if env == "underwater" else 0,
+        ),
+        shots=cuts,
+        camera=cuts[0].camera,
+        tracks=tracks,
+        actions=sorted(actions, key=lambda a: a.start),
+    )
+
+
+def compile_board(board, settings, assets):
+    world = World(entities={e.id: e for e in board.entities})
+    scenes = []
+    changes = []
+    previous = {}
+    actors = []
+    for e in board.entities:
+        if e.kind == "human":
+            index = len(actors)
+            char = cast()[index % 3]
+            char.id = "cast_" + str(index)
+            char.name = e.subject.title() + f" {index + 1}"
+            char.persona.collection = {
+                "engineer": "industrial",
+                "scientist": "medical",
+            }.get(e.subject, "business")
+            actors.append(char)
+            assets[e.id] = char.id
+    for beat in board.beats:
+        after, paths, actions = world.advance(beat)
+        links = sorted({previous[k] for k in beat.subjects if k in previous})
+        previous.update(dict.fromkeys(beat.subjects, beat.id))
+        role = world.entities[beat.subjects[0]]
+        visual = {
+            "human": "human",
+            "vehicle": "vehicle",
+            "machine": "technical",
+            "environment": "geography",
+        }.get(role.kind, "reconstruction")
+        direction = Direction(
+            subject=role.subject,
+            action=", ".join(dict.fromkeys(e.action for e in beat.events))[:120]
+            or "observe",
+            visual=visual,
+            fictional=board.classification == "Fictional",
+            links=links,
+        )
+        scene = {
+            "scene_id": beat.id,
+            "chapter": beat.chapter,
+            "title": beat.purpose,
+            "purpose": beat.purpose,
+            "duration_seconds": beat.duration,
+            "direction": direction,
+            "classification": "Illustrative"
+            if direction.fictional
+            else board.classification,
+            "sources": [s.id for s in board.sources],
+            "continuity": ", ".join(beat.subjects),
+            "seed": beat.seed,
+        }
+        if beat.environment == "map":
+            direction.graphics = (
+                [
+                    Graphic(
+                        kind="label",
+                        text="Survey route",
+                        detail="Illustrative track"
+                        if not direction.fictional
+                        else "Fictional expedition",
+                        start=0.3,
+                        end=beat.duration - 0.3,
+                        position=(0.06, 0.72),
+                    )
+                ]
+                if beat.duration > 1.5
+                else []
+            )
+            result = Scene(**scene, template="route", asset_id="land", route=beat.route)
+        else:
+            result = stage(beat, assets, world, after, paths, actions, settings, scene)
+        for transition in after.history:
+            k = transition["actor"]
+            if after.entities[k].physics.mode == "rigid":
+                transition.pop("position", None)
+            if any(
+                e.id == transition["event"] and e.action == "orbit" for e in beat.events
+            ):
+                transition["position"] = list(after.entities[k].position)
+        changes.append(
+            {
+                "beat": beat.id,
+                "time": after.time,
+                "events": after.history,
+                "positions": {
+                    k: after.entities[k].position
+                    for k in beat.subjects
+                    if after.entities[k].physics.mode != "rigid"
+                },
+                "bake_required": [
+                    k
+                    for k in beat.subjects
+                    if after.entities[k].physics.mode == "rigid"
+                ],
+                "environment": beat.environment,
+                "lighting": after.lighting,
+                "weather": after.weather,
+                "owners": after.owners,
+            }
+        )
+        world = after
+        scenes.append(result)
+    return Project(
+        name=board.objective,
+        category="Cinematic study",
+        scenes=scenes,
+        characters=actors,
+        settings=settings,
+        style=board.style,
+        sources=board.sources,
+    ), changes
