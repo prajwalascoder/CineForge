@@ -1,0 +1,1369 @@
+{
+  "schema_version": "1.0",
+  "project": {
+    "schema_version": "1.0",
+    "id": "study-B",
+    "name": "First light",
+    "description": "",
+    "category": "Illustrative film",
+    "script": "",
+    "notes": "",
+    "sources": [],
+    "characters": [],
+    "timeline": {
+      "schema_version": "1.0",
+      "music": null,
+      "voice_gain": 1.0,
+      "music_gain": 0.35,
+      "duck": true,
+      "denoise": false,
+      "normalize": true
+    },
+    "scenes": [
+      {
+        "schema_version": "1.0",
+        "film": {
+          "schema_version": "1.0",
+          "theme": "aviation",
+          "rig": "airfield",
+          "exposure": -0.32,
+          "kelvin": 5750,
+          "contrast": 1.11,
+          "saturation": 1.0,
+          "shadows": 0.0,
+          "haze": 0.00093,
+          "volume": 0.0,
+          "clouds": 0.68,
+          "weather": "clear",
+          "wind": 1.0,
+          "vignette": 0.14,
+          "grain": 0.0,
+          "glow": 0.06,
+          "denoise": true,
+          "surfaces": {}
+        },
+        "scene_id": "flight",
+        "title": "First light",
+        "chapter": "",
+        "duration_seconds": 12.0,
+        "narration": "",
+        "purpose": "",
+        "historical_context": "",
+        "sources": [],
+        "classification": "Illustrative",
+        "template": "aircraft",
+        "asset_id": null,
+        "voice": null,
+        "trim": 0.0,
+        "media_offset": 0.0,
+        "environment": {
+          "schema_version": "1.0",
+          "preset": "airport",
+          "hdri": null,
+          "weather": "clear",
+          "time_of_day": "sunset"
+        },
+        "objects": [
+          {
+            "schema_version": "1.0",
+            "id": "m07",
+            "asset_id": "aircraft",
+            "position": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "scale": 1.0,
+            "animation": "takeoff",
+            "color": "#e7ecea",
+            "roughness": 0.38,
+            "metallic": 0.12
+          }
+        ],
+        "cinematic": true,
+        "continuity": "Meridian / M-07 • fictional commissioning trial",
+        "actions": [],
+        "tracks": [
+          {
+            "schema_version": "1.0",
+            "target": "m07",
+            "channel": "location",
+            "keys": [
+              {
+                "schema_version": "1.0",
+                "time": 0.0,
+                "value": [
+                  -210.0,
+                  -0.0,
+                  3.5
+                ],
+                "interpolation": "spline"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 0.25,
+                "value": [
+                  -198.39625,
+                  -0.0,
+                  3.5
+                ],
+                "interpolation": "spline"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 0.5,
+                "value": [
+                  -186.585,
+                  -0.0,
+                  3.5
+                ],
+                "interpolation": "spline"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 0.75,
+                "value": [
+                  -174.56625,
+                  -0.0,
+                  3.5
+                ],
+                "interpolation": "spline"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 1.0,
+                "value": [
+                  -162.34,
+                  -0.0,
+                  3.5
+                ],
+                "interpolation": "spline"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 1.25,
+                "value": [
+                  -149.90625,
+                  -0.0,
+                  3.5
+                ],
+                "interpolation": "spline"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 1.5,
+                "value": [
+                  -137.265,
+                  -0.0,
+                  3.5
+                ],
+                "interpolation": "spline"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 1.75,
+                "value": [
+                  -124.41625,
+                  -0.0,
+                  3.5
+                ],
+                "interpolation": "spline"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 2.0,
+                "value": [
+                  -111.36,
+                  -0.0,
+                  3.5
+                ],
+                "interpolation": "spline"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 2.25,
+                "value": [
+                  -98.09625,
+                  -0.0,
+                  3.5
+                ],
+                "interpolation": "spline"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 2.5,
+                "value": [
+                  -84.625,
+                  -0.0,
+                  3.5
+                ],
+                "interpolation": "spline"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 2.75,
+                "value": [
+                  -70.94625,
+                  -0.0,
+                  3.5
+                ],
+                "interpolation": "spline"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 3.0,
+                "value": [
+                  -57.06,
+                  -0.0,
+                  3.5
+                ],
+                "interpolation": "spline"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 3.25,
+                "value": [
+                  -42.96625,
+                  -0.0,
+                  3.5004628611173345
+                ],
+                "interpolation": "spline"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 3.5,
+                "value": [
+                  -28.665000000000003,
+                  -0.0,
+                  3.5155370210966947
+                ],
+                "interpolation": "spline"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 3.75,
+                "value": [
+                  -14.15625,
+                  -0.0,
+                  3.5484347358353405
+                ],
+                "interpolation": "spline"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 4.0,
+                "value": [
+                  0.5599999999999987,
+                  -0.0,
+                  3.5944510427313534
+                ],
+                "interpolation": "spline"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 4.25,
+                "value": [
+                  15.48375,
+                  -0.0,
+                  3.648864889134828
+                ],
+                "interpolation": "spline"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 4.5,
+                "value": [
+                  30.615000000000002,
+                  -0.0,
+                  3.706947652226676
+                ],
+                "interpolation": "spline"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 4.75,
+                "value": [
+                  45.95375,
+                  -0.0,
+                  3.780284307222449
+                ],
+                "interpolation": "spline"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 5.0,
+                "value": [
+                  61.49999999999999,
+                  -0.0,
+                  4.014972932116387
+                ],
+                "interpolation": "spline"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 5.25,
+                "value": [
+                  77.25375,
+                  -0.0,
+                  4.443064539433232
+                ],
+                "interpolation": "spline"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 5.5,
+                "value": [
+                  93.215,
+                  -0.0,
+                  5.059981245768894
+                ],
+                "interpolation": "spline"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 5.75,
+                "value": [
+                  109.38374999999999,
+                  -0.0,
+                  5.861625972565366
+                ],
+                "interpolation": "spline"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 6.0,
+                "value": [
+                  125.75999999999999,
+                  -0.0,
+                  6.8600009725653655
+                ],
+                "interpolation": "spline"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 6.25,
+                "value": [
+                  142.34375,
+                  -0.0,
+                  8.062125972565365
+                ],
+                "interpolation": "spline"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 6.5,
+                "value": [
+                  159.135,
+                  -0.0,
+                  9.468000972565363
+                ],
+                "interpolation": "spline"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 6.75,
+                "value": [
+                  176.13375000000002,
+                  -0.0,
+                  11.077625972565365
+                ],
+                "interpolation": "spline"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 7.0,
+                "value": [
+                  193.33999999999997,
+                  -0.0,
+                  12.891000972565365
+                ],
+                "interpolation": "spline"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 7.25,
+                "value": [
+                  210.75375,
+                  -0.0,
+                  14.908125972565362
+                ],
+                "interpolation": "spline"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 7.5,
+                "value": [
+                  228.375,
+                  -0.013199999999999906,
+                  17.129000972565365
+                ],
+                "interpolation": "spline"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 7.75,
+                "value": [
+                  246.20375,
+                  -0.16169999999999968,
+                  19.553625972565364
+                ],
+                "interpolation": "spline"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 8.0,
+                "value": [
+                  264.24,
+                  -0.4751999999999995,
+                  22.182000972565362
+                ],
+                "interpolation": "spline"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 8.25,
+                "value": [
+                  282.48375,
+                  -0.9536999999999992,
+                  25.01412597256536
+                ],
+                "interpolation": "spline"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 8.5,
+                "value": [
+                  300.935,
+                  -1.597199999999999,
+                  28.05000097256536
+                ],
+                "interpolation": "spline"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 8.75,
+                "value": [
+                  319.59375,
+                  -2.405699999999999,
+                  31.289625972565364
+                ],
+                "interpolation": "spline"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 9.0,
+                "value": [
+                  338.46000000000004,
+                  -3.3791999999999986,
+                  34.73300097256536
+                ],
+                "interpolation": "spline"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 9.25,
+                "value": [
+                  357.53375,
+                  -4.517699999999999,
+                  38.38012597256536
+                ],
+                "interpolation": "spline"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 9.5,
+                "value": [
+                  376.815,
+                  -5.821199999999998,
+                  42.23100097256536
+                ],
+                "interpolation": "spline"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 9.75,
+                "value": [
+                  396.30375,
+                  -7.289699999999998,
+                  46.28562597256536
+                ],
+                "interpolation": "spline"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 10.0,
+                "value": [
+                  416.0,
+                  -8.923199999999998,
+                  50.54400097256536
+                ],
+                "interpolation": "spline"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 10.25,
+                "value": [
+                  435.90375,
+                  -10.721699999999998,
+                  55.00612597256536
+                ],
+                "interpolation": "spline"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 10.5,
+                "value": [
+                  456.015,
+                  -12.685199999999998,
+                  59.67200097256536
+                ],
+                "interpolation": "spline"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 10.75,
+                "value": [
+                  476.33375,
+                  -14.813699999999999,
+                  64.54162597256536
+                ],
+                "interpolation": "spline"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 11.0,
+                "value": [
+                  496.86,
+                  -17.1072,
+                  69.61500097256537
+                ],
+                "interpolation": "spline"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 11.25,
+                "value": [
+                  517.59375,
+                  -19.5657,
+                  74.89212597256537
+                ],
+                "interpolation": "spline"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 11.5,
+                "value": [
+                  538.535,
+                  -22.1892,
+                  80.37300097256535
+                ],
+                "interpolation": "spline"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 11.75,
+                "value": [
+                  559.6837499999999,
+                  -24.977699999999995,
+                  86.05762597256536
+                ],
+                "interpolation": "spline"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 12.0,
+                "value": [
+                  581.04,
+                  -27.931199999999997,
+                  91.94600097256536
+                ],
+                "interpolation": "spline"
+              }
+            ]
+          },
+          {
+            "schema_version": "1.0",
+            "target": "m07",
+            "channel": "rotation",
+            "keys": [
+              {
+                "schema_version": "1.0",
+                "time": 0.0,
+                "value": [
+                  0.0,
+                  -0.0,
+                  -0.0
+                ],
+                "interpolation": "spline"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 0.25,
+                "value": [
+                  0.0,
+                  -0.0,
+                  -0.0
+                ],
+                "interpolation": "spline"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 0.5,
+                "value": [
+                  0.0,
+                  -0.0,
+                  -0.0
+                ],
+                "interpolation": "spline"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 0.75,
+                "value": [
+                  0.0,
+                  -0.0,
+                  -0.0
+                ],
+                "interpolation": "spline"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 1.0,
+                "value": [
+                  0.0,
+                  -0.0,
+                  -0.0
+                ],
+                "interpolation": "spline"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 1.25,
+                "value": [
+                  0.0,
+                  -0.0,
+                  -0.0
+                ],
+                "interpolation": "spline"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 1.5,
+                "value": [
+                  0.0,
+                  -0.0,
+                  -0.0
+                ],
+                "interpolation": "spline"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 1.75,
+                "value": [
+                  0.0,
+                  -0.0,
+                  -0.0
+                ],
+                "interpolation": "spline"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 2.0,
+                "value": [
+                  0.0,
+                  -0.0,
+                  -0.0
+                ],
+                "interpolation": "spline"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 2.25,
+                "value": [
+                  0.0,
+                  -0.0,
+                  -0.0
+                ],
+                "interpolation": "spline"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 2.5,
+                "value": [
+                  0.0,
+                  -0.0,
+                  -0.0
+                ],
+                "interpolation": "spline"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 2.75,
+                "value": [
+                  0.0,
+                  -0.0,
+                  -0.0
+                ],
+                "interpolation": "spline"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 3.0,
+                "value": [
+                  0.0,
+                  -0.0,
+                  -0.0
+                ],
+                "interpolation": "spline"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 3.25,
+                "value": [
+                  0.0,
+                  -0.00018588799999999866,
+                  -0.0
+                ],
+                "interpolation": "spline"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 3.5,
+                "value": [
+                  0.0,
+                  -0.006239807999999993,
+                  -0.0
+                ],
+                "interpolation": "spline"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 3.75,
+                "value": [
+                  0.0,
+                  -0.019452927999999984,
+                  -0.0
+                ],
+                "interpolation": "spline"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 4.0,
+                "value": [
+                  0.0,
+                  -0.037941248,
+                  -0.0
+                ],
+                "interpolation": "spline"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 4.25,
+                "value": [
+                  0.0,
+                  -0.059820767999999976,
+                  -0.0
+                ],
+                "interpolation": "spline"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 4.5,
+                "value": [
+                  0.0,
+                  -0.08320748799999998,
+                  -0.0
+                ],
+                "interpolation": "spline"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 4.75,
+                "value": [
+                  0.0,
+                  -0.10621740799999997,
+                  -0.0
+                ],
+                "interpolation": "spline"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 5.0,
+                "value": [
+                  0.0,
+                  -0.126966528,
+                  -0.0
+                ],
+                "interpolation": "spline"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 5.25,
+                "value": [
+                  0.0,
+                  -0.143570848,
+                  -0.0
+                ],
+                "interpolation": "spline"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 5.5,
+                "value": [
+                  0.0,
+                  -0.15414636799999998,
+                  -0.0
+                ],
+                "interpolation": "spline"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 5.75,
+                "value": [
+                  0.0,
+                  -0.157,
+                  -0.0
+                ],
+                "interpolation": "spline"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 6.0,
+                "value": [
+                  0.0,
+                  -0.157,
+                  -0.0
+                ],
+                "interpolation": "spline"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 6.25,
+                "value": [
+                  0.0,
+                  -0.157,
+                  -0.0
+                ],
+                "interpolation": "spline"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 6.5,
+                "value": [
+                  0.0,
+                  -0.157,
+                  -0.0
+                ],
+                "interpolation": "spline"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 6.75,
+                "value": [
+                  0.0,
+                  -0.157,
+                  -0.0
+                ],
+                "interpolation": "spline"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 7.0,
+                "value": [
+                  0.0,
+                  -0.157,
+                  -0.0
+                ],
+                "interpolation": "spline"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 7.25,
+                "value": [
+                  0.0,
+                  -0.157,
+                  -0.0
+                ],
+                "interpolation": "spline"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 7.5,
+                "value": [
+                  0.020149343153533304,
+                  -0.157,
+                  -0.0032999999999999883
+                ],
+                "interpolation": "spline"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 7.75,
+                "value": [
+                  0.0701606773144767,
+                  -0.157,
+                  -0.011549999999999989
+                ],
+                "interpolation": "spline"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 8.0,
+                "value": [
+                  0.11897154283435468,
+                  -0.157,
+                  -0.019799999999999988
+                ],
+                "interpolation": "spline"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 8.25,
+                "value": [
+                  0.16574677227119355,
+                  -0.157,
+                  -0.028049999999999988
+                ],
+                "interpolation": "spline"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 8.5,
+                "value": [
+                  0.20968602848078535,
+                  -0.157,
+                  -0.03629999999999999
+                ],
+                "interpolation": "spline"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 8.75,
+                "value": [
+                  0.25003749860712066,
+                  -0.157,
+                  -0.04454999999999999
+                ],
+                "interpolation": "spline"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 9.0,
+                "value": [
+                  0.28611075780879675,
+                  -0.157,
+                  -0.05279999999999999
+                ],
+                "interpolation": "spline"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 9.25,
+                "value": [
+                  0.317288582619476,
+                  -0.157,
+                  -0.06104999999999999
+                ],
+                "interpolation": "spline"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 9.5,
+                "value": [
+                  0.3430375118125216,
+                  -0.157,
+                  -0.06929999999999999
+                ],
+                "interpolation": "spline"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 9.75,
+                "value": [
+                  0.3629169740704887,
+                  -0.157,
+                  -0.07755
+                ],
+                "interpolation": "spline"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 10.0,
+                "value": [
+                  0.37658682628251516,
+                  -0.157,
+                  -0.08579999999999999
+                ],
+                "interpolation": "spline"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 10.25,
+                "value": [
+                  0.3838131734872543,
+                  -0.157,
+                  -0.09405
+                ],
+                "interpolation": "spline"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 10.5,
+                "value": [
+                  0.38447237088051095,
+                  -0.157,
+                  -0.10229999999999999
+                ],
+                "interpolation": "spline"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 10.75,
+                "value": [
+                  0.37855313941212254,
+                  -0.157,
+                  -0.11055
+                ],
+                "interpolation": "spline"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 11.0,
+                "value": [
+                  0.3661567587736342,
+                  -0.157,
+                  -0.11879999999999999
+                ],
+                "interpolation": "spline"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 11.25,
+                "value": [
+                  0.3474953344746964,
+                  -0.157,
+                  -0.12705
+                ],
+                "interpolation": "spline"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 11.5,
+                "value": [
+                  0.32288816865898834,
+                  -0.157,
+                  -0.1353
+                ],
+                "interpolation": "spline"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 11.75,
+                "value": [
+                  0.29275629675601195,
+                  -0.157,
+                  -0.14354999999999998
+                ],
+                "interpolation": "spline"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 12.0,
+                "value": [
+                  0.2576152834481605,
+                  -0.157,
+                  -0.1518
+                ],
+                "interpolation": "spline"
+              }
+            ]
+          },
+          {
+            "schema_version": "1.0",
+            "target": "m07",
+            "channel": "gear",
+            "keys": [
+              {
+                "schema_version": "1.0",
+                "time": 0.0,
+                "value": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "interpolation": "smooth"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 6.55,
+                "value": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "interpolation": "ease"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 8.7,
+                "value": [
+                  1.0,
+                  0.0,
+                  0.0
+                ],
+                "interpolation": "smooth"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 12.0,
+                "value": [
+                  1.0,
+                  0.0,
+                  0.0
+                ],
+                "interpolation": "smooth"
+              }
+            ]
+          },
+          {
+            "schema_version": "1.0",
+            "target": "m07",
+            "channel": "spin",
+            "keys": [
+              {
+                "schema_version": "1.0",
+                "time": 0.0,
+                "value": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "interpolation": "linear"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 12.0,
+                "value": [
+                  36.0,
+                  0.0,
+                  0.0
+                ],
+                "interpolation": "smooth"
+              }
+            ]
+          },
+          {
+            "schema_version": "1.0",
+            "target": "m07",
+            "channel": "power",
+            "keys": [
+              {
+                "schema_version": "1.0",
+                "time": 0.0,
+                "value": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "interpolation": "spline"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 5.0,
+                "value": [
+                  575.0,
+                  0.0,
+                  0.0
+                ],
+                "interpolation": "spline"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 7.0,
+                "value": [
+                  680.0,
+                  0.0,
+                  0.0
+                ],
+                "interpolation": "smooth"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 12.0,
+                "value": [
+                  680.0,
+                  0.0,
+                  0.0
+                ],
+                "interpolation": "smooth"
+              }
+            ]
+          }
+        ],
+        "camera": {
+          "schema_version": "1.0",
+          "preset": "Tracking shot",
+          "focal_length_mm": 50,
+          "target": null,
+          "position": null,
+          "end_position": null,
+          "offset": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "end_offset": null,
+          "follow": true,
+          "focus_distance": null,
+          "aperture": 0.0,
+          "shake": 0.0
+        },
+        "shots": [
+          {
+            "schema_version": "1.0",
+            "id": "cut0",
+            "start": 0.0,
+            "duration": 3.5,
+            "camera": {
+              "schema_version": "1.0",
+              "lag": 0.035,
+              "control": [
+                43.0,
+                -57.0,
+                3.0
+              ],
+              "preset": "Tracking shot",
+              "focal_length_mm": 54,
+              "target": "m07",
+              "position": [
+                53.0,
+                -47.0,
+                5.6
+              ],
+              "end_position": [
+                27.0,
+                -59.0,
+                3.1
+              ],
+              "offset": [
+                1.95,
+                0.0,
+                0.82
+              ],
+              "end_offset": null,
+              "follow": true,
+              "focus_distance": null,
+              "aperture": 0.0,
+              "shake": 0.0
+            }
+          },
+          {
+            "schema_version": "1.0",
+            "id": "cut1",
+            "start": 3.5,
+            "duration": 4.25,
+            "camera": {
+              "schema_version": "1.0",
+              "lag": 0.04,
+              "preset": "Wide",
+              "focal_length_mm": 51,
+              "target": "m07",
+              "position": [
+                14.0,
+                -67.0,
+                3.9
+              ],
+              "end_position": [
+                -12.0,
+                -68.0,
+                3.8
+              ],
+              "offset": [
+                3.0,
+                0.0,
+                0.93
+              ],
+              "end_offset": null,
+              "follow": true,
+              "focus_distance": null,
+              "aperture": 0.0,
+              "shake": 0.0
+            }
+          },
+          {
+            "schema_version": "1.0",
+            "id": "cut2",
+            "start": 7.75,
+            "duration": 4.25,
+            "camera": {
+              "schema_version": "1.0",
+              "lag": 0.04,
+              "control": [
+                -39.0,
+                -66.0,
+                16.0
+              ],
+              "preset": "Aerial",
+              "focal_length_mm": 50,
+              "target": "m07",
+              "position": [
+                -48.0,
+                -63.0,
+                9.0
+              ],
+              "end_position": [
+                -29.0,
+                -69.0,
+                4.0
+              ],
+              "offset": [
+                3.6,
+                0.0,
+                0.45
+              ],
+              "end_offset": null,
+              "follow": true,
+              "focus_distance": null,
+              "aperture": 0.0,
+              "shake": 0.0
+            }
+          }
+        ],
+        "lighting": {
+          "schema_version": "1.0",
+          "preset": "Golden hour",
+          "intensity": 100
+        },
+        "overlay": "",
+        "transition": "Cut",
+        "seed": 71,
+        "route": [],
+        "chart": "Bars",
+        "values": [],
+        "labels": [],
+        "theme": "Midnight"
+      }
+    ],
+    "settings": {
+      "schema_version": "1.0",
+      "profile": "720p",
+      "fps": 24,
+      "vertical": false,
+      "samples": 8,
+      "backend": "CPU",
+      "subtitles": false,
+      "motion_blur": false,
+      "lod": "auto"
+    },
+    "revision": 0
+  },
+  "scene_id": null,
+  "first": 161,
+  "last": 161,
+  "refresh": false
+}

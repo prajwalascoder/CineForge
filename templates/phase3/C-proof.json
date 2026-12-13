@@ -1,0 +1,293 @@
+{
+  "schema_version": "1.0",
+  "project": {
+    "schema_version": "1.0",
+    "id": "study-C",
+    "name": "Alignment",
+    "description": "",
+    "category": "Illustrative film",
+    "script": "",
+    "notes": "",
+    "sources": [],
+    "characters": [],
+    "timeline": {
+      "schema_version": "1.0",
+      "music": null,
+      "voice_gain": 1.0,
+      "music_gain": 0.35,
+      "duck": true,
+      "denoise": false,
+      "normalize": true
+    },
+    "scenes": [
+      {
+        "schema_version": "1.0",
+        "film": {
+          "schema_version": "1.0",
+          "theme": "engineering",
+          "rig": "factory",
+          "exposure": 0.44,
+          "kelvin": 5700,
+          "contrast": 1.09,
+          "saturation": 1.0,
+          "shadows": 0.0,
+          "haze": 0.0,
+          "volume": 0.0,
+          "clouds": 0.0,
+          "weather": "clear",
+          "wind": 1.0,
+          "vignette": 0.19,
+          "grain": 0.0,
+          "glow": 0.12,
+          "denoise": true,
+          "surfaces": {}
+        },
+        "scene_id": "rotor",
+        "title": "Alignment",
+        "chapter": "",
+        "duration_seconds": 5.0,
+        "narration": "",
+        "purpose": "",
+        "historical_context": "",
+        "sources": [],
+        "classification": "Illustrative",
+        "template": "engineering",
+        "asset_id": null,
+        "voice": null,
+        "trim": 0.0,
+        "media_offset": 0.0,
+        "environment": {
+          "schema_version": "1.0",
+          "preset": "industrial",
+          "hdri": null,
+          "weather": "clear",
+          "time_of_day": "sunset"
+        },
+        "objects": [
+          {
+            "schema_version": "1.0",
+            "id": "assembly",
+            "asset_id": "turbine",
+            "position": [
+              0.0,
+              0.0,
+              1.66
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "scale": 1.0,
+            "animation": "explode",
+            "color": "#dce6f2",
+            "roughness": 0.38,
+            "metallic": 0.12
+          }
+        ],
+        "cinematic": true,
+        "continuity": "Meridian / M-07 • fictional commissioning trial",
+        "actions": [],
+        "tracks": [
+          {
+            "schema_version": "1.0",
+            "target": "assembly",
+            "channel": "explode",
+            "keys": [
+              {
+                "schema_version": "1.0",
+                "time": 0.0,
+                "value": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "interpolation": "smooth"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 1.6,
+                "value": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "interpolation": "ease"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 4.73,
+                "value": [
+                  1.0,
+                  0.0,
+                  0.0
+                ],
+                "interpolation": "smooth"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 5.0,
+                "value": [
+                  1.0,
+                  0.0,
+                  0.0
+                ],
+                "interpolation": "smooth"
+              }
+            ]
+          },
+          {
+            "schema_version": "1.0",
+            "target": "assembly",
+            "channel": "spin",
+            "keys": [
+              {
+                "schema_version": "1.0",
+                "time": 0.0,
+                "value": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "interpolation": "spline"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 2.0,
+                "value": [
+                  2.65,
+                  0.0,
+                  0.0
+                ],
+                "interpolation": "spline"
+              },
+              {
+                "schema_version": "1.0",
+                "time": 5.0,
+                "value": [
+                  4.3,
+                  0.0,
+                  0.0
+                ],
+                "interpolation": "smooth"
+              }
+            ]
+          }
+        ],
+        "camera": {
+          "schema_version": "1.0",
+          "preset": "Tracking shot",
+          "focal_length_mm": 50,
+          "target": null,
+          "position": null,
+          "end_position": null,
+          "offset": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "end_offset": null,
+          "follow": true,
+          "focus_distance": null,
+          "aperture": 0.0,
+          "shake": 0.0
+        },
+        "shots": [
+          {
+            "schema_version": "1.0",
+            "id": "cut0",
+            "start": 0.0,
+            "duration": 2.12,
+            "camera": {
+              "schema_version": "1.0",
+              "preset": "Dolly in",
+              "focal_length_mm": 46,
+              "target": "assembly",
+              "position": [
+                -5.7,
+                -3.85,
+                3.46
+              ],
+              "end_position": [
+                -5.94,
+                -2.71,
+                2.38
+              ],
+              "offset": [
+                0.16,
+                0.0,
+                0.02
+              ],
+              "end_offset": null,
+              "follow": false,
+              "focus_distance": null,
+              "aperture": 3.2,
+              "shake": 0.0
+            }
+          },
+          {
+            "schema_version": "1.0",
+            "id": "cut1",
+            "start": 2.12,
+            "duration": 2.88,
+            "camera": {
+              "schema_version": "1.0",
+              "preset": "Wide",
+              "focal_length_mm": 43,
+              "target": "assembly",
+              "position": [
+                -5.74,
+                -7.52,
+                3.32
+              ],
+              "end_position": [
+                -3.94,
+                -8.69,
+                2.27
+              ],
+              "offset": [
+                0.38,
+                0.0,
+                -0.07
+              ],
+              "end_offset": null,
+              "follow": false,
+              "focus_distance": null,
+              "aperture": 4.0,
+              "shake": 0.0
+            }
+          }
+        ],
+        "lighting": {
+          "schema_version": "1.0",
+          "preset": "Industrial",
+          "intensity": 100
+        },
+        "overlay": "",
+        "transition": "Cut",
+        "seed": 84,
+        "route": [],
+        "chart": "Bars",
+        "values": [],
+        "labels": [],
+        "theme": "Midnight"
+      }
+    ],
+    "settings": {
+      "schema_version": "1.0",
+      "profile": "720p",
+      "fps": 24,
+      "vertical": false,
+      "samples": 8,
+      "backend": "CPU",
+      "subtitles": false,
+      "motion_blur": false,
+      "lod": "auto"
+    },
+    "revision": 0
+  },
+  "scene_id": null,
+  "first": 20,
+  "last": 20,
+  "refresh": false
+}

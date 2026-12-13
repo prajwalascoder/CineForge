@@ -9,6 +9,58 @@
           "title": "Schema Version",
           "type": "string"
         },
+        "contact": {
+          "anyOf": [
+            {
+              "enum": [
+                "handle",
+                "keyboard",
+                "mouse",
+                "chair",
+                "document"
+              ],
+              "type": "string"
+            },
+            {
+              "maxItems": 3,
+              "minItems": 3,
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Contact"
+        },
+        "gait": {
+          "anyOf": [
+            {
+              "enum": [
+                "deliberate",
+                "normal",
+                "brisk"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Gait"
+        },
         "target": {
           "maxLength": 200000,
           "pattern": "^[A-Za-z0-9_-]{1,80}$",
@@ -342,6 +394,43 @@
           "title": "Schema Version",
           "type": "string"
         },
+        "lag": {
+          "default": 0,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Lag",
+          "type": "number"
+        },
+        "control": {
+          "anyOf": [
+            {
+              "maxItems": 3,
+              "minItems": 3,
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Control"
+        },
+        "compose": {
+          "default": false,
+          "title": "Compose",
+          "type": "boolean"
+        },
         "preset": {
           "default": "Tracking shot",
           "enum": [
@@ -359,7 +448,11 @@
             "Medium",
             "Low angle",
             "Top down",
-            "Over shoulder"
+            "Over shoulder",
+            "POV",
+            "Crane",
+            "Detail",
+            "Extreme close-up"
           ],
           "title": "Preset",
           "type": "string"
@@ -636,7 +729,9 @@
           "enum": [
             "linear",
             "smooth",
-            "hold"
+            "hold",
+            "spline",
+            "ease"
           ],
           "title": "Interpolation",
           "type": "string"
@@ -851,6 +946,81 @@
       "title": "Graphic",
       "type": "object"
     },
+    "Grip": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "default": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "actor": {
+          "maxLength": 200000,
+          "pattern": "^[A-Za-z0-9_-]{1,80}$",
+          "title": "Actor",
+          "type": "string"
+        },
+        "hand": {
+          "default": "R",
+          "enum": [
+            "L",
+            "R"
+          ],
+          "title": "Hand",
+          "type": "string"
+        },
+        "offset": {
+          "default": [
+            0,
+            0,
+            -0.1
+          ],
+          "maxItems": 3,
+          "minItems": 3,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Offset",
+          "type": "array"
+        },
+        "rotation": {
+          "default": [
+            0,
+            0,
+            0
+          ],
+          "maxItems": 3,
+          "minItems": 3,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Rotation",
+          "type": "array"
+        }
+      },
+      "required": [
+        "actor"
+      ],
+      "title": "Grip",
+      "type": "object"
+    },
     "Lighting": {
       "additionalProperties": false,
       "properties": {
@@ -897,6 +1067,22 @@
           "default": "1.0",
           "title": "Schema Version",
           "type": "string"
+        },
+        "follow_path": {
+          "default": false,
+          "title": "Follow Path",
+          "type": "boolean"
+        },
+        "grip": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Grip"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         },
         "id": {
           "maxLength": 200000,
@@ -1081,6 +1267,11 @@
           "default": "1.0",
           "title": "Schema Version",
           "type": "string"
+        },
+        "viewport": {
+          "default": false,
+          "title": "Viewport",
+          "type": "boolean"
         },
         "profile": {
           "default": "1080p",

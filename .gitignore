@@ -10,3 +10,4 @@ playwright-report/
 data/
 .env
 scratch-outputs/
+engine/renderer/stage/raster.bin

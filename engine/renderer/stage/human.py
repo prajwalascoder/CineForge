@@ -55,7 +55,10 @@ def align(bone):
     )
 
 
-def build(root, obj, job, sample, fps, length):
+def build(root, obj, job, sample, fps, length, evaluate=None):
+    film = job["scene"].get("film")
+    if film:
+        import acting
     identity = job["characters"].get(
         obj["asset_id"],
         {
@@ -410,12 +413,70 @@ def build(root, obj, job, sample, fps, length):
             ),
             "Hand.R",
         )
+    if film:
+        # Bound tailoring details follow the same bones as the garment.
+        for side, tag in [(1, ".L"), (-1, ".R")]:
+            for j in range(3):
+                bind(
+                    cyl(
+                        "Cuff button",
+                        (0, side * (width * 0.214 + 0.062), 0.884 + 0.023 * j),
+                        0.008,
+                        0.005,
+                        copper,
+                        root,
+                        (pi / 2, 0, 0),
+                        10,
+                    ),
+                    "Forearm" + tag,
+                )
+            bind(
+                box(
+                    "Shoulder seam",
+                    (0, side * 0.169 * width, 1.475),
+                    (0.148, 0.046, 0.012),
+                    lapel,
+                    root,
+                    0.004,
+                ),
+                "Spine",
+            )
+            for j in range(3):
+                bind(
+                    box(
+                        "Eyelet",
+                        (0.077 + j * 0.018, side * 0.097, 0.091 - 0.003 * j),
+                        (0.008, 0.088, 0.008),
+                        lapel,
+                        root,
+                        0.002,
+                    ),
+                    "Foot" + tag,
+                )
+        for j in range(5):
+            bind(
+                cyl(
+                    "Placket",
+                    (0.143, 0, 1.115 + 0.068 * j),
+                    0.009,
+                    0.012,
+                    dark,
+                    root,
+                    (0, pi / 2, 0),
+                    12,
+                ),
+                "Spine",
+            )
     origin = Vector(obj["position"])
     rest = {b.name: b.matrix_local.copy() for b in data.bones}
     for f in range(length):
         t = f / fps
         x = y = seated = lean = gaze = heading = reach = point = wave = walk = 0.0
         feet = {-1: Vector(zero), 1: Vector(zero)}
+        cycle = 0
+        swivel = {-1: 0, 1: 0}
+        pitch = {-1: 0, 1: 0}
+        contact = None
         for clip in clips:
             if t < clip["start"]:
                 continue
@@ -425,6 +486,18 @@ def build(root, obj, job, sample, fps, length):
             weight = smooth(min(u, 1 - u) * span / max(0.001, clip["blend"]))
             if k == "walk":
                 dist = clip["distance"] / scale
+                if film:
+                    advance, phase, roll = acting.stride(
+                        feet, dist, u, clip.get("gait") or "normal"
+                    )
+                    angle = heading + obj["rotation"][2]
+                    x += advance * cos(angle)
+                    y += advance * sin(angle)
+                    if u < 1:
+                        cycle = phase
+                        pitch = roll
+                        walk = weight
+                    continue
                 steps = max(2, round(dist / 0.535) + 1)
                 ticks = u * steps
                 stride = dist / (steps - 1)
@@ -442,12 +515,25 @@ def build(root, obj, job, sample, fps, length):
             if k == "look":
                 gaze = math.radians(clip["angle"] or 42) * sin(math.tau * u) * weight
             if k == "turn":
-                heading += math.radians(clip["angle"] or 90) * smooth(u)
+                angle = math.radians(clip["angle"] or 90)
+                heading += angle * smooth(u)
+                if film and 0 < u < 1:
+                    steps = max(1, math.ceil(abs(angle) / 1.34))
+                    for side in (-1, 1):
+                        clock = smooth(u) * steps
+                        phase = sat((clock % 1) * 2 - (side * angle < 0))
+                        swivel[side] = angle * (smooth(phase) - clock % 1) / steps
+                        pivot = Vector((0.018 + side * 0.019, side * 0.097, 0))
+                        feet[side] += rotation("Z", swivel[side]) @ pivot - pivot
+                        feet[side].z += 0.068 * sin(pi * phase) ** 2
+                    gaze += 0.18 * angle * sin(pi * u)
             if k in ("sit", "rise"):
                 seated = smooth(u) if k == "sit" else 1 - smooth(u)
                 lean = 0.44 * sin(pi * u) ** 2
             if k in ("reach", "hold", "point"):
                 reach = weight
+                if film and weight and clip.get("contact") is not None:
+                    contact = clip["contact"]
                 if k == "point":
                     point = weight
             if k == "wave":
@@ -467,12 +553,14 @@ def build(root, obj, job, sample, fps, length):
                 phase = (t - left["time"]) / (right["time"] - left["time"])
                 for side in (1, -1):
                     u = sat(phase * 1.58 - (0.58 if side * delta < 0 else 0))
+                    if film:
+                        u = sat(phase * 2.08 - (1.08 if side * delta < 0 else 0))
                     feet[side].y += (
                         left["value"][1] + delta * smooth(u) - side_step.y
                     ) / scale
                     feet[side].z += 0.084 * sin(pi * u) ** 2
                 walk = max(walk, sin(phase * pi))
-        root.location = side_step + Vector((x * scale, 0, 0))
+        root.location = side_step + Vector((x * scale, y * scale, 0))
         root.rotation_euler.z = sample("rotation", t, obj["rotation"])[2] + heading
         key(root, f, "location", "rotation_euler")
         pelvis = Vector(
@@ -485,6 +573,21 @@ def build(root, obj, job, sample, fps, length):
                 - walk * (0.045 + 0.012 * cos(t * 12)),
             )
         )
+        if film:
+            pelvis.y = walk * 0.034 * sin(cycle) + 0.008 * sin(t * 1.67) * (
+                1 - walk
+            ) * (1 - seated)
+            pelvis.z += walk * (0.024 + 0.012 * cos(t * 12) - 0.016 * cos(2 * cycle))
+            pelvis.x += 0.024 * walk * sin(cycle * 2 - 0.24) - 0.016 * reach
+            if seated:
+                lean += 0.24 * reach
+            elif contact is not None:
+                lean += 0.15 * reach
+        if film and seated:
+            for side in (-1, 1):
+                # Keep the shoes planted as the pelvis travels back into the chair.
+                feet[side].x -= 0.045 * seated
+                feet[side].y -= side * 0.021 * seated
         # Solve the highest feasible hip before solving knees. No foot sliding to shorten reach.
         for sign in (1, -1):
             delta = (
@@ -502,6 +605,19 @@ def build(root, obj, job, sample, fps, length):
         spine = rotation(
             "Y", lean + 0.075 * seated + 0.035 * walk + 0.013 * sin(2.8 * t)
         ) @ rotation("Z", 0.053 * walk * sin(6 * t))
+        if film:
+            yaw = 0.091 * walk * cos(cycle - 0.32)
+            deforms["Pelvis"] = pose(pelvis, rotation("Z", yaw), bones["Pelvis"][0])
+            spine = (
+                rotation(
+                    "Y", lean + 0.075 * seated + 0.06 * walk + 0.012 * sin(2.81 * t)
+                )
+                @ rotation("X", 0.026 * walk * sin(cycle - 0.22))
+                @ rotation("Z", -0.86 * yaw + 0.019 * sin(1.81 * t))
+            )
+            gaze += (
+                0.025 * sin(t * 1.29) + 0.042 * walk * cos(cycle - 0.42) - reach * 0.19
+            )
         deforms["Spine"] = pose(
             pelvis + Vector((0, 0, 0.115)), spine, bones["Spine"][0]
         )
@@ -529,11 +645,19 @@ def build(root, obj, job, sample, fps, length):
             for k, h, rot in [
                 ("Thigh", hip, align(knee - hip)),
                 ("Shin", knee, align(foot - knee)),
-                ("Foot", foot, Matrix.Identity(4)),
+                (
+                    "Foot",
+                    foot,
+                    rotation("Z", swivel[side]) @ rotation("Y", pitch[side]),
+                ),
             ]:
                 deforms[k + tag] = pose(h, rot, bones[k + tag][0])
             shoulder = deforms["Spine"] @ Vector(bones["Arm" + tag][0])
             arm_angle = feet[side].x * 1.16 - 0.025 - 0.21 * seated
+            if film:
+                arm_angle = (
+                    side * 0.318 * walk * cos(cycle - 0.43) - 0.06 - 0.245 * seated
+                )
             forward = reach if side == -1 else 0
             upper = rotation(
                 "X", side * (0.085 + 0.12 * seated + wave * (1 if side == 1 else 0))
@@ -550,10 +674,19 @@ def build(root, obj, job, sample, fps, length):
             if wave and side == 1:
                 lower = upper @ rotation("X", wave * (2.18 + 0.29 * sin(t * 6)))
             wrist = elbow + lower @ Vector((0, 0, -0.279))
+            hand = lower @ rotation("Y", 0.16 * seated)
+            if side == -1 and contact is not None:
+                goal = acting.touch(t, contact, evaluate)
+                local = rotation("Z", -root.rotation_euler.z) @ (
+                    (goal - root.location) / root.scale.x
+                )
+                elbow, wrist, upper, lower, hand = acting.solve_arm(
+                    shoulder, local, reach, elbow, wrist, hand
+                )
             for k, h, r in [
                 ("Arm", shoulder, upper),
                 ("Forearm", elbow, lower),
-                ("Hand", wrist, lower @ rotation("Y", 0.16 * seated)),
+                ("Hand", wrist, hand),
             ]:
                 deforms[k + tag] = pose(h, r, bones[k + tag][0])
         for name, (_, _, parent) in bones.items():

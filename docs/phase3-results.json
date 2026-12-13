@@ -1,0 +1,206 @@
+{
+  "platform": "Linux x86_64, 2 vCPU quota, 8 GiB memory limit, no GPU used. Python 3.12.14, Blender 4.5.3 LTS, FFmpeg 7.1.5",
+  "units": "Elapsed subprocess seconds with concurrent host load, peak RSS in bytes. Motion uses metres, seconds and radians. Camera steps exclude cuts.",
+  "proofs": {
+    "A": {
+      "frame": 436,
+      "seconds": 680.127,
+      "peak_rss": 1193246720,
+      "frames": 1,
+      "backend": "CPU"
+    },
+    "B": {
+      "frame": 161,
+      "seconds": 230.23,
+      "peak_rss": 1269911552,
+      "frames": 1,
+      "backend": "CPU"
+    },
+    "C": {
+      "frame": 20,
+      "seconds": 571.549,
+      "peak_rss": 1159516160,
+      "frames": 1,
+      "backend": "CPU"
+    }
+  },
+  "previews": {
+    "A": {
+      "video": {
+        "codec_name": "h264",
+        "width": 640,
+        "height": 360,
+        "avg_frame_rate": "24/1",
+        "duration": "21.000000",
+        "nb_frames": "504",
+        "unique_frames": 504,
+        "runs": [
+          {
+            "seconds": 648.288,
+            "peak_rss": 426733568,
+            "frames": 360,
+            "backend": "CPU viewport",
+            "exit": 0
+          },
+          {
+            "seconds": 221.894,
+            "peak_rss": 413786112,
+            "frames": 144,
+            "backend": "CPU viewport",
+            "exit": 0
+          }
+        ]
+      },
+      "motion": {
+        "frames": 504,
+        "cameras": {
+          "01 Establishing": 80,
+          "02 Medium": 41,
+          "03 Detail": 32,
+          "04 Over shoulder": 50,
+          "05 Wide": 71,
+          "06 Tracking shot": 73,
+          "07 Medium": 61,
+          "08 Over shoulder": 96
+        },
+        "transforms": {
+          "lead": 262,
+          "Hinged door": 46
+        },
+        "max_camera_rotation": 0.009108776226639748,
+        "max_camera_step": 0.08691034088147362,
+        "peak_subject_speed": 1.2412262021978688,
+        "subject_center_outside": 32,
+        "bones": {
+          "Pelvis": 504,
+          "Spine": 504,
+          "Head": 504,
+          "Arm.L": 504,
+          "Forearm.L": 46,
+          "Hand.L": 46,
+          "Arm.R": 504,
+          "Forearm.R": 197,
+          "Hand.R": 197,
+          "Thigh.L": 504,
+          "Shin.L": 504,
+          "Foot.L": 504,
+          "Thigh.R": 504,
+          "Shin.R": 504,
+          "Foot.R": 504
+        },
+        "max_bone_step": [
+          0.17648432878172388,
+          82,
+          "Foot.L"
+        ],
+        "max_support_error": 1.8339666496558493e-07,
+        "max_swing": 0.09457408636808395,
+        "max_walk_stance_step": 0.002281031276202893,
+        "max_hand_offset": {
+          "Handle contact": 2.9200193199910854e-07,
+          "Mouse": 0.007655022225627985
+        }
+      }
+    },
+    "B": {
+      "video": {
+        "codec_name": "h264",
+        "width": 640,
+        "height": 360,
+        "avg_frame_rate": "24/1",
+        "duration": "12.000000",
+        "nb_frames": "288",
+        "unique_frames": 288,
+        "runs": [
+          {
+            "seconds": 777.512,
+            "peak_rss": 408788992,
+            "frames": 288,
+            "backend": "CPU viewport",
+            "exit": 0
+          }
+        ]
+      },
+      "motion": {
+        "frames": 288,
+        "cameras": {
+          "01 Tracking shot": 84,
+          "02 Wide": 102,
+          "03 Aerial": 102
+        },
+        "transforms": {
+          "m07": 288,
+          "Inlet fan": 288,
+          "Gear hinge": 52,
+          "Tyres": 169
+        },
+        "max_camera_rotation": 0.012294626794755459,
+        "max_camera_step": 3.7362960698397316,
+        "peak_subject_speed": 89.56499122620863,
+        "subject_center_outside": 0
+      }
+    },
+    "C": {
+      "video": {
+        "codec_name": "h264",
+        "width": 640,
+        "height": 360,
+        "avg_frame_rate": "24/1",
+        "duration": "5.000000",
+        "nb_frames": "120",
+        "unique_frames": 120,
+        "runs": [
+          {
+            "seconds": 290.729,
+            "peak_rss": 384208896,
+            "frames": 120,
+            "backend": "CPU viewport",
+            "exit": 0
+          }
+        ]
+      },
+      "motion": {
+        "frames": 120,
+        "cameras": {
+          "01 Dolly in": 51,
+          "02 Wide": 69
+        },
+        "transforms": {
+          "Low pressure rotor": 120,
+          "Intake casing": 77,
+          "Compressor stage": 120
+        },
+        "max_camera_rotation": 0.008170513436198235,
+        "max_camera_step": 0.06585898939712154,
+        "peak_subject_speed": 0,
+        "subject_center_outside": 0
+      }
+    }
+  },
+  "first_walk_at_12hz": {
+    "Phase2": {
+      "interval_s": [
+        0.0,
+        7.916666666666667
+      ],
+      "forward_travel_m": 7.659999847412109,
+      "pelvis_lateral_range_local_m": 0.03598667122423649,
+      "start_quarter_second_m_s": 0.0,
+      "last_quarter_second_m_s": 0.0,
+      "peak_m_s": 1.037567138671875,
+      "max_speed_change_per_twelfth_s": 0.8674049377441406
+    },
+    "Phase3": {
+      "interval_s": [
+        0.08333333333333333,
+        4.666666666666667
+      ],
+      "forward_travel_m": 4.610000133514404,
+      "pelvis_lateral_range_local_m": 0.06799014657735825,
+      "start_quarter_second_m_s": 0.0201416015625,
+      "last_quarter_second_m_s": 0.024194717407226562,
+      "peak_m_s": 1.2412261962890625,
+      "max_speed_change_per_twelfth_s": 0.2930488586425781
+    }
+  }
+}

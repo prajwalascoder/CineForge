@@ -288,6 +288,10 @@ def dependencies(project):
         "sphere",
     }
     for s in project.scenes:
+        if s.film:
+            keys.update(
+                k for surface in s.film.surfaces.values() for k in surface.maps.values()
+            )
         if s.projection:
             keys.update(s.projection.images)
         if s.direction and s.direction.depth_mask:
@@ -309,6 +313,22 @@ def dependencies(project):
     if project.timeline.music and files[project.timeline.music][0].category != "audio":
         raise ValueError("Invalid music track")
     for s in project.scenes:
+        if s.film:
+            for surface in s.film.surfaces.values():
+                for k in surface.maps.values():
+                    if (
+                        files[k][0].category != "photo"
+                        or files[k][1].suffix.lower() == ".svg"
+                    ):
+                        raise ValueError("PBR maps require raster images")
+        if project.settings.profile in ("1080p", "1440p", "4K"):
+            for k in [s.asset_id, *(o.asset_id for o in s.objects)]:
+                if k in ("cube", "sphere") or (
+                    k in files and files[k][0].quality == "placeholder"
+                ):
+                    raise ValueError(
+                        f"Replace placeholder {k} with a reviewed asset before production"
+                    )
         if s.direction:
             d = s.direction
             layers = s.projection.images if s.projection else ()

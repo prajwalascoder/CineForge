@@ -1,0 +1,13 @@
+# Visual audit before Phase 3A and 3B
+
+Baseline captured before modifying the engine, from the existing Phase 2 A, B and C MP4s and corresponding Blender files in the Phase2 delivery. The repository also includes newer Northwell and Between Floors work. No prior 3A or 3B branch was assumed. Contact sheets BeforeA.jpg, BeforeB.jpg and BeforeC.jpg sample decoded frames starting at frame 12 every 30, 30 and 20 frames respectively. All three are 640 × 360, 12 fps. Opened originals with Blender 4.5.3 LTS, auto execution disabled.
+
+| Study | Actual contents | Findings |
+|---|---|---|
+| A, 15 s | 620 objects, one 15-bone rig, six cameras, 36–42 mm | Clear coat, collar and shoes. The head looks bulbous and knuckles read as a single pale mass at this scale. Saturated cyan partition, orange doors, mottled tiles and similar middle values compete with the subject. The chair and keyboard are credible in scale. Contact at the seat and hands is hard to read. The library, plant and equipment already establish function. |
+| B, 15 s | 1,303 objects, five cameras, 47–57 mm | Gear, curved nacelles, cockpit and windows read well. Peaks have abrupt triangular snow caps, strong contrast and little depth separation. The sky is a plain gradient. Repeated hangar bays look miniature against the ridges. Runway movement and the climb are clear. |
+| C, 10 s | 266 objects, four cameras, 42–57 mm | Clear explosive separation, very bright silver fan blades and repetitive bright reflections. The black background isolates parts but supplies no scale or physical support. The tight insert crops the assembly. No industrial setting. |
+
+Each saved study uses Cycles with two samples, one sun, zero diffuse bounces, no denoising and no loaded images. These findings concern preview output. The engine already has procedural texture, AgX, a different full-resolution branch, multi-camera markers, BVH transfer, foot targets and explicit aviation tracks. The fast surface replacement sacrifices light transport and dark contact areas. All three films show visible speckle and edge shimmer.
+
+In A the action track has a single 7.66 m walk, no handle reach, a partition that opens at 3.06 s, a short 1.16 s tracking cut, a sit and a generic reach toward the computer. The feet are solved, but the root travels at nearly constant speed and lateral and spinal motion run on independent clocks. The fixed arm angles have no prop target. B uses quarter-second linear trajectory keys. The camera follows translation exactly. None of this establishes a measured aircraft scale error, frame-by-frame foot sliding or dislocated joints. Verify new contact, framing and continuity against the animated geometry.

@@ -191,6 +191,13 @@ def blender_frames(seg, p, files, indices, tmp, cancel):
     model_ids = {o["asset_id"] for o in data["objects"]}
     job = {
         "scene": data,
+        "maps": {
+            k: str(files[k][1])
+            for v in s.film.surfaces.values()
+            for k in v.maps.values()
+        }
+        if s.film
+        else {},
         "settings": p.settings.model_dump(),
         "size": p.settings.size,
         "clips": {
@@ -284,7 +291,9 @@ def blender_frames(seg, p, files, indices, tmp, cancel):
                                 "seconds": round(time.monotonic() - begin, 3),
                                 "peak_rss": peak,
                                 "frames": len(attempted) - len(remaining),
-                                "backend": backend,
+                                "backend": "CPU viewport"
+                                if p.settings.viewport
+                                else backend,
                                 "exit": proc.returncode,
                                 "requested": attempted,
                             }
@@ -460,12 +469,17 @@ def raw_frames(seg, p, files, progress, cancel):
                     if (
                         s.cinematic
                         and p.settings.profile == "Preview"
+                        and not s.film
                         and s.template == "character"
                         and p.settings.samples < 4
                     ):
                         im = Image.blend(
                             im, im.filter(ImageFilter.MedianFilter(3)), 0.84
                         )
+                    if s.film:
+                        from engine.compositor.grade import grade
+
+                        im = grade(im, s.film, i)
                     frame_file.unlink()
                     (tmp / f"{i}.ready").unlink()
                 if s.direction and not s.cinematic:

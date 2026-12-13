@@ -127,7 +127,19 @@ def inspect(input_path, out, thumb, axis):
             + str(missing[:5])
         )
     armatures = [o for o in objs if o.type == "ARMATURE"]
+    count = sum(len(o.data.polygons) for o in objs if o.type == "MESH")
     metadata = {
+        "polygons": count,
+        "texture_sizes": {
+            im.name: list(im.size) for im in bpy.data.images if im.name in textures
+        },
+        "quality": "placeholder" if 0 < count <= 12 else "unrated",
+        "material_quality": "mapped"
+        if textures
+        else "assigned"
+        if materials
+        else "bare",
+        "rig_quality": "unreviewed armature" if armatures else "static",
         "dimensions": list(dims),
         "scale": factor,
         "materials": materials,

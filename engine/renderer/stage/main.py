@@ -13,7 +13,9 @@ from mathutils import Vector
 
 job = json.loads(Path(sys.argv[sys.argv.index("--") + 1]).read_text())
 s = job["scene"]
+film = s.get("film")
 cfg = job["settings"]
+cfg["film"] = film
 bpy.ops.wm.read_factory_settings(use_empty=True)
 from kit import (
     add,
@@ -92,10 +94,29 @@ def evaluate(target, channel, t, default):
         return Vector(default)
     if t <= keys[0]["time"]:
         return Vector(keys[0]["value"])
-    for a, b in itertools.pairwise(keys):
+    for idx, (a, b) in enumerate(itertools.pairwise(keys)):
         if t < b["time"]:
             u = (t - a["time"]) / (b["time"] - a["time"])
             mode = a["interpolation"]
+            if mode == "ease":
+                u = u**3 * (10 + u * (-15 + 6 * u))
+            if mode == "spline":
+                # Cubic Hermite, using shared derivatives in seconds at interior keys.
+                p, q = keys[max(0, idx - 1)], keys[min(len(keys) - 1, idx + 2)]
+                span = b["time"] - a["time"]
+                v0 = (
+                    (Vector(b["value"]) - Vector(p["value"]))
+                    * span
+                    / (b["time"] - p["time"])
+                )
+                v1 = (
+                    (Vector(q["value"]) - Vector(a["value"]))
+                    * span
+                    / (q["time"] - a["time"])
+                )
+                return Vector(a["value"]).lerp(Vector(b["value"]), smooth(u)) + u * (
+                    1 - u
+                ) * ((1 - u) * v0 - u * v1)
             return Vector(a["value"]).lerp(
                 Vector(b["value"]),
                 smooth(u) if mode == "smooth" else 0 if mode == "hold" else u,
@@ -182,6 +203,12 @@ else:
     )
 tree.links.new(sky, bg.inputs[0])
 bg.inputs[1].default_value = power
+if film:
+    world.cycles.sample_map_resolution = 256
+    import film as optics
+
+    if not job["hdri"]:
+        optics.sky_layers(tree, sky, coord, film, bg, fps, length)
 warm = {
     "Golden hour": "ffce91",
     "Low key": "fbb777",
@@ -234,6 +261,32 @@ if not fast and (preset == "Volumetric" or s["environment"]["weather"] == "fog")
         volume.outputs[0], nodes["Material Output"].inputs["Volume"]
     )
     box("Light shafts", (0, 0, 0), (300, 60, 20) if inside else (7200, 7200, 500), mist)
+if film:
+    optics.dress(env, fps, length)
+    if ("set", "wind") in tracks:
+        for idx, slat in enumerate(
+            o for o in scene.objects if o.name.startswith("Venetian blind")
+        ):
+            for frame in range(0, length, 3):
+                t = frame / fps
+                wind = evaluate("set", "wind", t, zero)[0]
+                slat.rotation_euler.x = 0.38 + 0.084 * math.tanh(wind) * math.sin(
+                    2.3 * t - idx * 0.125
+                )
+                key(slat, frame, "rotation_euler")
+    if any(a.get("contact") == "document" for a in s["actions"]):
+        paper = mat("f2e5c7")
+        box("Dossier", (0.867, -0.123, 0.823), (0.284, 0.211, 0.004), paper)
+        for j in range(7):
+            box(
+                "Record line",
+                (0.792 + j * 0.023, -0.123, 0.826),
+                (0.004, 0.135, 0.001),
+                mat("413b32"),
+            )
+        box("Record tab", (0.737, -0.167, 0.828), (0.009, 0.072, 0.002), mat("b85c39"))
+    optics.illuminate(film, power, env, fast)
+    optics.particles(film, fps, length)
 for lamp in list(bpy.data.lights):
     if lamp.type == "SUN" and preset == "Overcast":
         lamp.angle = 0.75
@@ -277,7 +330,7 @@ for obj in s["objects"]:
     elif asset in job["characters"] or asset == "character":
         import human
 
-        defaults[oid] = human.build(root, obj, job, sample, fps, length)
+        defaults[oid] = human.build(root, obj, job, sample, fps, length, evaluate)
     elif asset in job["models"]:
         import imports
 
@@ -287,7 +340,18 @@ for obj in s["objects"]:
 
         defaults[oid] = ground.build(root, obj, sample, fps, length)
 
-if fast and not job["hdri"]:
+    if obj.get("follow_path"):
+        from path_motion import follow
+
+        follow(root, sample, fps, length, asset, (oid, "rotation") not in tracks)
+
+if any(o.get("grip") for o in s["objects"]):
+    from acting import attach
+
+    attach(roots, s["objects"], scene, length)
+if film:
+    optics.finish_materials(film, job, roots)
+if fast and not job["hdri"] and not film:
     from kit import preview_surface
 
     for m in bpy.data.materials:
@@ -321,10 +385,20 @@ for i, (start, c) in enumerate(cuts):
     data.dof.use_dof = c["aperture"] > 0
     if data.dof.use_dof:
         data.dof.aperture_fstop = c["aperture"]
+    solution = None
+    if c.get("compose") and not c["position"]:
+        import composition
+
+        asset = next(o["asset_id"] for o in s["objects"] if o["id"] == target)
+        solution = composition.choose(subject, offset, distance, c, start, stop, asset)
     anchor = None
+    tracked = None
     for f in range(start, stop):
         scene.frame_set(f)
         u = smooth((f - start) / max(1, stop - 1 - start))
+        if film:
+            fraction = (f - start) / max(1, stop - start - 1)
+            u = fraction**3 * (10 + fraction * (-15 + 6 * fraction))
         angle = -0.45
         if mode == "Orbit":
             angle = -1.15 + u * 1.8
@@ -335,6 +409,8 @@ for i, (start, c) in enumerate(cuts):
             "Wide": 1.26,
             "Medium": 0.69,
             "Close-up": 0.34,
+            "Detail": 0.25,
+            "Extreme close-up": 0.17,
             "Dolly in": 1.26 - 0.45 * u,
             "Dolly out": 0.81 + 0.45 * u,
         }.get(mode, 1)
@@ -346,6 +422,16 @@ for i, (start, c) in enumerate(cuts):
             pos = Vector(c["position"]).lerp(
                 Vector(c["end_position"] or c["position"]), u
             )
+            if c.get("control"):
+                pos += (
+                    u
+                    * (1 - u)
+                    * (
+                        2 * Vector(c["control"])
+                        - Vector(c["position"])
+                        - Vector(c["end_position"] or c["position"])
+                    )
+                )
             if c["follow"]:
                 pos += subject.matrix_world.translation
         else:
@@ -372,11 +458,26 @@ for i, (start, c) in enumerate(cuts):
                 pos.z = min(11, pos.z)
             elif inside:
                 pos.z = min(2.69, pos.z)
+        if solution:
+            path, lead = solution
+            pos = point + path
+            point += lead
+            if mode in ("Dolly in", "Dolly out"):
+                pos += path * 0.12 * (1 - u if mode == "Dolly in" else u)
+        if not c["position"] and mode == "Crane":
+            pos.z += u * distance * 0.24
+        if not c["position"] and mode == "POV":
+            pos = subject.matrix_world @ Vector((0.19, 0, 1.68))
+            point = subject.matrix_world @ Vector((3, 0, 1.56)) + off
         if mode == "Static" and not c["position"]:
             if anchor is None:
                 anchor = (pos.copy(), point.copy())
             pos, point = anchor[0].copy(), anchor[1]
         pos.z = max(0.08, pos.z) + c["shake"] * 0.01 * math.sin(32 * f / fps)
+        if c.get("lag"):
+            alpha = 1 - math.exp(-1 / (fps * c["lag"]))
+            tracked = point.copy() if tracked is None else tracked.lerp(point, alpha)
+            point = tracked.copy()
         cam.location = pos
         aim(cam, point)
         key(cam, f, "location", "rotation_euler")
@@ -419,9 +520,17 @@ bpy.context.preferences.filepaths.save_version = 0
 if job["models"] or job["hdri"] or job.get("planes"):
     bpy.ops.file.pack_all()
 bpy.ops.wm.save_as_mainfile(filepath=str(cache / "scene.blend"), compress=True)
+viewport = None
+if cfg.get("viewport"):
+    from raster import Viewport
+
+    viewport = Viewport(scene, film, job["size"])
 for f in job["frames"]:
     scene.frame_set(f)
     scene.camera = cameras[max(j for j in cameras if j <= f)]
     scene.render.filepath = str(out / f"{f}.png")
-    bpy.ops.render.render(write_still=True)
+    if viewport:
+        viewport.draw(out / f"{f}.png")
+    else:
+        bpy.ops.render.render(write_still=True)
     (out / f"{f}.ready").touch()

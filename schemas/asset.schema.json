@@ -7,6 +7,57 @@
       "title": "Schema Version",
       "type": "string"
     },
+    "quality": {
+      "default": "unrated",
+      "enum": [
+        "placeholder",
+        "background",
+        "midground",
+        "hero",
+        "unrated"
+      ],
+      "title": "Quality",
+      "type": "string"
+    },
+    "polygons": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Polygons",
+      "type": "integer"
+    },
+    "texture_sizes": {
+      "additionalProperties": {
+        "maxItems": 2,
+        "minItems": 2,
+        "prefixItems": [
+          {
+            "type": "integer"
+          },
+          {
+            "type": "integer"
+          }
+        ],
+        "type": "array"
+      },
+      "default": {},
+      "propertyNames": {
+        "maxLength": 200000
+      },
+      "title": "Texture Sizes",
+      "type": "object"
+    },
+    "material_quality": {
+      "default": "unrated",
+      "maxLength": 200000,
+      "title": "Material Quality",
+      "type": "string"
+    },
+    "rig_quality": {
+      "default": "unrated",
+      "maxLength": 200000,
+      "title": "Rig Quality",
+      "type": "string"
+    },
     "id": {
       "maxLength": 200000,
       "pattern": "^[A-Za-z0-9_-]{1,80}$",

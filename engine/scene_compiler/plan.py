@@ -64,6 +64,12 @@ def compile_plan(request: Render):
             end = n if request.last is None else min(n, request.last + 1 - offset)
             if end > start:
                 ids = {s.asset_id, s.environment.hdri, *[o.asset_id for o in s.objects]}
+                if s.film:
+                    ids.update(
+                        k
+                        for surface in s.film.surfaces.values()
+                        for k in surface.maps.values()
+                    )
                 if s.projection:
                     ids.update(s.projection.images)
                 if s.direction:

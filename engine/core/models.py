@@ -23,6 +23,10 @@ Motion = Literal[
     "Low angle",
     "Top down",
     "Over shoulder",
+    "POV",
+    "Crane",
+    "Detail",
+    "Extreme close-up",
 ]
 Light = Literal[
     "Golden hour",
@@ -73,7 +77,20 @@ class Character(Model):
     badge: bool = True
 
 
+class QualityReview(Model):
+    quality: Literal["placeholder", "background", "midground", "hero", "unrated"]
+    material_quality: Name
+    rig_quality: Name
+
+
 class Asset(Model):
+    quality: Literal["placeholder", "background", "midground", "hero", "unrated"] = (
+        "unrated"
+    )
+    polygons: int = Field(0, ge=0)
+    texture_sizes: dict[str, tuple[int, int]] = {}
+    material_quality: str = "unrated"
+    rig_quality: str = "unrated"
     id: ID
     name: Name
     category: Literal[
@@ -105,7 +122,7 @@ class Asset(Model):
 class Cue(Model):
     time: float = Field(ge=0, le=1800)
     value: Vec
-    interpolation: Literal["linear", "smooth", "hold"] = "smooth"
+    interpolation: Literal["linear", "smooth", "hold", "spline", "ease"] = "smooth"
 
 
 class Track(Model):
@@ -127,6 +144,12 @@ class Track(Model):
 
 
 class Action(Model):
+    contact: (
+        Literal["handle", "keyboard", "mouse", "chair", "document"] | Vec | None
+    ) = Field(None, exclude_if=lambda x: x is None)
+    gait: Literal["deliberate", "normal", "brisk"] | None = Field(
+        None, exclude_if=lambda x: x is None
+    )
     target: ID
     start: float = Field(ge=0)
     end: float = Field(gt=0)
@@ -138,7 +161,16 @@ class Action(Model):
     blend: float = Field(0.35, ge=0, le=4)
 
 
+class Grip(Model):
+    actor: ID
+    hand: Literal["L", "R"] = "R"
+    offset: Vec = (0, 0, -0.1)
+    rotation: Vec = (0, 0, 0)
+
+
 class Object(Model):
+    follow_path: bool = Field(False, exclude_if=lambda x: not x)
+    grip: Grip | None = Field(None, exclude_if=lambda x: x is None)
     id: ID = Field(default_factory=uid)
     asset_id: ID
     clip_id: ID | None = Field(None, exclude_if=lambda v: v is None)
@@ -172,6 +204,9 @@ class Object(Model):
 
 
 class Camera(Model):
+    lag: float = Field(0, ge=0, le=1, exclude_if=lambda x: x == 0)
+    control: Vec | None = Field(None, exclude_if=lambda x: x is None)
+    compose: bool = Field(False, exclude_if=lambda x: not x)
     preset: Motion = "Tracking shot"
     focal_length_mm: int = Field(50, ge=18, le=120)
     target: ID | None = None
@@ -315,7 +350,57 @@ class Projection(Model):
         return (self.foreground, self.background)
 
 
+class Surface(Model):
+    albedo: Color | None = None
+    roughness: float | None = Field(None, ge=0, le=1)
+    metallic: float | None = Field(None, ge=0, le=1)
+    transmission: float = Field(0, ge=0, le=1)
+    maps: dict[
+        Literal["albedo", "normal", "roughness", "metallic", "ao", "height"], ID
+    ] = {}
+    tiling: float = Field(1, gt=0, le=1000)
+
+
+class Film(Model):
+    theme: Literal[
+        "neutral",
+        "investigative",
+        "historical",
+        "aviation",
+        "geopolitical",
+        "engineering",
+    ] = "neutral"
+    rig: Literal[
+        "investigation",
+        "daylight",
+        "corporate",
+        "factory",
+        "underground",
+        "sunset",
+        "overcast",
+        "city",
+        "airfield",
+        "product",
+    ]
+    exposure: float = Field(0, ge=-5, le=5)
+    kelvin: int = Field(6000, ge=2000, le=11000)
+    contrast: float = Field(1, ge=0.5, le=1.6)
+    saturation: float = Field(1, ge=0, le=2)
+    shadows: float = Field(0, ge=0, le=0.16)
+    haze: float = Field(0, ge=0, le=0.1)
+    volume: float = Field(0, ge=0, le=0.1)
+    clouds: float = Field(0, ge=0, le=1)
+    weather: Literal["clear", "rain", "snow", "dust", "smoke"] = "clear"
+    wind: float = Field(1, ge=-20, le=20)
+    vignette: float = Field(0, ge=0, le=0.5)
+    grain: float = Field(0, ge=0, le=5)
+    glow: float = Field(0, ge=0, le=0.4)
+    denoise: bool = True
+    surfaces: dict[ID, Surface] = {}
+
+
 class Scene(Model):
+    film: Film | None = Field(None, exclude_if=lambda x: x is None)
     projection: Projection | None = Field(None, exclude_if=lambda x: x is None)
     scene_id: ID = Field(default_factory=uid)
     title: Name
@@ -369,6 +454,10 @@ class Scene(Model):
 
     @model_validator(mode="after")
     def check(self):
+        if self.film and not self.cinematic:
+            raise ValueError("Film requires a Blender stage")
+        if self.film and set(self.film.surfaces) - {o.id for o in self.objects}:
+            raise ValueError("Material override requires an object ID")
         if self.projection and (
             not self.cinematic
             or not self.direction
@@ -466,6 +555,19 @@ class Scene(Model):
                     raise ValueError("A highlight requires a target")
         if "set" in ids:
             raise ValueError("set is reserved for the environment")
+        for o in self.objects:
+            if o.follow_path and (
+                not self.cinematic
+                or o.grip
+                or not any(
+                    t.target == o.id and t.channel == "location" for t in self.tracks
+                )
+            ):
+                raise ValueError(
+                    "Path alignment requires a free object with location keys"
+                )
+        if any(o.grip for o in self.objects) and not self.cinematic:
+            raise ValueError("Attachments require a 3D scene")
         if any(o.clip_id for o in self.objects) and not self.cinematic:
             raise ValueError("BVH clips require cinematic mode")
         if self.cinematic and (
@@ -500,6 +602,15 @@ class Scene(Model):
                 raise ValueError("Invalid key times")
         ends = {}
         for a in self.actions:
+            if a.contact is not None:
+                if not self.film or (
+                    isinstance(a.contact, str)
+                    and self.environment.preset
+                    not in ("office", "corridor", "residential")
+                ):
+                    raise ValueError("Interaction target is missing from the film set")
+                if a.kind != ("sit" if a.contact == "chair" else "reach"):
+                    raise ValueError("Incompatible interaction action")
             if (
                 a.target not in ids
                 or a.start < ends.get(a.target, 0)
@@ -541,6 +652,7 @@ class Timeline(Model):
 
 
 class Settings(Model):
+    viewport: bool = Field(False, exclude_if=lambda x: not x)
     profile: Literal["Preview", "720p", "1080p", "1440p", "4K"] = "1080p"
     fps: Literal[12, 24, 30] = 24
     vertical: bool = False
@@ -597,6 +709,17 @@ class Project(Model):
         ]:
             if len(keys) != len(set(keys)):
                 raise ValueError("IDs must be unique")
+        if self.settings.viewport and (
+            self.settings.profile != "Preview"
+            or self.settings.backend != "CPU"
+            or any(
+                not s.film or s.projection or s.film.surfaces or s.environment.hdri
+                for s in self.scenes
+            )
+        ):
+            raise ValueError(
+                "CPU viewport requires film preview sets without projections, HDRI or material overrides"
+            )
         verified = {s.id for s in self.sources if s.verified and s.reference}
         for scene in self.scenes:
             if scene.cinematic:
@@ -613,6 +736,18 @@ class Project(Model):
                     for o in scene.objects
                     if o.asset_id in {"character", *[c.id for c in self.characters]}
                 }
+                for o in scene.objects:
+                    if o.grip and (
+                        o.grip.actor not in actors
+                        or o.id in actors
+                        or any(
+                            t.target == o.id and t.channel in ("location", "rotation")
+                            for t in scene.tracks
+                        )
+                    ):
+                        raise ValueError(
+                            "A hand attachment needs one actor and a free prop"
+                        )
                 if any(a.target not in actors for a in scene.actions):
                     raise ValueError("Action requires a character")
                 if any(

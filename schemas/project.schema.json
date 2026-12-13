@@ -9,6 +9,58 @@
           "title": "Schema Version",
           "type": "string"
         },
+        "contact": {
+          "anyOf": [
+            {
+              "enum": [
+                "handle",
+                "keyboard",
+                "mouse",
+                "chair",
+                "document"
+              ],
+              "type": "string"
+            },
+            {
+              "maxItems": 3,
+              "minItems": 3,
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Contact"
+        },
+        "gait": {
+          "anyOf": [
+            {
+              "enum": [
+                "deliberate",
+                "normal",
+                "brisk"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Gait"
+        },
         "target": {
           "maxLength": 200000,
           "pattern": "^[A-Za-z0-9_-]{1,80}$",
@@ -81,6 +133,43 @@
           "title": "Schema Version",
           "type": "string"
         },
+        "lag": {
+          "default": 0,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Lag",
+          "type": "number"
+        },
+        "control": {
+          "anyOf": [
+            {
+              "maxItems": 3,
+              "minItems": 3,
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Control"
+        },
+        "compose": {
+          "default": false,
+          "title": "Compose",
+          "type": "boolean"
+        },
         "preset": {
           "default": "Tracking shot",
           "enum": [
@@ -98,7 +187,11 @@
             "Medium",
             "Low angle",
             "Top down",
-            "Over shoulder"
+            "Over shoulder",
+            "POV",
+            "Crane",
+            "Detail",
+            "Extreme close-up"
           ],
           "title": "Preset",
           "type": "string"
@@ -375,7 +468,9 @@
           "enum": [
             "linear",
             "smooth",
-            "hold"
+            "hold",
+            "spline",
+            "ease"
           ],
           "title": "Interpolation",
           "type": "string"
@@ -589,6 +684,165 @@
       "title": "Environment",
       "type": "object"
     },
+    "Film": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "default": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "theme": {
+          "default": "neutral",
+          "enum": [
+            "neutral",
+            "investigative",
+            "historical",
+            "aviation",
+            "geopolitical",
+            "engineering"
+          ],
+          "title": "Theme",
+          "type": "string"
+        },
+        "rig": {
+          "enum": [
+            "investigation",
+            "daylight",
+            "corporate",
+            "factory",
+            "underground",
+            "sunset",
+            "overcast",
+            "city",
+            "airfield",
+            "product"
+          ],
+          "title": "Rig",
+          "type": "string"
+        },
+        "exposure": {
+          "default": 0,
+          "maximum": 5,
+          "minimum": -5,
+          "title": "Exposure",
+          "type": "number"
+        },
+        "kelvin": {
+          "default": 6000,
+          "maximum": 11000,
+          "minimum": 2000,
+          "title": "Kelvin",
+          "type": "integer"
+        },
+        "contrast": {
+          "default": 1,
+          "maximum": 1.6,
+          "minimum": 0.5,
+          "title": "Contrast",
+          "type": "number"
+        },
+        "saturation": {
+          "default": 1,
+          "maximum": 2,
+          "minimum": 0,
+          "title": "Saturation",
+          "type": "number"
+        },
+        "shadows": {
+          "default": 0,
+          "maximum": 0.16,
+          "minimum": 0,
+          "title": "Shadows",
+          "type": "number"
+        },
+        "haze": {
+          "default": 0,
+          "maximum": 0.1,
+          "minimum": 0,
+          "title": "Haze",
+          "type": "number"
+        },
+        "volume": {
+          "default": 0,
+          "maximum": 0.1,
+          "minimum": 0,
+          "title": "Volume",
+          "type": "number"
+        },
+        "clouds": {
+          "default": 0,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Clouds",
+          "type": "number"
+        },
+        "weather": {
+          "default": "clear",
+          "enum": [
+            "clear",
+            "rain",
+            "snow",
+            "dust",
+            "smoke"
+          ],
+          "title": "Weather",
+          "type": "string"
+        },
+        "wind": {
+          "default": 1,
+          "maximum": 20,
+          "minimum": -20,
+          "title": "Wind",
+          "type": "number"
+        },
+        "vignette": {
+          "default": 0,
+          "maximum": 0.5,
+          "minimum": 0,
+          "title": "Vignette",
+          "type": "number"
+        },
+        "grain": {
+          "default": 0,
+          "maximum": 5,
+          "minimum": 0,
+          "title": "Grain",
+          "type": "number"
+        },
+        "glow": {
+          "default": 0,
+          "maximum": 0.4,
+          "minimum": 0,
+          "title": "Glow",
+          "type": "number"
+        },
+        "denoise": {
+          "default": true,
+          "title": "Denoise",
+          "type": "boolean"
+        },
+        "surfaces": {
+          "default": {},
+          "patternProperties": {
+            "^[A-Za-z0-9_-]{1,80}$": {
+              "$ref": "#/$defs/Surface"
+            }
+          },
+          "propertyNames": {
+            "maxLength": 200000
+          },
+          "title": "Surfaces",
+          "type": "object"
+        }
+      },
+      "required": [
+        "rig"
+      ],
+      "title": "Film",
+      "type": "object"
+    },
     "Graphic": {
       "additionalProperties": false,
       "properties": {
@@ -719,6 +973,81 @@
       "title": "Graphic",
       "type": "object"
     },
+    "Grip": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "default": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "actor": {
+          "maxLength": 200000,
+          "pattern": "^[A-Za-z0-9_-]{1,80}$",
+          "title": "Actor",
+          "type": "string"
+        },
+        "hand": {
+          "default": "R",
+          "enum": [
+            "L",
+            "R"
+          ],
+          "title": "Hand",
+          "type": "string"
+        },
+        "offset": {
+          "default": [
+            0,
+            0,
+            -0.1
+          ],
+          "maxItems": 3,
+          "minItems": 3,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Offset",
+          "type": "array"
+        },
+        "rotation": {
+          "default": [
+            0,
+            0,
+            0
+          ],
+          "maxItems": 3,
+          "minItems": 3,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Rotation",
+          "type": "array"
+        }
+      },
+      "required": [
+        "actor"
+      ],
+      "title": "Grip",
+      "type": "object"
+    },
     "Lighting": {
       "additionalProperties": false,
       "properties": {
@@ -765,6 +1094,22 @@
           "default": "1.0",
           "title": "Schema Version",
           "type": "string"
+        },
+        "follow_path": {
+          "default": false,
+          "title": "Follow Path",
+          "type": "boolean"
+        },
+        "grip": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Grip"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         },
         "id": {
           "maxLength": 200000,
@@ -949,6 +1294,17 @@
           "default": "1.0",
           "title": "Schema Version",
           "type": "string"
+        },
+        "film": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Film"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         },
         "projection": {
           "anyOf": [
@@ -1272,6 +1628,11 @@
           "title": "Schema Version",
           "type": "string"
         },
+        "viewport": {
+          "default": false,
+          "title": "Viewport",
+          "type": "boolean"
+        },
         "profile": {
           "default": "1080p",
           "enum": [
@@ -1421,6 +1782,95 @@
         "reference"
       ],
       "title": "Source",
+      "type": "object"
+    },
+    "Surface": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "default": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "albedo": {
+          "anyOf": [
+            {
+              "maxLength": 200000,
+              "pattern": "^#[0-9a-fA-F]{6}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Albedo"
+        },
+        "roughness": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Roughness"
+        },
+        "metallic": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Metallic"
+        },
+        "transmission": {
+          "default": 0,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Transmission",
+          "type": "number"
+        },
+        "maps": {
+          "additionalProperties": {
+            "maxLength": 200000,
+            "pattern": "^[A-Za-z0-9_-]{1,80}$",
+            "type": "string"
+          },
+          "default": {},
+          "propertyNames": {
+            "enum": [
+              "albedo",
+              "normal",
+              "roughness",
+              "metallic",
+              "ao",
+              "height"
+            ]
+          },
+          "title": "Maps",
+          "type": "object"
+        },
+        "tiling": {
+          "default": 1,
+          "exclusiveMinimum": 0,
+          "maximum": 1000,
+          "title": "Tiling",
+          "type": "number"
+        }
+      },
+      "title": "Surface",
       "type": "object"
     },
     "Timeline": {

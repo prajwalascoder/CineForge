@@ -94,6 +94,31 @@ def bogie(root, x, y):
 
 def build(root, sample, fps, length, obj, cfg):
     white = mat(obj["color"], 0.19, 0.25)
+    if cfg.get("film"):
+        white.node_tree.nodes.get("Principled BSDF").inputs[
+            "Coat Weight"
+        ].default_value = 0.38
+        for x in (-7.94, -5.84, -3.37, 2.59, 4.72, 7.26, 8.86):
+            ring(
+                "Fuselage butt joint",
+                x,
+                1.943,
+                0.016,
+                0.005,
+                mat("9eabb1", 0.21, 0.38),
+                root,
+            )
+        for x in (-5.1, 6.72):
+            box("Aerial base", (x, 0, 1.956), (0.56, 0.26, 0.076), white, root, 0.034)
+            box(
+                "Aerial fin",
+                (x, 0, 2.08),
+                (0.18, 0.04, 0.26),
+                white,
+                root,
+                0.015,
+                rot=(0, -0.39, 0),
+            )
     orange = mat("ff7121", 0.22, 0.35)
     stations = [
         (-18.7, 0.13, 1.04),

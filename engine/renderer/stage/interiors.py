@@ -234,7 +234,7 @@ def shell(x0, x1, y, w):
         o.visible_camera = False
 
 
-def office(evaluate, fps, length):
+def office(evaluate, fps, length, hinged=False):
     box("Extended floor", (-3, -4, -0.033), (21, 4, 0.061), tile)
     shell(-11, -3, -0.5, 4)
     shell(-3, 4, 0, 6)
@@ -262,15 +262,20 @@ def office(evaluate, fps, length):
     box("Lintel", (-3, -0.71, 2.711), (0.26, 1.42, 0.81), navy)
     for y in [-1.409, 0.012]:
         box("Door jamb", (-3, y, 1.186), (0.218, 0.07, 2.372), steel)
-    panel = pivot("Sliding partition", (-3, -0.702, 0))
-    box("Panel", (0, 0, 1.158), (0.061, 1.384, 2.316), wood, panel)
-    box("Inset", (0.038, 0, 1.55), (0.011, 1.26, 0.946), glass, panel)
-    box("Clearance lamp", (0.106, -0.054, 2.33), (0.031, 1.278, 0.031), cyan, panel)
-    for f in range(length):
-        panel.location.y = (
-            -0.702 + 1.472 * evaluate("set", "door", f / fps, (1, 0, 0))[0]
-        )
-        key(panel, f, "location")
+    if hinged:
+        from acting import hinge
+
+        hinge(evaluate, fps, length, wood)
+    else:
+        panel = pivot("Sliding partition", (-3, -0.702, 0))
+        box("Panel", (0, 0, 1.158), (0.061, 1.384, 2.316), wood, panel)
+        box("Inset", (0.038, 0, 1.55), (0.011, 1.26, 0.946), glass, panel)
+        box("Clearance lamp", (0.106, -0.054, 2.33), (0.031, 1.278, 0.031), cyan, panel)
+        for f in range(length):
+            panel.location.y = (
+                -0.702 + 1.472 * evaluate("set", "door", f / fps, (1, 0, 0))[0]
+            )
+            key(panel, f, "location")
     box("Study back", (0.5, 3.031, 1.56), (7, 0.128, 3.12), concrete)
     box("Return wall", (4, 0, 1.56), (0.12, 6, 3.12), wall)
     books(-1.91, 2.74, 6, 1.76)
@@ -302,7 +307,14 @@ def build(s, evaluate, fps, length, power, warm):
     env = s["environment"]["preset"]
     indoors = env in ("office", "residential", "corridor")
     if indoors:
-        office(evaluate, fps, length)
+        office(
+            evaluate,
+            fps,
+            length,
+            any(a.get("contact") == "handle" for a in s["actions"]),
+        )
+        if s.get("film"):
+            bpy.data.objects["Mouse"].location = (0.775, -0.323, 0.798)
         if env == "residential":
             box("Sofa", (-1.57, 1.1, 0.26), (1.72, 0.73, 0.5), fabric, r=0.081)
             box("Backrest", (-1.57, 1.43, 0.566), (1.74, 0.165, 0.58), teal, r=0.062)

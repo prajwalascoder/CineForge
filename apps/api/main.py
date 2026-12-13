@@ -18,7 +18,7 @@ from engine.assets import library
 from engine.audio import analysis
 from engine.compositor.movie import render
 from engine.core.config import DATA, ROOT, capabilities
-from engine.core.models import ID, Project, Render, Scene, uid
+from engine.core.models import ID, Project, QualityReview, Render, Scene, uid
 from engine.director import provider
 from engine.director.offline import direct, example
 from engine.director.story import Story, continuity, direct_story
@@ -326,6 +326,23 @@ def upload(
         )
     except Exception as e:
         raise HTTPException(422, f"Cannot import media. {e}") from e
+
+
+@app.put("/api/assets/{key}/quality")
+def grade_asset(key: ID, review: QualityReview):
+    try:
+        asset, _ = library.fetch(key)
+    except ValueError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    if asset.category not in ("model", "animation"):
+        raise HTTPException(
+            422, "Only models and motion clips have stage quality ratings"
+        )
+    asset.quality = review.quality
+    asset.material_quality = review.material_quality
+    asset.rig_quality = review.rig_quality
+    library.save(asset)
+    return asset
 
 
 @app.get("/api/assets/{key}")

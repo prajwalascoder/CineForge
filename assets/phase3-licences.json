@@ -1,0 +1,15 @@
+{
+  "studies":["After hours","First light","Alignment"],
+  "classification":"Original fictional illustration",
+  "historical_sources":[],
+  "third_party_models":[],
+  "archive_footage":[],
+  "motion_capture":[],
+  "assets":[
+    {"ids":["mara","office","chair","door","mouse","dossier"],"source":["engine/renderer/stage/human.py","engine/renderer/stage/interiors.py","engine/renderer/stage/acting.py","engine/renderer/stage/film.py"],"license":"Original project work","commercial_use":"No third-party asset restrictions identified"},
+    {"ids":["m07","airport","ridges"],"source":["engine/renderer/stage/aircraft.py","engine/renderer/stage/exterior.py"],"license":"Original fictional geometry","commercial_use":"No third-party asset restrictions identified"},
+    {"ids":["turbine","workshop"],"source":["engine/renderer/stage/turbine.py","engine/renderer/stage/film.py"],"license":"Original project work","commercial_use":"No third-party asset restrictions identified"},
+    {"ids":["DejaVuSans.ttf","DejaVuSans-Bold.ttf"],"source":"https://dejavu-fonts.github.io/","license":"Bitstream Vera and public-domain DejaVu changes","notice":"assets/DejaVu-LICENSE","commercial_use":"Allowed under the included font licence"},
+    {"ids":["Bfont"],"source":"Blender built-in typeface used on in-world signs","license":"Blender software distribution terms apply. No separate font file distributed.","commercial_use":"Rendered lettering"}
+  ]
+}

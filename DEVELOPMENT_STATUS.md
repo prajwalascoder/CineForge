@@ -97,3 +97,27 @@ Run `python -m engine templates/between-floors.json Between-Floors.mp4` with the
 The CPU preview decoded to 360 distinct H.264 frames at 640×360, 12 fps, 30.000 seconds. Reopening all seven editable Blender files confirmed camera motion, the arm reach, the drive rotation, the door opening and the walk out. Reviewed the exported contact sheet. The two-sample preview has visible grain and stylized character motion. No narration or music. The shaft motion is illustrative and the cut skips part of the return trip.
 
 `python -m pytest -q tests/test_between_floors.py tests/test_story.py -k 'not render and not blender'` passed 27 tests with five deselected. The final render reused 195 frames from cached scenes and sample runs.
+
+## Phase 3A and 3B | Lighting, performance and camera studies
+
+See the [baseline audit](PHASE_3_VISUAL_AUDIT.md), [render commands and authoring guide](docs/PHASE3.md), [measured results](docs/phase3-results.json) and [licence record](assets/phase3-licences.json). These studies extend the Phase 2 stage and coexist with the Northwell and Between Floors projects.
+
+The optional film settings provide lighting rigs, mapped surfaces, weather, grading and shot controls. Imported assets carry review metadata and production rejects flagged placeholders. The office uses a linked sequence of actions with alternating foot targets, weight transfer, arm IK, a moving handle and a desktop contact point. The flight uses continuous motion tracks. The rotor sequence now has an inspection bay. The three studies use authored camera cuts. A separate Blender bake of the road template verified scored camera choices and a suspension action.
+
+### Measured CPU runs
+
+| Preview | Cameras | Seconds | Distinct decoded frames | Preview render time | 720p Cycles proof time |
+|---|---:|---:|---:|---:|---:|
+| A · After Hours | 8 | 21 | 504 | 870.182 s | 680.127 s |
+| B · First Light | 3 | 12 | 288 | 777.512 s | 230.230 s |
+| C · Alignment | 2 | 5 | 120 | 290.729 s | 571.549 s |
+
+Linux, two CPU quota, 8 GiB limit, Blender 4.5.3 LTS and FFmpeg 7.1.5. Times sum successful Blender subprocesses, including scene setup and concurrent host load. They exclude final encoding. A ran in batches of 360 and 144 frames. C reused all 120 cached frames on a second export. All films decoded cleanly at 640 × 360, 24 fps in H.264. The CPU viewport renders the evaluated Blender geometry each frame with simplified lighting. The separate 1280 × 720 eight-sample Cycles proofs use denoising. The office proof precedes the last foot and handle shot adjustments. The early workshop view with an obstructing column is retained in the review files. The delivered angle clears it.
+
+### Review and limits
+
+- Inspected the three contact sheets, lighting comparisons, door grip, sidestep, chair descent, seated pose and mouse reach. The close-up follows the handle, leaving the actor's center outside the image for that 32-frame cut. The handle briefly moves out of view after release. The aircraft center remains in frame on all three shots. The fan, wheels, gear, rotor and casings have separate animated transforms.
+- Reopened the Blender files and evaluated the cameras and actor rig across the full timelines. Maximum ankle displacement between consecutive tested stance samples was 2.28 mm. Swing clearance reached 94.6 mm. The palm target error stayed under 0.01 mm during the measured handle hold and reached 7.66 mm at the mouse. The stance metric excludes the side step and sit. These checks sample authored targets and cannot guarantee mesh contact.
+- The largest change in forward speed per 1/12 s between consecutive samples of the first walk fell from 0.867 to 0.293 m/s. The Phase 2 route covers 7.66 m and the new first walk covers 4.61 m. This comparison measures acceleration smoothing on two different routes. The gait remains procedural. The fingers are rigid, the seat is calibrated to one character, and fast foot swings and slight intersections still warrant review.
+- The viewport omits production texture maps, optical defocus, motion blur and path-traced reflections. The sets are stylized. Automatic occlusion testing samples a few times per cut. No external motion capture was used. General interaction solving, photorealism, production-length HD or 4K exports, GPU rendering and cross-platform validation remain open.
+- The full Python suite passed 81 tests in 379.20 s with a Starlette TestClient deprecation warning. Ruff lint and format checks passed. No audio work or frontend changes were included.
