@@ -9,7 +9,7 @@ from io import BytesIO
 from threading import Event, Thread
 
 import sqlalchemy as sql
-from fastapi import FastAPI, Form, HTTPException, UploadFile
+from fastapi import FastAPI, Form, HTTPException, Query, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.background import BackgroundTask
@@ -137,6 +137,36 @@ def system():
     return capabilities()
 
 
+@app.get("/api/studies/{key}")
+def study(key: ID):
+    if key not in ("A", "B", "C", "D"):
+        raise HTTPException(404, "Study unavailable")
+    return Project.model_validate_json(
+        (ROOT / "templates/phase2" / f"{key}.json").read_bytes()
+    )
+
+
+@app.post("/api/preview")
+def preview(request: Render):
+    if not request.scene_id:
+        raise ValueError("Select one scene")
+    seg = compile_plan(request)[0][0]
+    folder = DATA / "render_cache" / seg.key
+    if not (folder / "scene.blend").is_file() or not all(
+        (folder / f"{i:07}.jpg").is_file() for i in range(seg.length)
+    ):
+        return None
+    return {"key": seg.key, "frames": seg.length}
+
+
+@app.get("/api/frames/{key}/{index}")
+def cached_frame(key: ID, index: int):
+    frame = DATA / "render_cache" / key / f"{index:07}.jpg"
+    if not frame.is_file():
+        raise HTTPException(404, "Render this preview first")
+    return FileResponse(frame)
+
+
 @app.get("/api/projects")
 def browse():
     return rows(
@@ -206,8 +236,18 @@ def storyboard(data: dict[str, str]):
 
 
 @app.get("/api/assets")
-def assets():
-    return library.listing()
+def assets(
+    offset: int = Query(0, ge=0),
+    limit: int | None = Query(None, ge=1, le=500),
+    query: str = "",
+    category: str | None = None,
+):
+    return library.listing(offset, limit, query, category)
+
+
+@app.get("/api/licences")
+def licences():
+    return library.manifest()
 
 
 @app.post("/api/assets")
@@ -216,10 +256,29 @@ def upload(
     license: str = Form(...),
     source: str = Form(...),
     tags: str = Form(""),
+    commercial_use: str = Form("unknown"),
+    axis: str = Form("AUTO"),
+    sidecars: list[UploadFile] | None = None,
 ):
     try:
+        stream = file.file
+        if sidecars and file.filename.lower().endswith(".gltf"):
+            from engine.assets.models import embed_gltf
+
+            stream = BytesIO(
+                embed_gltf(
+                    json.load(stream),
+                    {item.filename: item.file.read() for item in sidecars},
+                )
+            )
         return library.ingest(
-            file.file, file.filename, license, source, tags.split(",") if tags else []
+            stream,
+            file.filename,
+            license,
+            source,
+            tags.split(",") if tags else [],
+            commercial_use,
+            axis,
         )
     except Exception as e:
         raise HTTPException(422, f"Cannot import media. {e}") from e

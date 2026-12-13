@@ -1,0 +1,483 @@
+{
+  "schema_version": "1.0",
+  "id": "meridian-A",
+  "name": "Meridian • Dispatch",
+  "description": "",
+  "category": "3D production",
+  "script": "",
+  "notes": "",
+  "sources": [],
+  "characters": [
+    {
+      "schema_version": "1.0",
+      "id": "mara",
+      "name": "Mara",
+      "height": 1.8,
+      "coat": "#265871",
+      "skin": "#e6b78a",
+      "hat": false,
+      "build": 1.0,
+      "wardrobe": "uniform",
+      "helmet": false,
+      "badge": true
+    }
+  ],
+  "timeline": {
+    "schema_version": "1.0",
+    "music": null,
+    "voice_gain": 1.0,
+    "music_gain": 0.35,
+    "duck": true,
+    "denoise": false,
+    "normalize": true
+  },
+  "scenes": [
+    {
+      "schema_version": "1.0",
+      "scene_id": "office",
+      "title": "01 • Dispatch",
+      "chapter": "",
+      "duration_seconds": 15.0,
+      "narration": "",
+      "purpose": "",
+      "historical_context": "",
+      "sources": [],
+      "classification": "Illustrative",
+      "template": "character",
+      "asset_id": null,
+      "voice": null,
+      "trim": 0.0,
+      "media_offset": 0.0,
+      "environment": {
+        "schema_version": "1.0",
+        "preset": "office",
+        "hdri": null,
+        "weather": "clear",
+        "time_of_day": "sunset"
+      },
+      "objects": [
+        {
+          "schema_version": "1.0",
+          "id": "lead",
+          "asset_id": "mara",
+          "position": [
+            -7.26,
+            -0.71,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": 1.0,
+          "animation": "walk",
+          "color": "#dce6f2",
+          "roughness": 0.38,
+          "metallic": 0.12
+        }
+      ],
+      "cinematic": true,
+      "continuity": "Meridian / M-07 • fictional commissioning trial",
+      "actions": [
+        {
+          "schema_version": "1.0",
+          "target": "lead",
+          "start": 0.0,
+          "end": 7.91,
+          "kind": "walk",
+          "distance": 7.66,
+          "angle": 0.0,
+          "blend": 0.35
+        },
+        {
+          "schema_version": "1.0",
+          "target": "lead",
+          "start": 7.91,
+          "end": 9.46,
+          "kind": "look",
+          "distance": 0.0,
+          "angle": 29.0,
+          "blend": 0.35
+        },
+        {
+          "schema_version": "1.0",
+          "target": "lead",
+          "start": 9.46,
+          "end": 11.52,
+          "kind": "sit",
+          "distance": 0.0,
+          "angle": 0.0,
+          "blend": 0.35
+        },
+        {
+          "schema_version": "1.0",
+          "target": "lead",
+          "start": 11.75,
+          "end": 14.93,
+          "kind": "reach",
+          "distance": 0.0,
+          "angle": 0.0,
+          "blend": 1.27
+        }
+      ],
+      "tracks": [
+        {
+          "schema_version": "1.0",
+          "target": "set",
+          "channel": "door",
+          "keys": [
+            {
+              "schema_version": "1.0",
+              "time": 0.0,
+              "value": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "interpolation": "smooth"
+            },
+            {
+              "schema_version": "1.0",
+              "time": 3.06,
+              "value": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "interpolation": "smooth"
+            },
+            {
+              "schema_version": "1.0",
+              "time": 3.87,
+              "value": [
+                1.0,
+                0.0,
+                0.0
+              ],
+              "interpolation": "smooth"
+            },
+            {
+              "schema_version": "1.0",
+              "time": 6.35,
+              "value": [
+                1.0,
+                0.0,
+                0.0
+              ],
+              "interpolation": "smooth"
+            },
+            {
+              "schema_version": "1.0",
+              "time": 7.66,
+              "value": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "interpolation": "smooth"
+            },
+            {
+              "schema_version": "1.0",
+              "time": 15.0,
+              "value": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "interpolation": "smooth"
+            }
+          ]
+        },
+        {
+          "schema_version": "1.0",
+          "target": "lead",
+          "channel": "location",
+          "keys": [
+            {
+              "schema_version": "1.0",
+              "time": 0.0,
+              "value": [
+                -7.26,
+                -0.71,
+                0.0
+              ],
+              "interpolation": "smooth"
+            },
+            {
+              "schema_version": "1.0",
+              "time": 7.91,
+              "value": [
+                -7.26,
+                -0.71,
+                0.0
+              ],
+              "interpolation": "smooth"
+            },
+            {
+              "schema_version": "1.0",
+              "time": 9.19,
+              "value": [
+                -7.26,
+                0.0,
+                0.0
+              ],
+              "interpolation": "smooth"
+            },
+            {
+              "schema_version": "1.0",
+              "time": 15.0,
+              "value": [
+                -7.26,
+                0.0,
+                0.0
+              ],
+              "interpolation": "smooth"
+            }
+          ]
+        }
+      ],
+      "camera": {
+        "schema_version": "1.0",
+        "preset": "Tracking shot",
+        "focal_length_mm": 50,
+        "target": null,
+        "position": null,
+        "end_position": null,
+        "offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "end_offset": null,
+        "follow": true,
+        "focus_distance": null,
+        "aperture": 0.0,
+        "shake": 0.0
+      },
+      "shots": [
+        {
+          "schema_version": "1.0",
+          "id": "cut0",
+          "start": 0.0,
+          "duration": 2.75,
+          "camera": {
+            "schema_version": "1.0",
+            "preset": "Establishing",
+            "focal_length_mm": 37,
+            "target": "lead",
+            "position": [
+              -3.47,
+              -3.81,
+              1.39
+            ],
+            "end_position": [
+              -2.37,
+              -3.86,
+              1.17
+            ],
+            "offset": [
+              0.32,
+              0.0,
+              0.075
+            ],
+            "end_offset": null,
+            "follow": true,
+            "focus_distance": null,
+            "aperture": 0.0,
+            "shake": 0.0
+          }
+        },
+        {
+          "schema_version": "1.0",
+          "id": "cut1",
+          "start": 2.75,
+          "duration": 1.1600000000000001,
+          "camera": {
+            "schema_version": "1.0",
+            "preset": "Tracking shot",
+            "focal_length_mm": 39,
+            "target": "lead",
+            "position": [
+              -1.42,
+              -4.64,
+              1.04
+            ],
+            "end_position": [
+              -1.11,
+              -4.56,
+              1.18
+            ],
+            "offset": [
+              0.32,
+              0.0,
+              0.017
+            ],
+            "end_offset": null,
+            "follow": true,
+            "focus_distance": null,
+            "aperture": 0.0,
+            "shake": 0.0
+          }
+        },
+        {
+          "schema_version": "1.0",
+          "id": "cut2",
+          "start": 3.91,
+          "duration": 2.46,
+          "camera": {
+            "schema_version": "1.0",
+            "preset": "Medium",
+            "focal_length_mm": 36,
+            "target": "lead",
+            "position": [
+              0.35,
+              -1.24,
+              1.41
+            ],
+            "end_position": [
+              0.25,
+              -1.86,
+              1.37
+            ],
+            "offset": [
+              0.0,
+              0.0,
+              0.346
+            ],
+            "end_offset": null,
+            "follow": false,
+            "focus_distance": null,
+            "aperture": 0.0,
+            "shake": 0.0
+          }
+        },
+        {
+          "schema_version": "1.0",
+          "id": "cut3",
+          "start": 6.37,
+          "duration": 2.88,
+          "camera": {
+            "schema_version": "1.0",
+            "preset": "Wide",
+            "focal_length_mm": 35,
+            "target": "lead",
+            "position": [
+              -1.68,
+              -4.33,
+              1.29
+            ],
+            "end_position": [
+              -0.93,
+              -4.42,
+              1.29
+            ],
+            "offset": [
+              -0.26,
+              0.0,
+              0.038
+            ],
+            "end_offset": null,
+            "follow": false,
+            "focus_distance": null,
+            "aperture": 0.0,
+            "shake": 0.0
+          }
+        },
+        {
+          "schema_version": "1.0",
+          "id": "cut4",
+          "start": 9.25,
+          "duration": 3.0,
+          "camera": {
+            "schema_version": "1.0",
+            "preset": "Tracking shot",
+            "focal_length_mm": 36,
+            "target": "lead",
+            "position": [
+              0.43,
+              -4.26,
+              1.16
+            ],
+            "end_position": [
+              0.18,
+              -3.66,
+              1.12
+            ],
+            "offset": [
+              -0.163,
+              0.0,
+              0.028
+            ],
+            "end_offset": [
+              -0.15,
+              0.0,
+              -0.131
+            ],
+            "follow": true,
+            "focus_distance": null,
+            "aperture": 0.0,
+            "shake": 0.0
+          }
+        },
+        {
+          "schema_version": "1.0",
+          "id": "cut5",
+          "start": 12.25,
+          "duration": 2.75,
+          "camera": {
+            "schema_version": "1.0",
+            "preset": "Over shoulder",
+            "focal_length_mm": 42,
+            "target": "lead",
+            "position": [
+              -1.056,
+              -1.373,
+              1.465
+            ],
+            "end_position": [
+              -0.736,
+              -1.22,
+              1.45
+            ],
+            "offset": [
+              0.254,
+              0.0,
+              0.157
+            ],
+            "end_offset": null,
+            "follow": false,
+            "focus_distance": null,
+            "aperture": 0.0,
+            "shake": 0.0
+          }
+        }
+      ],
+      "lighting": {
+        "schema_version": "1.0",
+        "preset": "Low key",
+        "intensity": 100
+      },
+      "overlay": "",
+      "transition": "Cut",
+      "seed": 71,
+      "route": [],
+      "chart": "Bars",
+      "values": [],
+      "labels": [],
+      "theme": "Midnight"
+    }
+  ],
+  "settings": {
+    "schema_version": "1.0",
+    "profile": "Preview",
+    "fps": 12,
+    "vertical": false,
+    "samples": 2,
+    "backend": "CPU",
+    "subtitles": false,
+    "motion_blur": false,
+    "lod": "auto"
+  },
+  "revision": 0
+}

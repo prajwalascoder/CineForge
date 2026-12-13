@@ -3,16 +3,19 @@ import os
 import subprocess
 import textwrap
 import time
+from functools import lru_cache
 from io import BytesIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from PIL import Image, ImageDraw, ImageEnhance, ImageFont, ImageOps
+import psutil
+from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageFont, ImageOps
 
 from engine.core.config import BLENDER, DATA, ROOT, run
 from engine.core.models import Object
 from engine.geospatial.route import route_frame
 from engine.motion_graphics import charts
+from engine.scene_compiler.motion import stage_data
 
 
 def picture(im, scene, size, u, camera):
@@ -137,13 +140,34 @@ def finish(image, seg, p, i):
     return image
 
 
+@lru_cache(maxsize=1)
+def eevee_ready():
+    try:
+        return b"EEVEE_DRAW_OK" in run(
+            [
+                BLENDER,
+                "-b",
+                "--factory-startup",
+                "--disable-autoexec",
+                "--python-exit-code",
+                "1",
+                "-P",
+                str(ROOT / "engine/renderer/stage/probe_eevee.py"),
+            ],
+            timeout=40,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
 def blender_frames(seg, p, files, indices, tmp, cancel):
     if not BLENDER:
         raise ValueError(
             "Blender unavailable. Install Blender 4.5 LTS or set BLENDER_BIN."
         )
     s = seg.scene
-    data = s.model_dump()
+
+    data = stage_data(s) if s.cinematic else s.model_dump()
     if not data["objects"]:
         data["objects"] = [
             Object(
@@ -156,26 +180,45 @@ def blender_frames(seg, p, files, indices, tmp, cancel):
                 }.get(s.template, "orbit"),
             ).model_dump()
         ]
+    model_ids = {o["asset_id"] for o in data["objects"]}
     job = {
         "scene": data,
         "settings": p.settings.model_dump(),
         "size": p.settings.size,
+        "clips": {
+            k: [str(path), a.up_axis]
+            for k, (a, path) in files.items()
+            if a.category == "animation"
+        },
         "models": {
-            k: str(path) for k, (a, path) in files.items() if a.category == "model"
+            k: str(path)
+            for k, (a, path) in files.items()
+            if a.category == "model" and k in model_ids
         },
         "characters": {c.id: c.model_dump() for c in p.characters},
         "length": seg.length,
         "frames": indices,
         "out": str(tmp),
+        "cache": str(tmp.parent),
+        "hdri": str(files[s.environment.hdri][1]) if s.environment.hdri else None,
+        "axes": {k: a.up_axis for k, (a, _) in files.items() if a.category == "model"},
     }
     spec = tmp / "job.json"
-    log = tmp / "blender.log"
+    log = tmp.parent / "blender.log"
+    script = "stage/main.py" if s.cinematic else "blender_scene.py"
     remaining = list(indices)
     for backend in dict.fromkeys([p.settings.backend, "CPU"]):
+        if backend == "EEVEE" and not eevee_ready():
+            with log.open("a") as f:
+                print("EEVEE draw test failed. Using Cycles CPU.", file=f)
+            continue
+        attempted = remaining.copy()
         job["frames"] = remaining
         job["settings"]["backend"] = backend
         spec.write_text(json.dumps(job))
-        with log.open("w") as f:
+        begin = time.monotonic()
+        peak = 0
+        with log.open("a") as f:
             proc = subprocess.Popen(
                 [
                     BLENDER,
@@ -185,7 +228,7 @@ def blender_frames(seg, p, files, indices, tmp, cancel):
                     "--python-exit-code",
                     "1",
                     "--python",
-                    str(ROOT / "engine/renderer/blender_scene.py"),
+                    str(ROOT / "engine/renderer" / script),
                     "--",
                     str(spec),
                 ],
@@ -195,6 +238,11 @@ def blender_frames(seg, p, files, indices, tmp, cancel):
             try:
                 while True:
                     exited = proc.poll() is not None
+                    if not exited:
+                        try:
+                            peak = max(peak, psutil.Process(proc.pid).memory_info().rss)
+                        except psutil.NoSuchProcess:
+                            pass
                     while remaining and (tmp / f"{remaining[0]}.ready").exists():
                         yield remaining.pop(0)
                     if exited:
@@ -205,6 +253,20 @@ def blender_frames(seg, p, files, indices, tmp, cancel):
                 if proc.poll() is None:
                     proc.terminate()
                     proc.wait()
+                with (tmp.parent / "runs.jsonl").open("a") as metrics:
+                    print(
+                        json.dumps(
+                            {
+                                "seconds": round(time.monotonic() - begin, 3),
+                                "peak_rss": peak,
+                                "frames": len(attempted) - len(remaining),
+                                "backend": backend,
+                                "exit": proc.returncode,
+                                "requested": attempted,
+                            }
+                        ),
+                        file=metrics,
+                    )
         if not remaining:
             return
     raise RuntimeError(log.read_text(errors="replace")[-1400:])
@@ -235,9 +297,10 @@ def frames(seg, p, files, progress, cancel):
     output = []
     with TemporaryDirectory(dir=dest) as temp:
         tmp = Path(temp)
-        for start in range(seg.start, seg.stop, 12):
+        batch_size = 360 if s.cinematic else 12
+        for start in range(seg.start, seg.stop, batch_size):
             cancel()
-            batch = range(start, min(seg.stop, start + 12))
+            batch = range(start, min(seg.stop, start + batch_size))
             paths = {i: dest / f"{i:07}.jpg" for i in batch}
             missing = [i for i, file in paths.items() if not valid(file, size)]
             for _ in range(len(batch) - len(missing)):
@@ -245,7 +308,8 @@ def frames(seg, p, files, progress, cancel):
             pending = (
                 blender_frames(seg, p, files, missing, tmp, cancel)
                 if missing
-                and s.template in ("aircraft", "character", "vehicle", "model")
+                and s.template
+                in ("aircraft", "character", "vehicle", "model", "engineering")
                 else missing
             )
             for i in pending:
@@ -293,7 +357,19 @@ def frames(seg, p, files, progress, cancel):
                         Image.open(BytesIO(raw)).convert("RGB"), s, size, u, cam
                     )
                 else:
-                    im = Image.open(tmp / f"{i}.png").convert("RGB")
+                    frame_file = tmp / f"{i}.png"
+                    im = Image.open(frame_file).convert("RGB")
+                    if (
+                        s.cinematic
+                        and p.settings.profile == "Preview"
+                        and s.template == "character"
+                        and p.settings.samples < 4
+                    ):
+                        im = Image.blend(
+                            im, im.filter(ImageFilter.MedianFilter(3)), 0.84
+                        )
+                    frame_file.unlink()
+                    (tmp / f"{i}.ready").unlink()
                 finish(im, seg, p, i).save(tmp / "next.jpg", quality=95, subsampling=0)
                 os.replace(tmp / "next.jpg", path)
                 progress(False)

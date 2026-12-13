@@ -23,6 +23,7 @@
       "enum": [
         "photo",
         "model",
+        "animation",
         "audio",
         "video",
         "map",
@@ -48,6 +49,53 @@
       "maxLength": 200000,
       "title": "Checksum",
       "type": "string"
+    },
+    "commercial_use": {
+      "default": "unknown",
+      "enum": [
+        "allowed",
+        "restricted",
+        "unknown"
+      ],
+      "title": "Commercial Use",
+      "type": "string"
+    },
+    "textures": {
+      "default": [],
+      "items": {
+        "maxLength": 200000,
+        "type": "string"
+      },
+      "title": "Textures",
+      "type": "array"
+    },
+    "bones": {
+      "default": [],
+      "items": {
+        "maxLength": 200000,
+        "type": "string"
+      },
+      "title": "Bones",
+      "type": "array"
+    },
+    "up_axis": {
+      "default": "AUTO",
+      "enum": [
+        "AUTO",
+        "Y",
+        "Z"
+      ],
+      "title": "Up Axis",
+      "type": "string"
+    },
+    "missing": {
+      "default": [],
+      "items": {
+        "maxLength": 200000,
+        "type": "string"
+      },
+      "title": "Missing",
+      "type": "array"
     },
     "location": {
       "maxLength": 200000,

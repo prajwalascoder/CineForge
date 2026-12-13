@@ -17,9 +17,25 @@ Motion = Literal[
     "Orbit",
     "Aerial",
     "Close-up",
+    "Establishing",
+    "Wide",
+    "Medium",
+    "Low angle",
+    "Top down",
+    "Over shoulder",
 ]
 Light = Literal[
-    "Golden hour", "Daylight", "Cool dusk", "Low key", "Overcast", "Moonlight", "Studio"
+    "Golden hour",
+    "Daylight",
+    "Cool dusk",
+    "Low key",
+    "Overcast",
+    "Moonlight",
+    "Studio",
+    "Industrial",
+    "Hangar",
+    "Volumetric",
+    "Night exterior",
 ]
 
 
@@ -51,15 +67,26 @@ class Character(Model):
     coat: Color = "#3c5368"
     skin: Color = "#ba9477"
     hat: bool = False
+    build: float = Field(1, ge=0.75, le=1.35)
+    wardrobe: Literal["jacket", "uniform", "workwear"] = "jacket"
+    helmet: bool = False
+    badge: bool = True
 
 
 class Asset(Model):
     id: ID
     name: Name
-    category: Literal["photo", "model", "audio", "video", "map", "graphic", "texture"]
+    category: Literal[
+        "photo", "model", "animation", "audio", "video", "map", "graphic", "texture"
+    ]
     license: Name
     source: Name
     checksum: str
+    commercial_use: Literal["allowed", "restricted", "unknown"] = "unknown"
+    textures: list[str] = []
+    bones: list[str] = []
+    up_axis: Literal["AUTO", "Y", "Z"] = "AUTO"
+    missing: list[str] = []
     location: str
     thumbnail: str | None = None
     dimensions: list[float] = []
@@ -75,14 +102,67 @@ class Asset(Model):
     peaks: list[float] = []
 
 
+class Cue(Model):
+    time: float = Field(ge=0, le=1800)
+    value: Vec
+    interpolation: Literal["linear", "smooth", "hold"] = "smooth"
+
+
+class Track(Model):
+    target: ID
+    channel: Literal[
+        "location",
+        "rotation",
+        "gear",
+        "power",
+        "explode",
+        "spin",
+        "light",
+        "door",
+        "wind",
+    ]
+    keys: list[Cue] = Field(min_length=2, max_length=4096)
+
+
+class Action(Model):
+    target: ID
+    start: float = Field(ge=0)
+    end: float = Field(gt=0)
+    kind: Literal[
+        "stand", "walk", "sit", "rise", "turn", "look", "reach", "point", "hold", "wave"
+    ]
+    distance: float = Field(0, ge=0, le=300)
+    angle: float = Field(0, ge=-360, le=360)
+    blend: float = Field(0.35, ge=0, le=4)
+
+
 class Object(Model):
     id: ID = Field(default_factory=uid)
     asset_id: ID
+    clip_id: ID | None = Field(None, exclude_if=lambda v: v is None)
     position: Vec = (0, 0, 0)
     rotation: Vec = (0, 0, 0)
     scale: float = Field(1, gt=0, le=1000)
     animation: Literal[
-        "static", "walk", "run", "wave", "cruise", "bank", "taxi", "orbit", "drive"
+        "static",
+        "walk",
+        "run",
+        "wave",
+        "cruise",
+        "bank",
+        "taxi",
+        "orbit",
+        "drive",
+        "takeoff",
+        "explode",
+        "sit",
+        "stand",
+        "rise",
+        "turn",
+        "look",
+        "reach",
+        "point",
+        "hold",
     ] = "static"
     color: Color = "#dce6f2"
     roughness: float = Field(0.38, ge=0, le=1)
@@ -94,6 +174,11 @@ class Camera(Model):
     focal_length_mm: int = Field(50, ge=18, le=120)
     target: ID | None = None
     position: Vec | None = None
+    end_position: Vec | None = None
+    offset: Vec = (0, 0, 0)
+    end_offset: Vec | None = None
+    follow: bool = True
+    focus_distance: float | None = Field(None, gt=0)
     aperture: float = Field(0, ge=0, le=32)
     shake: float = Field(0, ge=0, le=1)
 
@@ -101,6 +186,7 @@ class Camera(Model):
 class Shot(Model):
     id: ID = Field(default_factory=uid)
     start: float = Field(ge=0)
+    duration: float | None = Field(None, gt=0)
     camera: Camera
 
 
@@ -110,9 +196,21 @@ class Lighting(Model):
 
 
 class Environment(Model):
-    preset: Literal["mountains", "airport", "studio", "office", "road", "ocean"] = (
-        "mountains"
-    )
+    preset: Literal[
+        "mountains",
+        "airport",
+        "studio",
+        "office",
+        "road",
+        "ocean",
+        "corridor",
+        "hangar",
+        "industrial",
+        "desert",
+        "tunnel",
+        "residential",
+    ] = "mountains"
+    hdri: ID | None = None
     weather: Literal["clear", "clouds", "fog"] = "clear"
     time_of_day: Literal["day", "sunset", "night"] = "sunset"
 
@@ -139,6 +237,7 @@ class Scene(Model):
         "title",
         "video",
         "chart",
+        "engineering",
     ] = "photo"
     asset_id: ID | None = "alpine"
     voice: ID | None = None
@@ -146,6 +245,10 @@ class Scene(Model):
     media_offset: float = Field(0, ge=0, le=7200)
     environment: Environment = Environment()
     objects: list[Object] = []
+    cinematic: bool = False
+    continuity: str = ""
+    actions: list[Action] = []
+    tracks: list[Track] = []
     camera: Camera = Camera()
     shots: list[Shot] = []
     lighting: Lighting = Lighting()
@@ -175,6 +278,72 @@ class Scene(Model):
             or any(abs(x) > 180 or abs(y) > 90 for x, y in self.route)
         ):
             raise ValueError("Route requires at least two longitude, latitude pairs")
+        if self.cinematic and not self.objects:
+            subject = {
+                "character": ("character", "stand"),
+                "aircraft": ("aircraft", "taxi"),
+                "vehicle": ("vehicle", "drive"),
+                "model": (self.asset_id, "static"),
+                "engineering": ("turbine", "explode"),
+            }.get(self.template)
+            if subject:
+                self.objects = [
+                    Object(id="subject", asset_id=subject[0], animation=subject[1])
+                ]
+        if (
+            self.cinematic
+            and "asset_id" not in self.model_fields_set
+            and self.template != "model"
+        ):
+            self.asset_id = None
+        ids = {o.id for o in self.objects}
+        if "set" in ids:
+            raise ValueError("set is reserved for the environment")
+        if any(o.clip_id for o in self.objects) and not self.cinematic:
+            raise ValueError("BVH clips require cinematic mode")
+        if self.cinematic and (
+            self.template
+            not in ("character", "aircraft", "engineering", "model", "vehicle")
+            or not ids
+        ):
+            raise ValueError("A cinematic scene needs a 3D template and subject")
+        if self.template == "engineering" and not self.cinematic:
+            raise ValueError("Use cinematic mode for engineering")
+        if not self.cinematic and (self.actions or self.tracks):
+            raise ValueError("Enable cinematic mode for motion tracks")
+        channels = set()
+        for tr in self.tracks:
+            if tr.target not in ids | {"set"}:
+                raise ValueError("Unknown animation target")
+            if (tr.target == "set") != (tr.channel in ("light", "door", "wind")):
+                raise ValueError("Channel cannot drive this target")
+            key = (tr.target, tr.channel)
+            if key in channels:
+                raise ValueError("Duplicate motion track")
+            channels.add(key)
+            times = [k.time for k in tr.keys]
+            if times != sorted(set(times)) or times[-1] > self.duration_seconds:
+                raise ValueError("Invalid key times")
+        ends = {}
+        for a in self.actions:
+            if (
+                a.target not in ids
+                or a.start < ends.get(a.target, 0)
+                or not a.start < a.end <= self.duration_seconds
+            ):
+                raise ValueError("Unknown actor or overlapping/out of range action")
+            ends[a.target] = a.end
+        for i, shot in enumerate(self.shots):
+            stop = (
+                self.shots[i + 1].start
+                if i + 1 < len(self.shots)
+                else self.duration_seconds
+            )
+            if (
+                shot.duration is not None
+                and abs(shot.start + shot.duration - stop) > 1e-6
+            ):
+                raise ValueError("Shot duration conflicts with cuts")
         starts = [s.start for s in self.shots]
         if starts != sorted(set(starts)) or (
             starts and starts[-1] >= self.duration_seconds
@@ -205,6 +374,18 @@ class Settings(Model):
     backend: Literal["CPU", "GPU", "EEVEE"] = "CPU"
     subtitles: bool = False
     motion_blur: bool = False
+    lod: Literal["auto", "proxy", "full"] = "auto"
+
+    @classmethod
+    def preset(cls, profile, **overrides):
+        defaults = {
+            "profile": profile,
+            "fps": 12 if profile == "Preview" else 24,
+            "samples": {"Preview": 2, "720p": 8, "1080p": 32, "1440p": 48, "4K": 64}[
+                profile
+            ],
+        }
+        return cls(**{**defaults, **overrides})
 
     @property
     def size(self):
@@ -243,6 +424,33 @@ class Project(Model):
                 raise ValueError("IDs must be unique")
         verified = {s.id for s in self.sources if s.verified and s.reference}
         for scene in self.scenes:
+            if scene.cinematic:
+                cuts = [round(sh.start * self.settings.fps) for sh in scene.shots]
+                if (
+                    len(set(cuts)) != len(cuts)
+                    or cuts
+                    and cuts[-1]
+                    >= int(scene.duration_seconds * self.settings.fps + 0.5)
+                ):
+                    raise ValueError("Shots must occupy distinct frames")
+                actors = {
+                    o.id
+                    for o in scene.objects
+                    if o.asset_id in {"character", *[c.id for c in self.characters]}
+                }
+                if any(a.target not in actors for a in scene.actions):
+                    raise ValueError("Action requires a character")
+                if any(
+                    o.clip_id
+                    and (
+                        o.id not in actors
+                        or any(a.target == o.id for a in scene.actions)
+                    )
+                    for o in scene.objects
+                ):
+                    raise ValueError(
+                        "Use one BVH clip or procedural actions on a character"
+                    )
             if set(scene.sources) - {s.id for s in self.sources}:
                 raise ValueError("Unknown reference")
             if scene.classification == "Verified event" and not verified.intersection(

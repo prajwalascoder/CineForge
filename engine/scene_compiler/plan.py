@@ -16,6 +16,17 @@ class Segment:
     key: str
 
 
+def renderer_revision(scene: Scene):
+    """Invalidate affected image caches when the corresponding renderer changes."""
+    if scene.cinematic:
+        return 24 if scene.template == "model" else 22
+    return (
+        4
+        if scene.template in ("character", "vehicle", "aircraft", "model", "route")
+        else 3
+    )
+
+
 def compile_plan(request: Render):
     p = request.project
     files = dependencies(p)
@@ -29,7 +40,8 @@ def compile_plan(request: Render):
             start = max(0, request.first - offset)
             end = n if request.last is None else min(n, request.last + 1 - offset)
             if end > start:
-                ids = {s.asset_id, *[o.asset_id for o in s.objects]}
+                ids = {s.asset_id, s.environment.hdri, *[o.asset_id for o in s.objects]}
+                ids.update(o.clip_id for o in s.objects if o.clip_id)
                 hashes = {k: a.checksum for k, (a, _) in files.items() if k in ids}
                 data = s.model_dump(
                     exclude={
@@ -50,10 +62,7 @@ def compile_plan(request: Render):
                 key = hashlib.sha256(
                     json.dumps(
                         [
-                            4
-                            if s.template
-                            in ("character", "vehicle", "aircraft", "model", "route")
-                            else 3,
+                            renderer_revision(s),
                             data,
                             p.settings.model_dump(),
                             hashes,

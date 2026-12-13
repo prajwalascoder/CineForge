@@ -1,0 +1,197 @@
+{
+  "D": {
+    "duration": 40.0,
+    "fps": 12,
+    "frames": 480,
+    "unique_decoded_frames": 480,
+    "min_rgb_delta": 1.2728,
+    "cut_frames": [
+      0,
+      33,
+      47,
+      76,
+      111,
+      147,
+      180,
+      210,
+      246,
+      270,
+      300,
+      336,
+      363,
+      402,
+      438
+    ],
+    "size": [
+      640,
+      360
+    ]
+  },
+  "A": {
+    "duration": 15.0,
+    "fps": 12,
+    "frames": 180,
+    "unique_decoded_frames": 180,
+    "min_rgb_delta": 1.2728,
+    "cut_frames": [
+      0,
+      33,
+      47,
+      76,
+      111,
+      147
+    ],
+    "size": [
+      640,
+      360
+    ],
+    "runs": [
+      {
+        "seconds": 195.391,
+        "peak_rss": 442740736,
+        "frames": 180,
+        "backend": "CPU",
+        "exit": 0
+      }
+    ],
+    "motion": {
+      "maximum_camera_rotation_rad": 0.03299,
+      "transforms": {
+        "lead": 107,
+        "Sliding partition": 27
+      },
+      "camera_poses": {
+        "01 Establishing": 33,
+        "02 Tracking shot": 14,
+        "03 Medium": 29,
+        "04 Wide": 35,
+        "05 Tracking shot": 36,
+        "06 Over shoulder": 33
+      },
+      "maximum_camera_step_m": {
+        "01 Establishing": 0.13836,
+        "02 Tracking shot": 0.12357,
+        "03 Medium": 0.03365,
+        "04 Wide": 0.03329,
+        "05 Tracking shot": 0.0279,
+        "06 Over shoulder": 0.01662
+      },
+      "bone_poses": {
+        "Pelvis": 179,
+        "Spine": 180,
+        "Head": 180,
+        "Arm.L": 180,
+        "Forearm.L": 27,
+        "Hand.L": 27,
+        "Arm.R": 180,
+        "Forearm.R": 59,
+        "Hand.R": 27,
+        "Thigh.L": 179,
+        "Shin.L": 179,
+        "Foot.L": 177,
+        "Thigh.R": 180,
+        "Shin.R": 180,
+        "Foot.R": 177
+      },
+      "max_nearest_sole_error_m": 0.02150195650756359,
+      "max_lift_m": 0.10673639923334122
+    }
+  },
+  "B": {
+    "duration": 15.0,
+    "fps": 12,
+    "frames": 180,
+    "unique_decoded_frames": 180,
+    "min_rgb_delta": 5.1256,
+    "cut_frames": [
+      0,
+      36,
+      63,
+      102,
+      138
+    ],
+    "size": [
+      640,
+      360
+    ],
+    "runs": [
+      {
+        "seconds": 141.976,
+        "peak_rss": 471949312,
+        "frames": 180,
+        "backend": "CPU",
+        "exit": 0
+      }
+    ],
+    "motion": {
+      "maximum_camera_rotation_rad": 0.0219,
+      "transforms": {
+        "m07": 180,
+        "Wheel axle": 180,
+        "Tyres": 145,
+        "Gear hinge": 27,
+        "Inlet fan": 180
+      },
+      "camera_poses": {
+        "01 Tracking shot": 36,
+        "02 Close-up": 27,
+        "03 Wide": 39,
+        "04 Low angle": 36,
+        "05 Aerial": 42
+      },
+      "maximum_camera_step_m": {
+        "01 Tracking shot": 4.57066,
+        "02 Close-up": 5.19339,
+        "03 Wide": 6.03882,
+        "04 Low angle": 7.0491,
+        "05 Aerial": 8.55729
+      }
+    }
+  },
+  "C": {
+    "duration": 10.0,
+    "fps": 12,
+    "frames": 120,
+    "unique_decoded_frames": 120,
+    "min_rgb_delta": 2.5066,
+    "cut_frames": [
+      0,
+      30,
+      66,
+      90
+    ],
+    "size": [
+      640,
+      360
+    ],
+    "runs": [
+      {
+        "seconds": 52.132,
+        "peak_rss": 355393536,
+        "frames": 120,
+        "backend": "CPU",
+        "exit": 0
+      }
+    ],
+    "motion": {
+      "maximum_camera_rotation_rad": 0.03597,
+      "transforms": {
+        "Intake casing": 64,
+        "Low pressure rotor": 120,
+        "Compressor stage": 120
+      },
+      "camera_poses": {
+        "01 Dolly in": 30,
+        "02 Wide": 36,
+        "03 Close-up": 24,
+        "04 Orbit": 30
+      },
+      "maximum_camera_step_m": {
+        "01 Dolly in": 0.15182,
+        "02 Wide": 0.15835,
+        "03 Close-up": 0.1497,
+        "04 Orbit": 0.32666
+      }
+    }
+  }
+}

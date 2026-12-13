@@ -27,6 +27,7 @@ import {
 import {
   api,
   notify,
+  page,
   useStore,
   set,
   show,
@@ -260,9 +261,80 @@ function Chart({ s, u }: { s: Scene; u: number }) {
     </svg>
   );
 }
+function BlenderPreview({ p, s, at }: { p: Project; s: Scene; at: number }) {
+  const [cache, update] = useState<
+    { key: string; frames: number } | null | undefined
+  >();
+  const completed = useStore(
+    (st) => st.jobs.find((j) => j.state === "complete")?.id,
+  );
+  const request = {
+    project: {
+      ...p,
+      settings: { ...p.settings, profile: "Preview", fps: 12, samples: 2 },
+    },
+    scene_id: s.scene_id,
+  };
+  useEffect(() => {
+    let ignore = false;
+    update(undefined);
+    api("preview", request)
+      .then((v) => {
+        if (!ignore) update(v);
+      })
+      .catch((e) => {
+        if (!ignore) {
+          update(null);
+          notify(e);
+        }
+      });
+    return () => {
+      ignore = true;
+    };
+  }, [p, s, completed]);
+  if (cache)
+    return (
+      <div className="fill">
+        <img
+          src={
+            "/api/frames/" +
+            cache.key +
+            "/" +
+            Math.max(0, Math.min(cache.frames - 1, Math.floor(at * 12 + 1e-7)))
+          }
+          alt={s.title}
+        />
+      </div>
+    );
+  return (
+    <div className="placeholder">
+      {cache === undefined ? (
+        "Checking Blender frames…"
+      ) : (
+        <button
+          style={{ pointerEvents: "auto" }}
+          className="primary"
+          onClick={() =>
+            api("jobs", request)
+              .then(() => page("Renders"))
+              .catch(notify)
+          }
+        >
+          Render 3D preview
+        </button>
+      )}
+    </div>
+  );
+}
 function Visual({ p, s, at }: { p: Project; s: Scene; at: number }) {
   const t = at / s.duration_seconds,
     u = t * t * (3 - 2 * t);
+  if (s.cinematic)
+    return (
+      <div className="visual">
+        <BlenderPreview p={p} s={s} at={at} />
+      </div>
+    );
   const style = motion(s, u, at);
   const tint: Record<string, string> = {
     "Low key": "#09112520",

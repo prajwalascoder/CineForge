@@ -1,5 +1,77 @@
 {
   "$defs": {
+    "Action": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "default": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "target": {
+          "maxLength": 200000,
+          "pattern": "^[A-Za-z0-9_-]{1,80}$",
+          "title": "Target",
+          "type": "string"
+        },
+        "start": {
+          "minimum": 0,
+          "title": "Start",
+          "type": "number"
+        },
+        "end": {
+          "exclusiveMinimum": 0,
+          "title": "End",
+          "type": "number"
+        },
+        "kind": {
+          "enum": [
+            "stand",
+            "walk",
+            "sit",
+            "rise",
+            "turn",
+            "look",
+            "reach",
+            "point",
+            "hold",
+            "wave"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "distance": {
+          "default": 0,
+          "maximum": 300,
+          "minimum": 0,
+          "title": "Distance",
+          "type": "number"
+        },
+        "angle": {
+          "default": 0,
+          "maximum": 360,
+          "minimum": -360,
+          "title": "Angle",
+          "type": "number"
+        },
+        "blend": {
+          "default": 0.35,
+          "maximum": 4,
+          "minimum": 0,
+          "title": "Blend",
+          "type": "number"
+        }
+      },
+      "required": [
+        "target",
+        "start",
+        "end",
+        "kind"
+      ],
+      "title": "Action",
+      "type": "object"
+    },
     "Camera": {
       "additionalProperties": false,
       "properties": {
@@ -20,7 +92,13 @@
             "Static",
             "Orbit",
             "Aerial",
-            "Close-up"
+            "Close-up",
+            "Establishing",
+            "Wide",
+            "Medium",
+            "Low angle",
+            "Top down",
+            "Over shoulder"
           ],
           "title": "Preset",
           "type": "string"
@@ -70,6 +148,96 @@
           ],
           "default": null,
           "title": "Position"
+        },
+        "end_position": {
+          "anyOf": [
+            {
+              "maxItems": 3,
+              "minItems": 3,
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "End Position"
+        },
+        "offset": {
+          "default": [
+            0,
+            0,
+            0
+          ],
+          "maxItems": 3,
+          "minItems": 3,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Offset",
+          "type": "array"
+        },
+        "end_offset": {
+          "anyOf": [
+            {
+              "maxItems": 3,
+              "minItems": 3,
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "End Offset"
+        },
+        "follow": {
+          "default": true,
+          "title": "Follow",
+          "type": "boolean"
+        },
+        "focus_distance": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Focus Distance"
         },
         "aperture": {
           "default": 0,
@@ -135,12 +303,89 @@
           "default": false,
           "title": "Hat",
           "type": "boolean"
+        },
+        "build": {
+          "default": 1,
+          "maximum": 1.35,
+          "minimum": 0.75,
+          "title": "Build",
+          "type": "number"
+        },
+        "wardrobe": {
+          "default": "jacket",
+          "enum": [
+            "jacket",
+            "uniform",
+            "workwear"
+          ],
+          "title": "Wardrobe",
+          "type": "string"
+        },
+        "helmet": {
+          "default": false,
+          "title": "Helmet",
+          "type": "boolean"
+        },
+        "badge": {
+          "default": true,
+          "title": "Badge",
+          "type": "boolean"
         }
       },
       "required": [
         "name"
       ],
       "title": "Character",
+      "type": "object"
+    },
+    "Cue": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "default": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "time": {
+          "maximum": 1800,
+          "minimum": 0,
+          "title": "Time",
+          "type": "number"
+        },
+        "value": {
+          "maxItems": 3,
+          "minItems": 3,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Value",
+          "type": "array"
+        },
+        "interpolation": {
+          "default": "smooth",
+          "enum": [
+            "linear",
+            "smooth",
+            "hold"
+          ],
+          "title": "Interpolation",
+          "type": "string"
+        }
+      },
+      "required": [
+        "time",
+        "value"
+      ],
+      "title": "Cue",
       "type": "object"
     },
     "Environment": {
@@ -160,10 +405,30 @@
             "studio",
             "office",
             "road",
-            "ocean"
+            "ocean",
+            "corridor",
+            "hangar",
+            "industrial",
+            "desert",
+            "tunnel",
+            "residential"
           ],
           "title": "Preset",
           "type": "string"
+        },
+        "hdri": {
+          "anyOf": [
+            {
+              "maxLength": 200000,
+              "pattern": "^[A-Za-z0-9_-]{1,80}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Hdri"
         },
         "weather": {
           "default": "clear",
@@ -207,7 +472,11 @@
             "Low key",
             "Overcast",
             "Moonlight",
-            "Studio"
+            "Studio",
+            "Industrial",
+            "Hangar",
+            "Volumetric",
+            "Night exterior"
           ],
           "title": "Preset",
           "type": "string"
@@ -243,6 +512,20 @@
           "pattern": "^[A-Za-z0-9_-]{1,80}$",
           "title": "Asset Id",
           "type": "string"
+        },
+        "clip_id": {
+          "anyOf": [
+            {
+              "maxLength": 200000,
+              "pattern": "^[A-Za-z0-9_-]{1,80}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Clip Id"
         },
         "position": {
           "default": [
@@ -306,7 +589,17 @@
             "bank",
             "taxi",
             "orbit",
-            "drive"
+            "drive",
+            "takeoff",
+            "explode",
+            "sit",
+            "stand",
+            "rise",
+            "turn",
+            "look",
+            "reach",
+            "point",
+            "hold"
           ],
           "title": "Animation",
           "type": "string"
@@ -423,7 +716,8 @@
             "route",
             "title",
             "video",
-            "chart"
+            "chart",
+            "engineering"
           ],
           "title": "Template",
           "type": "string"
@@ -475,6 +769,7 @@
           "default": {
             "schema_version": "1.0",
             "preset": "mountains",
+            "hdri": null,
             "weather": "clear",
             "time_of_day": "sunset"
           }
@@ -487,6 +782,33 @@
           "title": "Objects",
           "type": "array"
         },
+        "cinematic": {
+          "default": false,
+          "title": "Cinematic",
+          "type": "boolean"
+        },
+        "continuity": {
+          "default": "",
+          "maxLength": 200000,
+          "title": "Continuity",
+          "type": "string"
+        },
+        "actions": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Action"
+          },
+          "title": "Actions",
+          "type": "array"
+        },
+        "tracks": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Track"
+          },
+          "title": "Tracks",
+          "type": "array"
+        },
         "camera": {
           "$ref": "#/$defs/Camera",
           "default": {
@@ -495,6 +817,15 @@
             "focal_length_mm": 50,
             "target": null,
             "position": null,
+            "end_position": null,
+            "offset": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "end_offset": null,
+            "follow": true,
+            "focus_distance": null,
             "aperture": 0.0,
             "shake": 0.0
           }
@@ -663,6 +994,16 @@
           "default": false,
           "title": "Motion Blur",
           "type": "boolean"
+        },
+        "lod": {
+          "default": "auto",
+          "enum": [
+            "auto",
+            "proxy",
+            "full"
+          ],
+          "title": "Lod",
+          "type": "string"
         }
       },
       "title": "Settings",
@@ -687,6 +1028,19 @@
           "minimum": 0,
           "title": "Start",
           "type": "number"
+        },
+        "duration": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Duration"
         },
         "camera": {
           "$ref": "#/$defs/Camera"
@@ -793,6 +1147,54 @@
       },
       "title": "Timeline",
       "type": "object"
+    },
+    "Track": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "default": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "target": {
+          "maxLength": 200000,
+          "pattern": "^[A-Za-z0-9_-]{1,80}$",
+          "title": "Target",
+          "type": "string"
+        },
+        "channel": {
+          "enum": [
+            "location",
+            "rotation",
+            "gear",
+            "power",
+            "explode",
+            "spin",
+            "light",
+            "door",
+            "wind"
+          ],
+          "title": "Channel",
+          "type": "string"
+        },
+        "keys": {
+          "items": {
+            "$ref": "#/$defs/Cue"
+          },
+          "maxItems": 4096,
+          "minItems": 2,
+          "title": "Keys",
+          "type": "array"
+        }
+      },
+      "required": [
+        "target",
+        "channel",
+        "keys"
+      ],
+      "title": "Track",
+      "type": "object"
     }
   },
   "additionalProperties": false,
@@ -886,7 +1288,8 @@
         "samples": 4,
         "backend": "CPU",
         "subtitles": false,
-        "motion_blur": false
+        "motion_blur": false,
+        "lod": "auto"
       }
     },
     "revision": {

@@ -1,5 +1,7 @@
 # Operation and data flow
 
+See [Meridian](PHASE2.md) for the cinematic stage, keyframe channels, hardware selection and recovery.
+
 ## Boundaries
 
 The React/Vite application edits typed project snapshots. Zustand owns transient playback, scene selection and undo state. FastAPI validates contracts with Pydantic, writes revisions through SQLAlchemy and runs Alembic migrations on startup. A change based on an obsolete revision receives HTTP 409. Save a copy or reopen the latest version before editing further.
@@ -8,7 +10,7 @@ The API persists job inputs in SQLite. One worker thread processes them sequenti
 
 The engine does not import the web application. The scene compiler resolves dependencies, verifies hashes, rounds durations to whole frames, intersects the requested range with scene boundaries and computes cache keys. Project, timeline, source, shot, character, scene and asset records use schema version 1.0. Unrecognized fields are rejected. Rebuild JSON Schema files and sample inputs with `python -m scripts.contracts` after changes.
 
-Blender runs headlessly in factory settings with automatic script execution disabled. Only the bundled renderer and capability probe import bpy. The renderer receives validated scene data and resolved model paths. It uses short batches, hands off each completed PNG separately, then the compositor applies disclosure labels, subtitles and graphics. Cached intermediates are high-quality JPEGs. The compositor streams them into FFmpeg, mixes 48 kHz audio, and checks dimensions, frame count and audio duration with FFprobe before publishing the MP4. A new export reuses decoded, size-checked frames. Re-encoding and mixing restart after interruption. This is a lossy delivery pipeline. There is no EXR mastering workflow.
+Blender runs headlessly in factory settings with automatic script execution disabled. Only subprocess scripts running inside Blender import bpy. The renderer receives validated scene data and resolved model paths. It uses short batches, hands off each completed PNG separately, then the compositor applies disclosure labels, subtitles and graphics. Cached intermediates are high-quality JPEGs. The compositor streams them into FFmpeg, mixes 48 kHz audio, and checks dimensions, frame count and audio duration with FFprobe before publishing the MP4. A new export reuses decoded, size-checked frames. Re-encoding and mixing restart after interruption. This is a lossy delivery pipeline. There is no EXR mastering workflow.
 
 ## Files and trust
 
@@ -20,9 +22,9 @@ For portability, pack model resources before import and prefer self-contained GL
 
 ## Formats and coordinates
 
-Photo scenes support JPEG, PNG and WebP. Video scenes use MP4 with looping visual frames and independent audio lanes. Audio supports WAV, MP3, Ogg, WebM and M4A subject to the local codecs. The model importer uses Blender's GLB, embedded glTF, OBJ, FBX and BLEND readers. External glTF buffers and textures must be embedded. SVG, HDR and EXR can be catalogued as files. They do not yet drive the render pipeline.
+Photo scenes support JPEG, PNG and WebP. Video scenes use MP4 with looping visual frames and independent audio lanes. Audio supports WAV, MP3, Ogg, WebM and M4A subject to the local codecs. The model importer uses Blender's GLB, embedded glTF, OBJ, FBX and BLEND readers. Submit glTF buffers and textures as sidecars on import or embed them. HDR and EXR can light cinematic scenes. BVH can supply character motion. SVG remains a catalogue format.
 
-Blender uses metres, Z up, XYZ Euler rotations in radians, and focal length in millimetres. Custom object lists replace the automatically chosen subject. An object asset_id can identify a procedural aircraft, character, vehicle, sphere or cube, a project character ID, or an imported model ID. Camera targets use object IDs. Shots change cameras at seconds from the start of the scene.
+Blender uses metres, Z up, XYZ Euler rotations in radians, and focal length in millimetres. Custom object lists replace the automatically chosen subject. An object asset_id can identify a procedural aircraft, character, vehicle, truck, ship, turbine, sphere or cube, a project character ID, or an imported model ID. Camera targets use object IDs. Shots change cameras at seconds from the start of the scene.
 
 Routes accept WGS 84 [longitude, latitude] pairs and an optional polygon GeoJSON FeatureCollection. Projected rendering uses a midpoint-centred azimuthal equidistant projection with geodesic interpolation. Total length comes from the ellipsoidal geodesic. Distances away from the projection centre and areas can be distorted. The simplified map layer omits interior holes and may show artifacts near the antipode. Check regional boundaries against authoritative sources. No timeline, speed or causal inference should be inferred from a displayed route.
 

@@ -1,0 +1,334 @@
+{
+  "schema_version": "1.0",
+  "id": "meridian-C",
+  "name": "Meridian • Fan module",
+  "description": "",
+  "category": "3D production",
+  "script": "",
+  "notes": "",
+  "sources": [],
+  "characters": [],
+  "timeline": {
+    "schema_version": "1.0",
+    "music": null,
+    "voice_gain": 1.0,
+    "music_gain": 0.35,
+    "duck": true,
+    "denoise": false,
+    "normalize": true
+  },
+  "scenes": [
+    {
+      "schema_version": "1.0",
+      "scene_id": "fan",
+      "title": "02 • The fan module",
+      "chapter": "",
+      "duration_seconds": 10.0,
+      "narration": "",
+      "purpose": "",
+      "historical_context": "",
+      "sources": [],
+      "classification": "Illustrative",
+      "template": "engineering",
+      "asset_id": null,
+      "voice": null,
+      "trim": 0.0,
+      "media_offset": 0.0,
+      "environment": {
+        "schema_version": "1.0",
+        "preset": "studio",
+        "hdri": null,
+        "weather": "clear",
+        "time_of_day": "sunset"
+      },
+      "objects": [
+        {
+          "schema_version": "1.0",
+          "id": "assembly",
+          "asset_id": "turbine",
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": 1.0,
+          "animation": "explode",
+          "color": "#dce6f2",
+          "roughness": 0.38,
+          "metallic": 0.12
+        }
+      ],
+      "cinematic": true,
+      "continuity": "Meridian / M-07 • fictional commissioning trial",
+      "actions": [],
+      "tracks": [
+        {
+          "schema_version": "1.0",
+          "target": "assembly",
+          "channel": "explode",
+          "keys": [
+            {
+              "schema_version": "1.0",
+              "time": 0.0,
+              "value": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "interpolation": "smooth"
+            },
+            {
+              "schema_version": "1.0",
+              "time": 2.5,
+              "value": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "interpolation": "smooth"
+            },
+            {
+              "schema_version": "1.0",
+              "time": 5.35,
+              "value": [
+                1.0,
+                0.0,
+                0.0
+              ],
+              "interpolation": "smooth"
+            },
+            {
+              "schema_version": "1.0",
+              "time": 7.5,
+              "value": [
+                1.0,
+                0.0,
+                0.0
+              ],
+              "interpolation": "smooth"
+            },
+            {
+              "schema_version": "1.0",
+              "time": 9.85,
+              "value": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "interpolation": "smooth"
+            }
+          ]
+        },
+        {
+          "schema_version": "1.0",
+          "target": "assembly",
+          "channel": "spin",
+          "keys": [
+            {
+              "schema_version": "1.0",
+              "time": 0.0,
+              "value": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "interpolation": "linear"
+            },
+            {
+              "schema_version": "1.0",
+              "time": 10.0,
+              "value": [
+                8.6,
+                0.0,
+                0.0
+              ],
+              "interpolation": "smooth"
+            }
+          ]
+        }
+      ],
+      "camera": {
+        "schema_version": "1.0",
+        "preset": "Tracking shot",
+        "focal_length_mm": 50,
+        "target": null,
+        "position": null,
+        "end_position": null,
+        "offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "end_offset": null,
+        "follow": true,
+        "focus_distance": null,
+        "aperture": 0.0,
+        "shake": 0.0
+      },
+      "shots": [
+        {
+          "schema_version": "1.0",
+          "id": "cut0",
+          "start": 0.0,
+          "duration": 2.5,
+          "camera": {
+            "schema_version": "1.0",
+            "preset": "Dolly in",
+            "focal_length_mm": 43,
+            "target": "assembly",
+            "position": [
+              -5.5,
+              -3.8,
+              2.15
+            ],
+            "end_position": [
+              -5.9,
+              -1.15,
+              0.95
+            ],
+            "offset": [
+              0.05,
+              0.0,
+              0.0
+            ],
+            "end_offset": null,
+            "follow": true,
+            "focus_distance": null,
+            "aperture": 0.0,
+            "shake": 0.0
+          }
+        },
+        {
+          "schema_version": "1.0",
+          "id": "cut1",
+          "start": 2.5,
+          "duration": 3.0,
+          "camera": {
+            "schema_version": "1.0",
+            "preset": "Wide",
+            "focal_length_mm": 44,
+            "target": "assembly",
+            "position": [
+              -5.9,
+              -6.6,
+              2.6
+            ],
+            "end_position": [
+              -3.8,
+              -9.6,
+              3.1
+            ],
+            "offset": [
+              0.44,
+              0.0,
+              0.0
+            ],
+            "end_offset": null,
+            "follow": true,
+            "focus_distance": null,
+            "aperture": 0.0,
+            "shake": 0.0
+          }
+        },
+        {
+          "schema_version": "1.0",
+          "id": "cut2",
+          "start": 5.5,
+          "duration": 2.0,
+          "camera": {
+            "schema_version": "1.0",
+            "preset": "Close-up",
+            "focal_length_mm": 57,
+            "target": "assembly",
+            "position": [
+              -1.95,
+              -4.55,
+              0.71
+            ],
+            "end_position": [
+              0.28,
+              -4.3,
+              1.2
+            ],
+            "offset": [
+              0.32,
+              0.0,
+              0.12
+            ],
+            "end_offset": [
+              1.22,
+              0.0,
+              0.14
+            ],
+            "follow": true,
+            "focus_distance": null,
+            "aperture": 0.0,
+            "shake": 0.0
+          }
+        },
+        {
+          "schema_version": "1.0",
+          "id": "cut3",
+          "start": 7.5,
+          "duration": 2.5,
+          "camera": {
+            "schema_version": "1.0",
+            "preset": "Orbit",
+            "focal_length_mm": 42,
+            "target": "assembly",
+            "position": [
+              -3.2,
+              -9.4,
+              2.75
+            ],
+            "end_position": [
+              -5.9,
+              -4.1,
+              0.62
+            ],
+            "offset": [
+              0.39,
+              0.0,
+              0.0
+            ],
+            "end_offset": null,
+            "follow": true,
+            "focus_distance": null,
+            "aperture": 0.0,
+            "shake": 0.0
+          }
+        }
+      ],
+      "lighting": {
+        "schema_version": "1.0",
+        "preset": "Studio",
+        "intensity": 100
+      },
+      "overlay": "",
+      "transition": "Cut",
+      "seed": 71,
+      "route": [],
+      "chart": "Bars",
+      "values": [],
+      "labels": [],
+      "theme": "Midnight"
+    }
+  ],
+  "settings": {
+    "schema_version": "1.0",
+    "profile": "Preview",
+    "fps": 12,
+    "vertical": false,
+    "samples": 2,
+    "backend": "CPU",
+    "subtitles": false,
+    "motion_blur": false,
+    "lod": "auto"
+  },
+  "revision": 0
+}

@@ -7,6 +7,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageOps
 
+from engine.assets.models import inspect_model
 from engine.core.config import DATA, ROOT, run
 from engine.core.models import Asset, uid
 
@@ -18,6 +19,7 @@ TYPES = {
         "audio": "mp3 wav webm ogg m4a",
         "video": "mp4",
         "model": "glb obj fbx blend gltf",
+        "animation": "bvh",
         "map": "geojson",
         "texture": "exr hdr",
         "graphic": "svg",
@@ -32,7 +34,9 @@ def sha(path):
         return hashlib.file_digest(f, "sha256").hexdigest()
 
 
-def inspect(path, key, name, license, source, tags):
+def inspect(
+    path, key, name, license, source, tags, commercial_use="unknown", axis="AUTO"
+):
     ext = path.suffix.lower()[1:]
     cat = TYPES[ext]
     a = Asset(
@@ -44,6 +48,8 @@ def inspect(path, key, name, license, source, tags):
         tags=tags,
         location=path.name,
         checksum=sha(path),
+        commercial_use=commercial_use,
+        up_axis=axis,
     )
     thumb = LIB / (key + ".thumb.jpg")
     if cat == "photo":
@@ -126,6 +132,42 @@ def inspect(path, key, name, license, source, tags):
             raise ValueError(
                 "Missing dependencies. Embed textures and buffers or use GLB."
             )
+    if cat in ("model", "animation"):
+        info = inspect_model(path, thumb, axis)
+        a = Asset.model_validate({**a.model_dump(), **info})
+    if cat == "texture":
+        info = json.loads(
+            run(
+                [
+                    "ffprobe",
+                    "-v",
+                    "error",
+                    "-select_streams",
+                    "v:0",
+                    "-show_entries",
+                    "stream=width,height",
+                    "-of",
+                    "json",
+                    str(path),
+                ]
+            )
+        )["streams"][0]
+        a.dimensions = [info["width"], info["height"]]
+        run(
+            [
+                "ffmpeg",
+                "-loglevel",
+                "error",
+                "-y",
+                "-i",
+                str(path),
+                "-frames:v",
+                "1",
+                "-vf",
+                "scale=480:-2",
+                str(thumb),
+            ]
+        )
     if thumb.exists():
         a.thumbnail = thumb.name
     return a
@@ -172,11 +214,25 @@ def seed():
         )
 
 
-def listing():
-    return [
-        Asset.model_validate_json(p.read_text(encoding="utf-8"))
-        for p in sorted(LIB.glob("*.json"))
-    ]
+def records():
+    for p in sorted(LIB.glob("*.json")):
+        yield Asset.model_validate_json(p.read_bytes())
+
+
+def listing(offset=0, limit=None, query="", category=None):
+    from itertools import islice
+
+    matches = (
+        a
+        for a in records()
+        if (not category or a.category == category)
+        and query.casefold() in (" ".join([a.name, a.source, *a.tags])).casefold()
+    )
+    return list(islice(matches, offset, None if limit is None else offset + limit))
+
+
+def manifest():
+    return [a.model_dump(exclude={"peaks"}) for a in records()]
 
 
 def fetch(key):
@@ -187,7 +243,9 @@ def fetch(key):
     return a, BUILTIN.get(key, LIB / a.location)
 
 
-def ingest(stream, filename, license, source, tags):
+def ingest(
+    stream, filename, license, source, tags, commercial_use="unknown", axis="AUTO"
+):
     ext = Path(filename).suffix.lower()
     if ext[1:] not in TYPES:
         raise ValueError("Unsupported file type")
@@ -197,15 +255,18 @@ def ingest(stream, filename, license, source, tags):
         with path.open("wb") as f:
             shutil.copyfileobj(stream, f)
         digest = sha(path)
-        for other in listing():
+        for other in records():
             if other.checksum == digest:
                 path.unlink()
                 return other
-        a = inspect(path, key, Path(filename).stem, license, source, tags)
+        a = inspect(
+            path, key, Path(filename).stem, license, source, tags, commercial_use, axis
+        )
         save(a)
         return a
     except Exception:
         path.unlink(missing_ok=True)
+        (LIB / (key + ".thumb.jpg")).unlink(missing_ok=True)
         raise
 
 
@@ -213,14 +274,20 @@ def dependencies(project):
     keys = {project.timeline.music} if project.timeline.music else set()
     known = {c.id for c in project.characters} | {
         "aircraft",
+        "turbine",
+        "truck",
+        "ship",
         "character",
         "vehicle",
         "cube",
         "sphere",
     }
     for s in project.scenes:
+        keys.update(o.clip_id for o in s.objects if o.clip_id)
         if s.asset_id:
             keys.add(s.asset_id)
+        if s.environment.hdri:
+            keys.add(s.environment.hdri)
         if s.voice:
             keys.add(s.voice)
         keys.update(o.asset_id for o in s.objects if o.asset_id not in known)
@@ -233,6 +300,12 @@ def dependencies(project):
     if project.timeline.music and files[project.timeline.music][0].category != "audio":
         raise ValueError("Invalid music track")
     for s in project.scenes:
+        if any(
+            files[o.clip_id][0].category != "animation" for o in s.objects if o.clip_id
+        ):
+            raise ValueError("Expected a BVH motion clip")
+        if s.environment.hdri and files[s.environment.hdri][0].category != "texture":
+            raise ValueError("Expected HDR or EXR")
         if s.voice and files[s.voice][0].category != "audio":
             raise ValueError("Invalid voice track")
         if s.asset_id and files[s.asset_id][0].category != (

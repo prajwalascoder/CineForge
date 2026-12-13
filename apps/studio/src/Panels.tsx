@@ -274,11 +274,37 @@ export function Inspector() {
   const { p, t, assets } = useStore(),
     i = locate(p, t),
     s = p.scenes[i],
-    cam = s.camera,
+    active = s.cinematic
+      ? s.shots.filter((sh) => sh.start <= t - length(p, i) + 1e-7).at(-1)
+      : undefined,
+    cam = active?.camera || s.camera,
     light = s.lighting;
-  const is3d = ["aircraft", "vehicle", "character", "model"].includes(
-    s.template,
-  );
+  const cameraEdit = (camera: typeof cam) =>
+    active
+      ? patch({
+          shots: s.shots.map((sh) => (sh === active ? { ...sh, camera } : sh)),
+        })
+      : patch({ camera });
+  const views = s.cinematic
+    ? [
+        ...modes,
+        "Orbit",
+        "Aerial",
+        "Establishing",
+        "Medium",
+        "Wide",
+        "Top down",
+        "Low angle",
+        "Over shoulder",
+      ]
+    : [...modes, "Orbit", "Aerial"];
+  const is3d = [
+    "aircraft",
+    "vehicle",
+    "character",
+    "model",
+    "engineering",
+  ].includes(s.template);
   async function still() {
     const frame = Math.max(0, Math.round((t - length(p, i)) * p.settings.fps));
     try {
@@ -301,8 +327,15 @@ export function Inspector() {
     person = p.characters.find((c) => c.id === obj?.asset_id);
   const element = (asset_id: string, animation: string) =>
     patch({
+      ...(s.cinematic && obj && animation !== obj.animation
+        ? {
+            actions: s.actions?.filter((a) => a.target !== obj.id),
+            tracks: s.tracks?.filter((tr) => tr.target !== obj.id),
+          }
+        : {}),
       objects: [
         {
+          ...obj,
           id: obj?.id || id(),
           asset_id,
           position: obj?.position || [0, 0, s.template === "aircraft" ? 4 : 0],
@@ -402,6 +435,59 @@ export function Inspector() {
         </Section>
         {is3d && (
           <Section name="3D scene" icon={<Box />}>
+            {!s.cinematic && (
+              <button
+                className="secondary"
+                onClick={() =>
+                  patch({
+                    cinematic: true,
+                    objects: obj
+                      ? s.objects
+                      : [
+                          {
+                            id: id(),
+                            asset_id: s.asset_id || s.template,
+                            animation:
+                              {
+                                character: "stand",
+                                vehicle: "drive",
+                                aircraft: "bank",
+                              }[s.template] || "static",
+                            position: [0, 0, 0],
+                          },
+                        ],
+                  })
+                }
+              >
+                Enable cinematic 3D
+              </button>
+            )}
+            {s.cinematic && s.template === "vehicle" && (
+              <Field label="Vehicle">
+                <Select
+                  value={obj?.asset_id || "vehicle"}
+                  options={[
+                    ["vehicle", "Car"],
+                    ["ship", "Ship"],
+                    ["truck", "Truck"],
+                  ]}
+                  onChange={(v) => element(v, "drive")}
+                />
+              </Field>
+            )}
+            {s.cinematic && (
+              <Field label="World light">
+                <Select
+                  options={[["", "Procedural"], ...options(assets, "texture")]}
+                  value={s.environment.hdri || ""}
+                  onChange={(v) =>
+                    patch({
+                      environment: { ...s.environment, hdri: v || null },
+                    })
+                  }
+                />
+              </Field>
+            )}
             <Field label="Environment">
               <Select
                 options={[
@@ -411,6 +497,16 @@ export function Inspector() {
                   "office",
                   "road",
                   "ocean",
+                  ...(s.cinematic
+                    ? [
+                        "corridor",
+                        "residential",
+                        "hangar",
+                        "industrial",
+                        "tunnel",
+                        "desert",
+                      ]
+                    : []),
                 ]}
                 value={s.environment.preset}
                 onChange={(preset) =>
@@ -438,7 +534,7 @@ export function Inspector() {
                       ),
                     ]}
                     value={obj?.asset_id || "character"}
-                    onChange={(v) => element(v, "wave")}
+                    onChange={(v) => element(v, obj?.animation || "wave")}
                   />
                 </Field>
                 {person && (
@@ -471,36 +567,118 @@ export function Inspector() {
                       skin: "#a97458",
                     };
                     edit({ characters: [...p.characters, actor] });
-                    element(actor.id, "wave");
+                    element(actor.id, obj?.animation || "wave");
                   }}
                 >
                   + New character
                 </button>
               </>
             )}
-            <Field label="Action">
-              <Select
-                value={
-                  obj?.animation ||
-                  { aircraft: "bank", vehicle: "drive", character: "wave" }[
-                    s.template
-                  ] ||
-                  "orbit"
-                }
-                options={[
-                  "static",
-                  "orbit",
-                  ...({
-                    aircraft: ["bank", "taxi", "cruise"],
-                    character: ["walk", "run", "wave"],
-                    vehicle: ["drive"],
-                  }[s.template] || []),
-                ]}
-                onChange={(v) =>
-                  element(obj?.asset_id || s.asset_id || s.template, v)
-                }
-              />
-            </Field>
+            {s.cinematic &&
+              s.template === "character" &&
+              obj &&
+              options(assets, "animation").length > 0 && (
+                <Field label="BVH motion">
+                  <Select
+                    options={[
+                      ["", "Procedural"],
+                      ...options(assets, "animation"),
+                    ]}
+                    value={obj.clip_id || ""}
+                    onChange={(v) =>
+                      patch({
+                        objects: [
+                          { ...obj, clip_id: v || undefined },
+                          ...s.objects.slice(1),
+                        ],
+                        actions: s.actions?.filter((a) => a.target !== obj.id),
+                        tracks: s.tracks?.filter((tr) => tr.target !== obj.id),
+                      })
+                    }
+                  />
+                </Field>
+              )}
+            {s.cinematic && s.actions?.length
+              ? s.actions.map((action, index) => (
+                  <Field key={index} label={action.start.toFixed(1) + " s"}>
+                    <Select
+                      value={action.kind}
+                      options={[
+                        "stand",
+                        "walk",
+                        "sit",
+                        "rise",
+                        "look",
+                        "point",
+                        "hold",
+                        "reach",
+                        "turn",
+                        "wave",
+                      ]}
+                      onChange={(v) =>
+                        patch({
+                          actions: s.actions?.map((a) =>
+                            a === action
+                              ? {
+                                  ...a,
+                                  kind: v,
+                                  ...(v === "walk"
+                                    ? { distance: action.end - action.start }
+                                    : {}),
+                                }
+                              : a,
+                          ),
+                        })
+                      }
+                    />
+                  </Field>
+                ))
+              : !obj?.clip_id && (
+                  <Field label="Action">
+                    <Select
+                      value={
+                        obj?.animation ||
+                        {
+                          aircraft: "bank",
+                          vehicle: "drive",
+                          character: "wave",
+                        }[s.template] ||
+                        "orbit"
+                      }
+                      options={[
+                        "static",
+                        "orbit",
+                        ...({
+                          engineering: ["explode"],
+                          aircraft: [
+                            "bank",
+                            "taxi",
+                            "cruise",
+                            ...(s.cinematic ? ["takeoff"] : []),
+                          ],
+                          character: s.cinematic
+                            ? [
+                                "walk",
+                                "sit",
+                                "stand",
+                                "rise",
+                                "look",
+                                "reach",
+                                "hold",
+                                "point",
+                                "turn",
+                                "wave",
+                              ]
+                            : ["walk", "run", "wave"],
+                          vehicle: ["drive"],
+                        }[s.template] || []),
+                      ]}
+                      onChange={(v) =>
+                        element(obj?.asset_id || s.asset_id || s.template, v)
+                      }
+                    />
+                  </Field>
+                )}
           </Section>
         )}
         {s.template === "route" && (
@@ -582,8 +760,15 @@ export function Inspector() {
                 <Select
                   label="Camera movement"
                   value={cam.preset}
-                  options={is3d ? [...modes, "Orbit", "Aerial"] : modes}
-                  onChange={(preset) => patch({ camera: { ...cam, preset } })}
+                  options={is3d ? views : modes}
+                  onChange={(preset) =>
+                    cameraEdit({
+                      ...cam,
+                      preset,
+                      position: null,
+                      end_position: null,
+                    })
+                  }
                 />
               </Field>
               <Field label="Focal length">
@@ -592,9 +777,7 @@ export function Inspector() {
                   value={cam.focal_length_mm}
                   min={18}
                   max={120}
-                  change={(v) =>
-                    patch({ camera: { ...cam, focal_length_mm: v } })
-                  }
+                  change={(v) => cameraEdit({ ...cam, focal_length_mm: v })}
                   unit=" mm"
                 />
               </Field>
@@ -604,7 +787,7 @@ export function Inspector() {
                     label="Aperture"
                     value={cam.aperture || 0}
                     max={22}
-                    change={(v) => patch({ camera: { ...cam, aperture: v } })}
+                    change={(v) => cameraEdit({ ...cam, aperture: v })}
                   />
                 </Field>
               )}
@@ -622,6 +805,9 @@ export function Inspector() {
                     "Overcast",
                     "Moonlight",
                     "Studio",
+                    ...(s.cinematic
+                      ? ["Industrial", "Hangar", "Night exterior", "Volumetric"]
+                      : []),
                   ]}
                   onChange={(preset) =>
                     patch({ lighting: { ...light, preset } })
@@ -668,12 +854,20 @@ export function Inspector() {
                 <span>{sh.start.toFixed(2)}s</span>
                 <Select
                   value={sh.camera.preset}
-                  options={is3d ? [...modes, "Orbit", "Aerial"] : modes}
+                  options={is3d ? views : modes}
                   onChange={(v) =>
                     patch({
                       shots: s.shots.map((a, j) =>
                         j === k
-                          ? { ...a, camera: { ...a.camera, preset: v } }
+                          ? {
+                              ...a,
+                              camera: {
+                                ...a.camera,
+                                preset: v,
+                                position: null,
+                                end_position: null,
+                              },
+                            }
                           : a,
                       ),
                     })

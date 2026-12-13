@@ -40,7 +40,16 @@ def unpack(path):
                     raise ValueError("Checksum mismatch")
                 tmp.replace(target)
                 library.save(
-                    library.inspect(target, a.id, a.name, a.license, a.source, a.tags)
+                    library.inspect(
+                        target,
+                        a.id,
+                        a.name,
+                        a.license,
+                        a.source,
+                        a.tags,
+                        a.commercial_use,
+                        a.up_axis,
+                    )
                 )
             finally:
                 tmp.unlink(missing_ok=True)

@@ -60,13 +60,11 @@ test("script, scene templates, references and import", async ({ page }) => {
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await button("Assets").click();
   await button("Import").click();
-  await page
-    .getByLabel("Choose file")
-    .setInputFiles({
-      name: "illustration.png",
-      mimeType: "image/png",
-      buffer: await page.screenshot(),
-    });
+  await page.getByLabel("Choose file").setInputFiles({
+    name: "illustration.png",
+    mimeType: "image/png",
+    buffer: await page.screenshot(),
+  });
   await page.getByPlaceholder("Original source").fill("Local test");
   await page
     .getByPlaceholder("Licence or rights owner")
@@ -91,4 +89,29 @@ test("narrow viewport", async ({ page }) => {
   await page.getByLabel("Close", { exact: true }).click();
   await page.getByLabel("Inspector panel").click();
   await expect(page.getByRole("dialog").getByLabel("Scene name")).toBeVisible();
+});
+test("open, retime, render and scrub a multi-camera study", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await button("Add scene").click();
+  await button("Fan module").click();
+  await expect(page.getByLabel("Duration", { exact: true })).toHaveValue("10");
+  await page.getByLabel("Duration", { exact: true }).fill("1");
+  await page.getByLabel("Duration", { exact: true }).press("Enter");
+  await expect(button("Saved locally")).toBeVisible();
+  await button("Render 3D preview").click();
+  await expect(
+    page.locator(".job").filter({ hasText: "The fan module" }).first(),
+  ).toContainText("complete", { timeout: 30000 });
+  await button("Editor").click();
+  const frame = page.locator(".visual img");
+  await expect(frame).toHaveAttribute("src", /\/api\/frames\/.+\/0$/);
+  await button("Play").click();
+  await expect(frame).toHaveAttribute("src", /\/api\/frames\/.+\/[1-9]/);
+  await expect
+    .poll(() => frame.evaluate((el: HTMLImageElement) => el.naturalWidth))
+    .toBe(640);
 });

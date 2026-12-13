@@ -8,3 +8,9 @@
 - Blender is external GPL software. FFmpeg licence terms depend on the build and enabled codecs. The tested build uses libx264. Distribution of external tools, native libraries, modified Blender integrations and H.264/AAC patent obligations requires separate review. No external program binaries are bundled in the source archive.
 - Imported media must have a source and licence. Those fields record user assertions. The software does not establish ownership, consent or authenticity. The original source and checksum remain in the package manifest. Duplicate bytes reuse the first record. Clear model, texture, recording, geographic data and other publishing rights independently.
 - Source verification is editorial. Each verified-event scene needs a linked, reviewed citation. All exports retain an illustration, reconstruction or speculative reconstruction label. A generated depiction of a verified event is still a reconstruction.
+
+## Meridian studies
+
+The investigator, M-07, fan, sets and trajectories in A through D are original procedural work. They use no external model, image or audio files. The generated footage depicts a fictional commissioning trial. The renderer uses DejaVu Sans for disclosure text.
+
+The optional [Desk Lamp Arm 01](https://polyhaven.com/a/desk_lamp_arm_01) by Kuutti Siitonen and Yann Kervran is a separate import check. The individual asset listing specifies [CC0](https://polyhaven.com/license), including commercial use and redistribution of the asset files. The lamp package includes only the model and associated textures, with attribution and hashes in [the manifest](../assets/licences.json). No site artwork or unrelated assets are included. The 1k glTF import reported no skeletal clips.

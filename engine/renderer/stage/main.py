@@ -1,0 +1,388 @@
+"""Blender-only stage compiler. Bake independent motion and shot cameras once."""
+
+import itertools
+import json
+import math
+import random
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import bpy
+from mathutils import Vector
+
+job = json.loads(Path(sys.argv[sys.argv.index("--") + 1]).read_text())
+s = job["scene"]
+cfg = job["settings"]
+bpy.ops.wm.read_factory_settings(use_empty=True)
+from kit import (
+    add,
+    aim,
+    box,
+    channels,
+    key,
+    light,
+    mat,
+    pivot,
+    ramp,
+    scene,
+    smooth,
+    zero,
+)
+
+fps = cfg["fps"]
+length = job["length"]
+end = max(1, length - 1)
+random.seed(s["seed"])
+scene.render.engine = "CYCLES"
+scene.cycles.samples = cfg["samples"]
+fast = cfg["profile"] == "Preview"
+scene.cycles.use_denoising = not fast and cfg["samples"] > 2
+scene.cycles.max_bounces = 1 if fast else 5
+scene.cycles.diffuse_bounces = 0 if fast else 2
+scene.cycles.use_adaptive_sampling = False
+scene.cycles.use_light_tree = True
+scene.render.use_persistent_data = True
+scene.render.image_settings.file_format = "PNG"
+scene.render.image_settings.color_mode = "RGB"
+scene.render.image_settings.compression = 12
+scene.render.use_motion_blur = cfg["motion_blur"]
+scene.render.fps = fps
+scene.render.resolution_x, scene.render.resolution_y = job["size"]
+scene.render.resolution_percentage = 100
+scene.frame_start = 0
+scene.frame_end = end
+scene.view_settings.view_transform = "AgX"
+scene.view_settings.look = "AgX - Medium High Contrast"
+scene.render.film_transparent = False
+scene["continuity"] = s["continuity"]
+scene["seed"] = s["seed"]
+if cfg["backend"] == "GPU":
+    prefs = bpy.context.preferences.addons["cycles"].preferences
+    for backend in ["OPTIX", "CUDA", "HIP", "METAL", "ONEAPI"]:
+        try:
+            prefs.compute_device_type = backend
+            prefs.refresh_devices()
+            if not any(d.type == backend for d in prefs.devices):
+                continue
+            for d in prefs.devices:
+                d.use = d.type == backend
+            scene.cycles.device = "GPU"
+            break
+        except TypeError:
+            continue
+elif cfg["backend"] == "EEVEE":
+    scene.render.engine = "BLENDER_EEVEE_NEXT"
+    scene.eevee.taa_render_samples = cfg["samples"]
+
+with (Path(job["cache"]) / "blender.log").open("a") as output:
+    print(
+        "Stage render device",
+        scene.render.engine,
+        scene.cycles.device if scene.render.engine == "CYCLES" else "",
+        file=output,
+    )
+
+tracks = {(tr["target"], tr["channel"]): tr["keys"] for tr in s["tracks"]}
+
+
+def evaluate(target, channel, t, default):
+    keys = tracks.get((target, channel))
+    if not keys:
+        return Vector(default)
+    if t <= keys[0]["time"]:
+        return Vector(keys[0]["value"])
+    for a, b in itertools.pairwise(keys):
+        if t < b["time"]:
+            u = (t - a["time"]) / (b["time"] - a["time"])
+            mode = a["interpolation"]
+            return Vector(a["value"]).lerp(
+                Vector(b["value"]),
+                smooth(u) if mode == "smooth" else 0 if mode == "hold" else u,
+            )
+    return Vector(keys[-1]["value"])
+
+
+env = s["environment"]["preset"]
+preset = s["lighting"]["preset"]
+power = s["lighting"]["intensity"] / 100
+inside = env in ("office", "corridor", "residential", "hangar", "industrial", "tunnel")
+world = scene.world = bpy.data.worlds.new("Meridian")
+world.use_nodes = True
+world.cycles.sampling_method = "NONE" if fast else "AUTOMATIC"
+tree = world.node_tree
+bg = tree.nodes["Background"]
+coord = tree.nodes.new("ShaderNodeTexCoord")
+if job["hdri"]:
+    envmap = tree.nodes.new("ShaderNodeTexEnvironment")
+    envmap.image = bpy.data.images.load(job["hdri"], check_existing=True)
+    sky = envmap.outputs[0]
+elif (
+    preset in ("Moonlight", "Night exterior")
+    or s["environment"]["time_of_day"] == "night"
+):
+    sky = ramp(
+        tree,
+        channels(tree, coord.outputs["Normal"]),
+        [(0, "060c22"), (0.43, "253967"), (0.51, "466282"), (1, "151e32")],
+    )
+elif preset in ("Daylight", "Overcast"):
+    sky = ramp(
+        tree,
+        channels(tree, coord.outputs["Normal"]),
+        [
+            (0, "7395c1" if preset == "Daylight" else "787f90"),
+            (0.46, "f1f4ff"),
+            (0.58, "b5d2db"),
+            (1, "495161"),
+        ],
+    )
+elif env == "studio" and fast:
+    sky = ramp(
+        tree,
+        channels(tree, coord.outputs["Generated"]),
+        [
+            (0, "08121b"),
+            (0.43, "041120"),
+            (0.64, "19374b"),
+            (0.85, "061523"),
+            (1, "102033"),
+        ],
+    )
+elif env == "studio":
+    sky = ramp(
+        tree,
+        channels(tree, coord.outputs["Generated"]),
+        [
+            (0, "12253b"),
+            (0.16, "315876"),
+            (0.27, (1.5, 2.4, 3)),
+            (0.34, "1a344a"),
+            (0.49, "0b1826"),
+            (0.55, "20374a"),
+            (0.69, (1.2, 1.5, 1.8)),
+            (0.83, "102035"),
+            (1, "050810"),
+        ],
+    )
+else:
+    sky = ramp(
+        tree,
+        channels(tree, coord.outputs["Normal"]),
+        [
+            (0, "17304b"),
+            (0.27, "316a97"),
+            (0.36, "739bd3"),
+            (0.417, "f0aaa0"),
+            (0.475, (4, 1.47, 0.55)),
+            (0.5, (3, 2.1, 1.16)),
+            (0.56, "b28983"),
+            (1, "35374e"),
+        ],
+    )
+tree.links.new(sky, bg.inputs[0])
+bg.inputs[1].default_value = power
+warm = {
+    "Golden hour": "ffce91",
+    "Low key": "fbb777",
+    "Industrial": "ffdbb4",
+    "Hangar": "ffe1ad",
+    "Moonlight": "95bded",
+    "Night exterior": "698ebc",
+    "Cool dusk": "8fa5dd",
+    "Volumetric": "d3e3ff",
+}.get(preset, "eff8ff")
+if env == "studio":
+    if fast and job["models"]:
+        light("Broad key", "AREA", (2, -4, 5), warm, 760 * power, 3.2, (0, 0, 1.4))
+        light("Return", "AREA", (-3, 2, 4), "b1ddff", 620 * power, 2.5, (0, 0, 1.3))
+        light("Fill", "AREA", (-3, -3, 3), "ffe5ce", 420 * power, 3, (0, 0, 1.1))
+        box("Plinth", (0, 0, -0.04), (100, 100, 0.08), mat("24344a"))
+    elif fast:
+        light("Key strip", "SUN", (-4, -2, 5), warm, 1.28 * power, 0.016)
+    else:
+        light("Key strip", "AREA", (-3, -3, 4), warm, 630 * power, 4)
+        light("Glacial rim", "AREA", (3, 3, 2), "72cfff", 960 * power, 3)
+        light("Edge", "AREA", (-1, 1, -3), "ffa157", 320 * power, 2)
+        box("Shadow deck", (0, 0, -1.83), (100, 100, 0.08), mat("142338", 0.4, 0.34, 2))
+    scene.view_settings.exposure = 0.45
+elif inside:
+    import interiors
+
+    interiors.build(s, evaluate, fps, length, power, warm)
+else:
+    import exterior
+
+    exterior.build(s, evaluate, fps, length, power, warm, cfg)
+if not fast and (preset == "Volumetric" or s["environment"]["weather"] == "fog"):
+    mist = bpy.data.materials.new("Airborne mist")
+    mist.use_nodes = True
+    nodes = mist.node_tree.nodes
+    nodes.remove(nodes.get("Principled BSDF"))
+    volume = nodes.new("ShaderNodeVolumeScatter")
+    volume.inputs["Density"].default_value = 0.019 if inside else 0.00075
+    volume.inputs["Anisotropy"].default_value = 0.31
+    mist.node_tree.links.new(
+        volume.outputs[0], nodes["Material Output"].inputs["Volume"]
+    )
+    box("Light shafts", (0, 0, 0), (300, 60, 20) if inside else (7200, 7200, 500), mist)
+for lamp in list(bpy.data.lights):
+    if lamp.type == "SUN" and preset == "Overcast":
+        lamp.angle = 0.75
+    if lamp.type == "SUN" and preset in ("Night exterior", "Moonlight"):
+        lamp.energy *= 0.25
+    if ("set", "light") in tracks:
+        start = lamp.energy
+        for f in range(length):
+            lamp.energy = start * evaluate("set", "light", f / fps, (1, 0, 0))[0]
+            key(lamp, f, "energy")
+roots = {}
+defaults = {}
+for obj in s["objects"]:
+    oid = obj["id"]
+    asset = obj["asset_id"]
+    root = roots[oid] = pivot(oid, obj["position"])
+    root.scale = (obj["scale"],) * 3
+    root.rotation_euler = obj["rotation"]
+
+    def sample(channel, t, default=zero, target=oid):
+        return evaluate(target, channel, t, default)
+
+    for channel in ("location", "rotation"):
+        if (oid, channel) in tracks:
+            for f in range(length):
+                attr = "location" if channel == "location" else "rotation_euler"
+                setattr(root, attr, sample(channel, f / fps))
+                key(root, f, attr)
+    if asset == "turbine":
+        import turbine
+
+        defaults[oid] = turbine.build(root, sample, fps, length)
+    elif asset == "aircraft":
+        import aircraft
+
+        defaults[oid] = aircraft.build(root, sample, fps, length, obj, cfg)
+    elif asset in job["characters"] or asset == "character":
+        import human
+
+        defaults[oid] = human.build(root, obj, job, sample, fps, length)
+    elif asset in job["models"]:
+        import imports
+
+        defaults[oid] = imports.place(job["models"][asset], root, job["axes"][asset])
+    else:
+        import ground
+
+        defaults[oid] = ground.build(root, obj, sample, fps, length)
+
+if fast and not job["hdri"]:
+    from kit import preview_surface
+
+    for m in bpy.data.materials:
+        if (
+            m.use_nodes
+            and m.name[0] in "0123456789abcdef#"
+            and not any(n.type == "TEX_IMAGE" for n in m.node_tree.nodes)
+        ):
+            preview_surface(m, env == "studio")
+    scene.cycles.max_bounces = 0
+cuts = [(round(x["start"] * fps), x["camera"]) for x in s["shots"]]
+if not cuts or cuts[0][0] > 0:
+    cuts.insert(0, (0, s["camera"]))
+cameras = {}
+for i, (start, c) in enumerate(cuts):
+    stop = cuts[i + 1][0] if i + 1 < len(cuts) else length
+    target = c["target"] or next(iter(roots))
+    subject = roots[target]
+    offset, distance = defaults[target]
+    distance *= subject.scale[0] * (1.6 if cfg["vertical"] else 1)
+    mode = c["preset"]
+    lens = c["focal_length_mm"]
+    data = bpy.data.cameras.new(mode)
+    data.lens = lens
+    data.clip_end = 20000
+    data.clip_start = 0.025
+    cam = add(f"{i + 1:02} {mode}", data)
+    cameras[start] = cam
+    marker = scene.timeline_markers.new(cam.name, frame=start)
+    marker.camera = cam
+    data.dof.use_dof = c["aperture"] > 0
+    if data.dof.use_dof:
+        data.dof.aperture_fstop = c["aperture"]
+    anchor = None
+    for f in range(start, stop):
+        scene.frame_set(f)
+        u = smooth((f - start) / max(1, stop - 1 - start))
+        angle = -0.45
+        if mode == "Orbit":
+            angle = -1.15 + u * 1.8
+        if mode.startswith("Pan"):
+            angle = (0.5 - u) * (1 if mode == "Pan left" else -1)
+        d = distance * {
+            "Establishing": 1.55,
+            "Wide": 1.26,
+            "Medium": 0.69,
+            "Close-up": 0.34,
+            "Dolly in": 1.26 - 0.45 * u,
+            "Dolly out": 0.81 + 0.45 * u,
+        }.get(mode, 1)
+        off = Vector(c["offset"]).lerp(Vector(c["end_offset"] or c["offset"]), u)
+        point = (
+            subject.matrix_world.translation + Vector(offset) * subject.scale[0] + off
+        )
+        if c["position"]:
+            pos = Vector(c["position"]).lerp(
+                Vector(c["end_position"] or c["position"]), u
+            )
+            if c["follow"]:
+                pos += subject.matrix_world.translation
+        else:
+            delta = Vector((math.sin(angle), -math.cos(angle), 0.24))
+            delta = Vector(
+                {
+                    "Aerial": (0.3, -0.9, 1.2),
+                    "Low angle": (0.6, -1, -0.18),
+                    "Top down": (0, -0.001, 1),
+                    "Over shoulder": (-0.55, -0.2, 0.14),
+                }.get(mode, delta)
+            )
+            # Keep generated moves under the roof and inside the tunnel bore.
+            # Operator-specified paths above remain authoritative.
+            if env == "tunnel":
+                delta = Vector((-0.93, -0.29, 0.16))
+            if env in ("office", "corridor", "residential") and mode == "Tracking shot":
+                delta = Vector((-0.12, -1, 0.08))
+            pos = point + delta * d
+            if env == "tunnel":
+                pos.y = min(3.45, max(-3.45, pos.y))
+                pos.z = min(3.65, pos.z)
+            elif env == "hangar":
+                pos.z = min(11, pos.z)
+            elif inside:
+                pos.z = min(2.69, pos.z)
+        if mode == "Static" and not c["position"]:
+            if anchor is None:
+                anchor = (pos.copy(), point.copy())
+            pos, point = anchor[0].copy(), anchor[1]
+        pos.z = max(0.08, pos.z) + c["shake"] * 0.01 * math.sin(32 * f / fps)
+        cam.location = pos
+        aim(cam, point)
+        key(cam, f, "location", "rotation_euler")
+        if data.dof.use_dof:
+            data.dof.focus_distance = c["focus_distance"] or (pos - point).length
+            key(data.dof, f, "focus_distance")
+scene.camera = cameras[0]
+scene.frame_set(0)
+cache = Path(job["cache"])
+out = Path(job["out"])
+scene.render.filepath = "//frames/"
+bpy.context.preferences.filepaths.save_version = 0
+if job["models"] or job["hdri"]:
+    bpy.ops.file.pack_all()
+bpy.ops.wm.save_as_mainfile(filepath=str(cache / "scene.blend"), compress=True)
+for f in job["frames"]:
+    scene.frame_set(f)
+    scene.camera = cameras[max(j for j in cameras if j <= f)]
+    scene.render.filepath = str(out / f"{f}.png")
+    bpy.ops.render.render(write_still=True)
+    (out / f"{f}.ready").touch()

@@ -1,6 +1,6 @@
 # CineForge Studio
 
-CineForge is an offline-first documentary editor and render engine. This version is an early working release for a single editor on a trusted machine. It can turn a script and assets into a playable MP4. The procedural 3D templates are for blocking and previs. See [capabilities and limits](docs/STATUS.md) before planning a production.
+CineForge is an offline-first documentary editor and render engine. This version is an early working release for a single editor on a trusted machine. It can turn a script and assets into a playable MP4. The Meridian studies include a rigged investigator, a passenger aircraft and an exploded fan assembly. See [verified progress and limits](DEVELOPMENT_STATUS.md) and [the cinematic renderer guide](docs/PHASE2.md).
 
 ## Run the studio
 
@@ -23,6 +23,14 @@ python -m uvicorn apps.api.main:app --host 127.0.0.1 --port 3000
 ```
 
 Open [the studio](http://127.0.0.1:3000) in a modern browser. After installation no network service, account, model or API key is needed. Runtime fonts, illustrations and a public-domain land layer ship with the code. For a limited Intel laptop, use Preview, 12 fps, CPU and two samples. Check a single frame before committing to a long render. 4K scenes can consume large amounts of disk and RAM.
+
+## Render the Phase 2 documentary
+
+Open **Add scene → Full cut** for a new copy of the Meridian project, or run the standalone command below after installing the Python requirements and external tools. The fictional 40-second cut uses 480 Blender frames at 640 × 360 and 12 fps. A clean render creates three editable scenes. Use [the reproduction guide](docs/PHASE2.md) for individual projects, contact sheets, benchmarks and model import.
+
+```sh
+python -m engine templates/phase2/D.json scratch-outputs/D.mp4
+```
 
 ## Edit and render
 

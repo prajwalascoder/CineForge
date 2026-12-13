@@ -232,6 +232,32 @@ function Script() {
   );
 }
 
+function Studies() {
+  return (
+    <>
+      <b>Meridian · Open a new 3D project</b>
+      <div className="row" style={{ flexWrap: "wrap" }}>
+        {["Office", "Flight", "Fan module", "Full cut"].map((title, i) => (
+          <button
+            key={title}
+            className="secondary"
+            onClick={() =>
+              safely(async () => {
+                await flush();
+                const template = await api<Project>("studies/" + "ABCD"[i]);
+                loadProject(
+                  await api("projects", { ...template, id: id(), revision: 0 }),
+                );
+              })
+            }
+          >
+            {title}
+          </button>
+        ))}
+      </div>
+    </>
+  );
+}
 function Library({ action }: { action?: "New scene" | "Replace visual" }) {
   const { assets, p, t } = useStore(),
     s = p.scenes[locate(p, t)];
@@ -273,6 +299,7 @@ function Library({ action }: { action?: "New scene" | "Replace visual" }) {
     <div className="stack">
       {action && (
         <>
+          {action === "New scene" && <Studies />}
           <p>Choose a template or a visual from your library.</p>
           <div className="templates">
             {[
@@ -373,7 +400,15 @@ function Library({ action }: { action?: "New scene" | "Replace visual" }) {
             <audio controls src={media(selected.id)} />
           )}
           <p>
-            {selected.source} · {selected.license}
+            {selected.source} · {selected.license} · Commercial use{" "}
+            {selected.commercial_use}
+            {["model", "animation"].includes(selected.category) && (
+              <>
+                <br />
+                {selected.textures?.length} textures · {selected.bones?.length}{" "}
+                bones · {selected.animations?.join(", ") || "No clips"}
+              </>
+            )}
           </p>
           <small className="mono break-all">SHA-256 {selected.checksum}</small>
           <div className="row">
@@ -428,10 +463,21 @@ async function upload(
   license: string,
   source: string,
   tags: string,
+  commercial_use = "unknown",
+  axis = "AUTO",
+  sidecars: File[] = [],
 ) {
   const form = new FormData();
-  for (const [k, v] of Object.entries({ file, license, source, tags }))
+  for (const [k, v] of Object.entries({
+    file,
+    license,
+    source,
+    tags,
+    commercial_use,
+    axis,
+  }))
     form.append(k, v);
+  sidecars.forEach((f) => form.append("sidecars", f));
   const asset = await api<Asset>("assets", form);
   set({ assets: await api("assets") });
   return asset;
@@ -441,13 +487,16 @@ function Import() {
     [license, L] = useState(""),
     [source, S] = useState(""),
     [tags, T] = useState(""),
+    [rights, R] = useState("unknown"),
+    [up, U] = useState("AUTO"),
+    [files, G] = useState<File[]>([]),
     [busy, B] = useState(false);
   async function submit() {
     if (!file || !license.trim() || !source.trim())
       return notify("Choose a file and provide its source and licence.");
     B(true);
     try {
-      const a = await upload(file, license, source, tags);
+      const a = await upload(file, license, source, tags, rights, up, files);
       page("Assets");
       notify(a.name + " is in your library.");
     } finally {
@@ -483,6 +532,27 @@ function Import() {
         value={tags}
         onChange={(e) => T(e.target.value)}
       />
+      <Field label="Commercial use">
+        <Select
+          options={["unknown", "allowed", "restricted"]}
+          value={rights}
+          onChange={R}
+        />
+      </Field>
+      {file?.name.match(/\.(obj|bvh)$/i) && (
+        <Field label="Up axis">
+          <Select options={["AUTO", "Y", "Z"]} value={up} onChange={U} />
+        </Field>
+      )}
+      {file?.name.match(/\.gltf$/i) && (
+        <Field label="Buffers and textures">
+          <input
+            type="file"
+            multiple
+            onChange={(e) => G(Array.from(e.target.files || []))}
+          />
+        </Field>
+      )}
       <button
         className="primary"
         disabled={busy}
@@ -644,11 +714,11 @@ function Output({ exporting }: { exporting: boolean }) {
           onChange={(profile) =>
             change({
               profile,
-              ...(profile === "Preview"
-                ? { fps: 12, samples: 2 }
-                : cfg.fps === 12
-                  ? { fps: 24 }
-                  : {}),
+              fps: profile === "Preview" ? 12 : 24,
+              samples:
+                { Preview: 2, "720p": 8, "1080p": 32, "1440p": 48, "4K": 64 }[
+                  profile
+                ] || 8,
             })
           }
         />
@@ -680,7 +750,18 @@ function Output({ exporting }: { exporting: boolean }) {
           onChange={(backend) => change({ backend })}
         />
       </Field>
-      <Field label="Cycles samples">
+      <Field label="Geometry detail">
+        <Select
+          value={cfg.lod || "auto"}
+          options={[
+            ["auto", "Automatic"],
+            ["proxy", "Proxy"],
+            ["full", "Full"],
+          ]}
+          onChange={(lod) => change({ lod })}
+        />
+      </Field>
+      <Field label="Render samples">
         <Input
           label="Cycles samples"
           value={cfg.samples}
@@ -956,6 +1037,7 @@ function ProjectDialog() {
         >
           Create project
         </button>
+        <Studies />
         <label className="filelink">
           Import project JSON
           <input

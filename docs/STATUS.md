@@ -1,6 +1,6 @@
 # CineForge Studio 0.1 verification and scope
 
-This is a functional first release. The master specification describes a larger production system. This document distinguishes working paths, narrowly tested paths and future work.
+This historical report covers Phase 1. See [current status](../DEVELOPMENT_STATUS.md) for Phase 2. The master specification describes a larger production system. This document distinguishes working paths, narrowly tested paths and future work.
 
 ## Verification performed
 

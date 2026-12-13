@@ -1,6 +1,7 @@
 import { create } from "zustand";
 export type Settings = {
   profile: string;
+  lod?: string;
   fps: number;
   vertical: boolean;
   samples: number;
@@ -13,10 +14,13 @@ export type Camera = {
   focal_length_mm: number;
   aperture?: number;
   shake?: number;
+  position?: number[] | null;
+  end_position?: number[] | null;
 };
 export type Thing = {
   id: string;
   asset_id: string;
+  clip_id?: string;
   animation: string;
   position: number[];
   color?: string;
@@ -36,14 +40,29 @@ export type Scene = {
   purpose: string;
   historical_context: string;
   classification: string;
-  environment: { preset: string; weather: string; time_of_day: string };
+  cinematic?: boolean;
+  continuity?: string;
+  actions?: {
+    target: string;
+    kind: string;
+    start: number;
+    end: number;
+    blend: number;
+  }[];
+  tracks?: { target: string; channel: string; keys: { time: number }[] }[];
+  environment: {
+    hdri?: string | null;
+    preset: string;
+    weather: string;
+    time_of_day: string;
+  };
   sources: string[];
   camera: Camera;
   lighting: { preset: string; intensity: number };
   transition: string;
   overlay: string;
   objects: Thing[];
-  shots: { start: number; camera: Camera }[];
+  shots: { duration?: number | null; start: number; camera: Camera }[];
   route: number[][];
   theme: string;
   values: number[];
@@ -91,6 +110,10 @@ export type Asset = {
   thumbnail: string | null;
   source: string;
   license: string;
+  commercial_use?: string;
+  textures?: string[];
+  animations?: string[];
+  bones?: string[];
   duration: number;
   peaks: number[];
   tags: string[];
@@ -214,11 +237,13 @@ export const createScene = (
   classification: "Illustrative",
   environment: {
     preset:
-      template === "character"
-        ? "office"
-        : template === "vehicle"
-          ? "road"
-          : "mountains",
+      template === "model"
+        ? "studio"
+        : template === "character"
+          ? "office"
+          : template === "vehicle"
+            ? "road"
+            : "mountains",
     weather: "clear",
     time_of_day: "sunset",
   },
@@ -227,7 +252,14 @@ export const createScene = (
   transition: "Cut",
   overlay: "",
   sources: [],
-  objects: [],
+  cinematic: template === "model",
+  actions: [],
+  tracks: [],
+  continuity: "",
+  objects:
+    template === "model" && asset_id
+      ? [{ id: id(), asset_id, animation: "static", position: [0, 0, 0] }]
+      : [],
   shots: [],
   route:
     template === "route"
@@ -349,7 +381,47 @@ export function undo(redo = false) {
 export const sceneIndex = () => locate(state().p, state().t);
 export function patch(change: Partial<Scene>, index = sceneIndex()) {
   const { p, t } = state();
+  const original = p.scenes[index];
+  if (original.cinematic && change.cinematic !== false) {
+    if (
+      change.duration_seconds &&
+      change.duration_seconds !== original.duration_seconds
+    ) {
+      const ratio = change.duration_seconds / original.duration_seconds;
+      const scale = (v: number) =>
+        Math.min(change.duration_seconds!, v * ratio);
+      change = {
+        ...change,
+        shots: original.shots.map((sh) => ({ ...sh, start: scale(sh.start) })),
+        actions: original.actions?.map((a) => ({
+          ...a,
+          start: scale(a.start),
+          end: scale(a.end),
+          blend: Math.min(4, a.blend * ratio),
+        })),
+        tracks: original.tracks?.map((tr) => ({
+          ...tr,
+          keys: tr.keys.map((k) => ({ ...k, time: scale(k.time) })),
+        })),
+      };
+    }
+    if (change.shots) {
+      const shots = change.shots,
+        duration = change.duration_seconds ?? original.duration_seconds;
+      const frames = shots.map((sh) => Math.round(sh.start * p.settings.fps));
+      if (
+        new Set(frames).size !== frames.length ||
+        frames.some((f) => f >= Math.round(duration * p.settings.fps))
+      )
+        return notify("Allow at least one frame per camera cut.");
+      change.shots = shots.map((sh, i) => ({
+        ...sh,
+        duration: (shots[i + 1]?.start ?? duration) - sh.start,
+      }));
+    }
+  }
   if (
+    !original.cinematic &&
     change.duration_seconds &&
     p.scenes[index].shots.some((sh) => sh.start >= change.duration_seconds!)
   )
@@ -395,6 +467,10 @@ export function split() {
     s = p.scenes[i],
     cut = roundFrame(t - length(p, i), p.settings.fps),
     rem = roundFrame(s.duration_seconds - cut, p.settings.fps);
+  if (s.cinematic)
+    return notify(
+      "Use Shot sequence to cut cameras while preserving the animation.",
+    );
   if (Math.min(cut, rem) < 0.1)
     return notify("Move the playhead inside a scene to split it.");
   const scenes = [...p.scenes];
