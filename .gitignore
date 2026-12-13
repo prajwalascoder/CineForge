@@ -11,3 +11,16 @@ data/
 .env
 scratch-outputs/
 engine/renderer/stage/raster.bin
+.DS_Store
+.env.*
+!.env.example
+*.sqlite3
+*.sqlite3-*
+*.blend[0-9]*
+*.log
+/outputs/
+/render_cache/
+/downloads/
+/renders/
+/*.mp4
+/*.srt

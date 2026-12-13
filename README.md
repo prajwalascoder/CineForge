@@ -14,6 +14,7 @@ Use Python 3.12, Node 24 with npm, and FFmpeg with FFprobe, libx264 and AAC on P
 2. Install and build once.
 
 ```sh
+python scripts/check_repository_integrity.py
 python -m pip install -r requirements.txt
 npm --prefix apps/studio ci
 npm --prefix apps/studio run build
@@ -90,3 +91,7 @@ python -m scripts.check_profiles scratch-outputs
 The final command is a longer optional workload test. It encodes a repeating ten-minute test and short clips at all delivery sizes. Test output is disposable.
 
 [Release verification](docs/STATUS.md) · [Operation and data flow](docs/OPERATIONS.md) · [Licences and provenance](docs/LICENCES.md)
+
+## Repository checks
+
+Run from the checkout containing `.cineforge-root`. Enable the optional local guard with `git config --local core.hooksPath .githooks` if you have no existing hooks. The Git root contains one Python distribution and one npm package in apps/studio. Only synthetic trees under tests/fixtures/repository are exempt from source layout checks. See [the recovery inventory](docs/REPOSITORY_RECOVERY.md).
