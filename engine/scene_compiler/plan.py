@@ -14,10 +14,27 @@ class Segment:
     stop: int
     offset: int
     key: str
+    plate: str = ""
+    refresh: bool = False
 
 
-def renderer_revision(scene: Scene):
+def renderer_revision(scene: Scene, characters=()):
     """Invalidate affected image caches when the corresponding renderer changes."""
+    # Northwell sets were introduced with unlettered plates. Older sets baked
+    # their overlays into the render. Separate both variants on every set.
+    if scene.environment.preset == "gallery" or any(
+        c.wardrobe == "workwear" for c in characters
+    ):
+        return 33 if scene.direction else 34
+    if scene.environment.preset in (
+        "relief",
+        "powerhouse",
+        "section",
+        "hoist",
+    ):
+        return 22 if scene.direction else 32
+    if scene.direction:
+        return 31
     if scene.cinematic:
         return 24 if scene.template == "model" else 22
     return (
@@ -29,7 +46,13 @@ def renderer_revision(scene: Scene):
 
 def compile_plan(request: Render):
     p = request.project
-    files = dependencies(p)
+    # Missing media in another shot must not block a targeted repair.
+    selected = p
+    if request.scene_id:
+        selected = p.model_copy(
+            update={"scenes": [s for s in p.scenes if s.scene_id == request.scene_id]}
+        )
+    files = dependencies(selected)
     fps = p.settings.fps
     cursor = 0
     segments = []
@@ -41,9 +64,14 @@ def compile_plan(request: Render):
             end = n if request.last is None else min(n, request.last + 1 - offset)
             if end > start:
                 ids = {s.asset_id, s.environment.hdri, *[o.asset_id for o in s.objects]}
+                if s.projection:
+                    ids.update(s.projection.images)
+                if s.direction:
+                    ids.add(s.direction.depth_mask)
                 ids.update(o.clip_id for o in s.objects if o.clip_id)
                 hashes = {k: a.checksum for k, (a, _) in files.items() if k in ids}
                 data = s.model_dump(
+                    mode="json",
                     exclude={
                         "voice",
                         "trim",
@@ -52,26 +80,44 @@ def compile_plan(request: Render):
                         "historical_context",
                         "chapter",
                         "scene_id",
-                    }
+                    },
                 )
                 if s.template != "chart":
                     for key in ("chart", "values", "labels"):
                         data.pop(key)
                 if not p.settings.subtitles:
                     data.pop("narration")
+                cast = [c for c in p.characters if c.id in ids]
+                direction = data.pop("direction", None)
                 key = hashlib.sha256(
                     json.dumps(
                         [
-                            renderer_revision(s),
+                            renderer_revision(s, cast),
                             data,
-                            p.settings.model_dump(),
+                            p.settings.model_dump(mode="json"),
                             hashes,
-                            [c.model_dump() for c in p.characters if c.id in ids],
+                            [c.model_dump(mode="json") for c in cast],
                         ],
                         sort_keys=True,
                     ).encode()
                 ).hexdigest()
-                segments.append(Segment(s, n, start, end, cursor, key))
+                plate = key
+                if direction:
+                    finishing = [
+                        direction["graphics"],
+                        direction["style"] or p.style,
+                        direction["visual"],
+                        direction["fictional"],
+                        direction["depth_mask"],
+                    ]
+                    key = hashlib.sha256(
+                        json.dumps(
+                            ["northwell-1", plate, finishing], sort_keys=True
+                        ).encode()
+                    ).hexdigest()
+                segments.append(
+                    Segment(s, n, start, end, cursor, key, plate, request.refresh)
+                )
         cursor += n
     if not segments or (
         request.last is not None

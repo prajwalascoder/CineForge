@@ -1,0 +1,11 @@
+{
+  "id":"brief",
+  "name":"Northwell • Visual tests",
+  "fictional":true,
+  "beats":[
+    {"id":"entry","purpose":"Locate the station","subject":"Inlet map","action":"Trace the route","seconds":5,"style":"Geographical"},
+    {"id":"inside","purpose":"Check the gallery","subject":"Recovery crew","action":"Walk","seconds":4,"links":["entry"]},
+    {"id":"mechanism","purpose":"Separate the stages","subject":"Turbine assembly","action":"Explode the rotor","seconds":6,"style":"Engineering","links":["inside"]},
+    {"id":"comparison","purpose":"Compare the two drives","subject":"Primary","action":"Standby","values":[0,80],"seconds":4,"style":"Engineering","links":["mechanism"]}
+  ]
+}

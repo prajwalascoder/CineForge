@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
+  ClipboardCheck,
   Clapperboard,
   ScrollText,
   Boxes,
@@ -58,8 +59,10 @@ function Header() {
         <ChevronDown size={14} />
       </button>
       <nav>
-        {["Editor", "Script", "Assets", "Renders"].map((s, i) => {
-          const Tab = [Clapperboard, ScrollText, Boxes, Layers][i];
+        {["Editor", "Script", "Assets", "Renders", "Review"].map((s, i) => {
+          const Tab = [Clapperboard, ScrollText, Boxes, Layers, ClipboardCheck][
+            i
+          ];
           return (
             <button
               title={s}

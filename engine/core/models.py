@@ -209,13 +209,111 @@ class Environment(Model):
         "desert",
         "tunnel",
         "residential",
+        "relief",
+        "powerhouse",
+        "gallery",
+        "section",
+        "hoist",
     ] = "mountains"
     hdri: ID | None = None
     weather: Literal["clear", "clouds", "fog"] = "clear"
     time_of_day: Literal["day", "sunset", "night"] = "sunset"
 
 
+Style = Literal["Investigative", "Aviation", "Geographical", "Engineering"]
+Visual = Literal[
+    "reconstruction",
+    "human",
+    "establishing",
+    "technical",
+    "geography",
+    "vehicle",
+    "timeline",
+    "data",
+    "document",
+    "archive",
+    "parallax",
+]
+
+
+class Graphic(Model):
+    kind: Literal[
+        "title",
+        "label",
+        "measure",
+        "arrow",
+        "timeline",
+        "compare",
+        "highlight",
+        "region",
+        "route",
+        "document",
+        "counter",
+    ]
+    start: float = Field(default=0, ge=0)
+    end: float = Field(gt=0)
+    text: Name
+    detail: str = Field("", max_length=140)
+    target: ID | None = None
+    to: ID | None = None
+    position: tuple[float, float] = (0.06, 0.68)
+    points: list[tuple[float, float]] = Field(default_factory=list, max_length=512)
+    values: list[float] = Field(default_factory=list, max_length=32)
+
+    @model_validator(mode="after")
+    def check(self):
+        if self.end <= self.start or any(
+            not 0 <= x <= 1 for pair in [self.position, *self.points] for x in pair
+        ):
+            raise ValueError("Invalid graphic range or screen coordinates")
+        if self.kind in ("region", "route", "document") and len(self.points) < (
+            3 if self.kind == "region" else 2
+        ):
+            raise ValueError("Provide normalized screen points")
+        if self.kind in ("measure", "arrow") and not (self.target and self.to):
+            raise ValueError("Provide two projection targets")
+        if self.kind in ("counter", "compare") and len(self.values) != 2:
+            raise ValueError("Provide a pair of numbers")
+        return self
+
+
+class Direction(Model):
+    visual: Visual
+    subject: Name
+    action: Name
+    style: Style | None = None
+    required: list[ID] = []
+    links: list[ID] = []
+    graphics: list[Graphic] = []
+    review: Literal["Draft", "Needs improvement", "Approved", "Final rendered"] = (
+        "Draft"
+    )
+    note: str = ""
+    fictional: bool = False
+    depth_mask: ID | None = None
+
+
+class Projection(Model):
+    """Two photographs frozen in the first camera's frustum, distances in metres."""
+
+    foreground: ID
+    background: ID
+    near: float = Field(gt=0.03, lt=20000)
+    far: float = Field(gt=0.03, lt=20000)
+
+    @model_validator(mode="after")
+    def check(self):
+        if self.near >= self.far:
+            raise ValueError("Foreground must be nearer than background")
+        return self
+
+    @property
+    def images(self):
+        return (self.foreground, self.background)
+
+
 class Scene(Model):
+    projection: Projection | None = Field(None, exclude_if=lambda x: x is None)
     scene_id: ID = Field(default_factory=uid)
     title: Name
     chapter: str = ""
@@ -227,6 +325,7 @@ class Scene(Model):
     classification: Literal[
         "Illustrative", "Reconstruction", "Speculative", "Verified event"
     ] = "Illustrative"
+    direction: Direction | None = Field(None, exclude_if=lambda x: x is None)
     template: Literal[
         "photo",
         "aircraft",
@@ -267,6 +366,51 @@ class Scene(Model):
 
     @model_validator(mode="after")
     def check(self):
+        if self.projection and (
+            not self.cinematic
+            or not self.direction
+            or self.direction.visual != "parallax"
+        ):
+            raise ValueError("Camera projection requires a directed 2.5D Blender shot")
+        if self.direction:
+            visual = self.direction.visual
+            if self.direction.fictional and self.classification == "Verified event":
+                raise ValueError("A fictional shot cannot be marked verified")
+            if visual == "document" and not any(
+                g.kind == "document" for g in self.direction.graphics
+            ):
+                raise ValueError("Specify a document highlight")
+            if self.direction.depth_mask and visual != "parallax":
+                raise ValueError("Depth masks require parallax mode")
+            if not self.projection and visual in (
+                "document",
+                "parallax",
+                "archive",
+                "timeline",
+                "data",
+            ):
+                expected = {
+                    "document": "photo",
+                    "parallax": "photo",
+                    "archive": "video",
+                    "timeline": "title",
+                    "data": "title",
+                }[visual]
+                if self.template != expected:
+                    raise ValueError(f"{visual} requires {expected} media")
+            elif not self.cinematic and not (
+                self.template == "route" and visual == "geography"
+            ):
+                raise ValueError("A reconstructed shot must use a supported 3D subject")
+            if not self.purpose or any(
+                g.end > self.duration_seconds for g in self.direction.graphics
+            ):
+                raise ValueError("Specify purpose and keep graphics inside shot")
+            if self.direction.visual == "parallax" and (
+                (self.template != "photo" and not self.projection)
+                or not self.direction.depth_mask
+            ):
+                raise ValueError("2.5D requires a photograph and depth mask")
         if self.template == "chart" and (
             not self.values or (self.labels and len(self.values) != len(self.labels))
         ):
@@ -297,6 +441,23 @@ class Scene(Model):
         ):
             self.asset_id = None
         ids = {o.id for o in self.objects}
+        if self.direction:
+            pins = {
+                "landform": {"plant", "launch"},
+                "station": {"tower"},
+                "lift": {"car", "landing", "depth"},
+                "winding": {"primary", "backup", "release", "coil", "collar"},
+            }
+            targets = set(ids)
+            for o in self.objects:
+                targets.update(pins.get(o.asset_id, ()))
+            if self.environment.preset == "gallery":
+                targets.add("panel")
+            for g in self.direction.graphics:
+                if any(k and k not in targets for k in (g.target, g.to)):
+                    raise ValueError("Unknown tracking target")
+                if g.kind == "highlight" and not g.target:
+                    raise ValueError("A highlight requires a target")
         if "set" in ids:
             raise ValueError("set is reserved for the environment")
         if any(o.clip_id for o in self.objects) and not self.cinematic:
@@ -412,6 +573,7 @@ class Project(Model):
     scenes: list[Scene] = Field(min_length=1, max_length=2000)
     settings: Settings = Settings()
     revision: int = 0
+    style: Style | None = Field(None, exclude_if=lambda x: x is None)
 
     @model_validator(mode="after")
     def check(self):
@@ -467,3 +629,4 @@ class Render(Model):
     scene_id: ID | None = None
     first: int = Field(0, ge=0)
     last: int | None = Field(None, ge=0)
+    refresh: bool = False

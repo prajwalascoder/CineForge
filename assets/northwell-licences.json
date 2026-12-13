@@ -1,0 +1,17 @@
+{
+  "project": "northwell",
+  "classification": "Fictional rescue simulation",
+  "version": 1,
+  "external_footage": [],
+  "historical_sources": [],
+  "assets": [
+    {"ids":["landform","launch","plant"],"description":"Invented fjord relief and water approach","source":"engine/renderer/stage/northwell.py","license":"Original project work","commercial_use":"No third-party asset restrictions identified"},
+    {"ids":["station","tower"],"description":"Station, turbines, reservoir, forest and ridges","source":["engine/renderer/stage/station.py","engine/renderer/stage/exterior.py"],"license":"Original project work","commercial_use":"No third-party asset restrictions identified"},
+    {"ids":["gallery","panel"],"description":"Pump gallery, pipework and console","source":"engine/renderer/stage/gallery.py","license":"Original project work","commercial_use":"No third-party asset restrictions identified"},
+    {"ids":["ida","teo"],"description":"Original fictional crew, clothing, rig and motion","source":["engine/renderer/stage/human.py","templates/northwell/rescue.json"],"license":"Original project work","commercial_use":"No third-party asset restrictions identified"},
+    {"ids":["lift","winding"],"description":"Section model, cabin occupants and drive assembly","source":"engine/renderer/stage/machine.py","license":"Original project work","commercial_use":"No third-party asset restrictions identified"},
+    {"ids":["materials","graphics"],"source":["engine/renderer/stage/kit.py","engine/motion_graphics/editorial.py"],"license":"Original project work","commercial_use":"No third-party asset restrictions identified"},
+    {"ids":["DejaVuSans.ttf","DejaVuSans-Bold.ttf"],"source":"https://dejavu-fonts.github.io/","license":"Bitstream Vera and public-domain DejaVu changes","notice":"assets/DejaVu-LICENSE","commercial_use":"allowed subject to licence and notice terms"},
+    {"ids":["Bfont"],"description":"Blender default built-in lettering for modeled signage","source":"Blender 4.5.3 built-in font","license":"Blender distribution terms apply to the software. No separate font file distributed.","commercial_use":"Rendered lettering"}
+  ]
+}

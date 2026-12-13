@@ -73,6 +73,8 @@ def build(root, obj, job, sample, fps, length):
     root.scale *= scale
     width = identity["build"]
     uniform = identity["wardrobe"] != "jacket"
+    # Allow clearance for the swinging thigh below the work jacket.
+    workwear = identity["wardrobe"] == "workwear"
     coat = mat(identity["coat"], 0.06, 0.72, 63)
     textile = mat("233242", 0, 0.81, 55)
     lapel = mat("192c36", 0, 0.67, 66)
@@ -138,7 +140,13 @@ def build(root, obj, job, sample, fps, length):
     garment(
         "Tailored coat",
         [
-            (z, x, y * width, dx, 0)
+            (
+                z,
+                x + (0.015 if workwear and z <= 0.905 else 0),
+                (y + (0.017 if workwear and z <= 0.905 else 0)) * width,
+                dx,
+                0,
+            )
             for z, x, y, dx in [
                 (0.886, 0.155, 0.185, 0),
                 (0.905, 0.161, 0.186, 0),
@@ -239,7 +247,8 @@ def build(root, obj, job, sample, fps, length):
         ay = side * 0.214 * width
 
         def leg(z, x, w, dx=0, y=y):
-            return z, x, w, dx, y
+            taper = 1 - 0.24 * smooth((z - 0.82) / 0.12) if workwear else 1
+            return z, x * taper, w * taper, dx, y
 
         garment(
             "Wool trousers",

@@ -3,6 +3,7 @@ import os
 import subprocess
 import textwrap
 import time
+from dataclasses import replace
 from functools import lru_cache
 from io import BytesIO
 from pathlib import Path
@@ -14,7 +15,7 @@ from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageFont, ImageOps
 from engine.core.config import BLENDER, DATA, ROOT, run
 from engine.core.models import Object
 from engine.geospatial.route import route_frame
-from engine.motion_graphics import charts
+from engine.motion_graphics import charts, editorial
 from engine.scene_compiler.motion import stage_data
 
 
@@ -85,7 +86,7 @@ def finish(image, seg, p, i):
             align="center" if anchor == "mm" else "left",
         )
 
-    if s.template == "title":
+    if s.template == "title" and not s.direction:
         title(
             s.title,
             w / 2,
@@ -121,6 +122,13 @@ def finish(image, seg, p, i):
         "Illustrative": "ILLUSTRATION",
         "Reconstruction": "RECONSTRUCTION",
     }[s.classification]
+    if s.direction:
+        if s.direction.fictional:
+            label = "FICTIONAL SCENARIO"
+        if s.direction.visual == "parallax":
+            label = "2.5D PHOTO RECONSTRUCTION"
+        if s.direction.visual == "archive":
+            label = "LICENSED FOOTAGE"
     d.text(
         (w * 0.96, h * 0.045),
         label,
@@ -203,6 +211,22 @@ def blender_frames(seg, p, files, indices, tmp, cancel):
         "hdri": str(files[s.environment.hdri][1]) if s.environment.hdri else None,
         "axes": {k: a.up_axis for k, (a, _) in files.items() if a.category == "model"},
     }
+    if s.projection:
+        job["planes"] = []
+        # Bake manually separated layers to portable, orientation-corrected PNGs.
+        for k, depth in zip(
+            s.projection.images, (s.projection.near, s.projection.far), strict=True
+        ):
+            with Image.open(files[k][1]) as source:
+                image = ImageOps.exif_transpose(source).convert("RGB")
+            if depth == s.projection.near:
+                with Image.open(files[s.direction.depth_mask][1]) as mask:
+                    image.putalpha(
+                        ImageOps.exif_transpose(mask).convert("L").resize(image.size)
+                    )
+            path = tmp / f"plane-{len(job['planes'])}.png"
+            image.save(path)
+            job["planes"].append([str(path), depth])
     spec = tmp / "job.json"
     log = tmp.parent / "blender.log"
     script = "stage/main.py" if s.cinematic else "blender_scene.py"
@@ -284,6 +308,63 @@ def valid(file, size):
 
 
 def frames(seg, p, files, progress, cancel):
+    s = seg.scene
+    if not s.direction or not s.cinematic or seg.key == seg.plate:
+        return raw_frames(seg, p, files, progress, cancel)
+    # Share the unlettered plate and camera telemetry across editorial revisions.
+    dest = DATA / "render_cache" / seg.key
+    dest.mkdir(exist_ok=True)
+    plate = DATA / "render_cache" / seg.plate
+
+    def telemetry():
+        rows = json.loads((plate / "camera.json").read_bytes())
+        if (
+            not isinstance(rows, list)
+            or len(rows) != seg.length
+            or not all(
+                isinstance(row, dict) and isinstance(row.get("at"), dict)
+                for row in rows
+            )
+        ):
+            raise ValueError("Incomplete camera tracking data")
+        return rows
+
+    try:
+        coords = telemetry()
+    except (OSError, ValueError):
+        coords = None
+    rerender = seg.refresh or coords is None or not (plate / "scene.blend").exists()
+    inputs = raw_frames(
+        replace(seg, key=seg.plate, refresh=rerender), p, files, progress, cancel
+    )
+    if rerender:
+        coords = telemetry()
+    output = []
+    with TemporaryDirectory(dir=dest) as folder:
+        tmp = Path(folder) / "next.jpg"
+        for i, path in enumerate(inputs, seg.start):
+            cancel()
+            result = dest / path.name
+            if (
+                rerender
+                or not valid(result, p.settings.size)
+                or path.stat().st_mtime_ns > result.stat().st_mtime_ns
+            ):
+                with Image.open(path) as raw:
+                    painted = editorial.paint(
+                        raw.convert("RGB"),
+                        s,
+                        s.direction.style or p.style or "Investigative",
+                        i / p.settings.fps,
+                        coords[i]["at"],
+                    )
+                finish(painted, seg, p, i).save(tmp, quality=96, subsampling=0)
+                os.replace(tmp, result)
+            output.append(result)
+    return output
+
+
+def raw_frames(seg, p, files, progress, cancel):
     dest = DATA / "render_cache" / seg.key
     dest.mkdir(exist_ok=True)
     s = seg.scene
@@ -302,7 +383,9 @@ def frames(seg, p, files, progress, cancel):
             cancel()
             batch = range(start, min(seg.stop, start + batch_size))
             paths = {i: dest / f"{i:07}.jpg" for i in batch}
-            missing = [i for i, file in paths.items() if not valid(file, size)]
+            missing = [
+                i for i, file in paths.items() if seg.refresh or not valid(file, size)
+            ]
             for _ in range(len(batch) - len(missing)):
                 progress(True)
             pending = (
@@ -320,7 +403,21 @@ def frames(seg, p, files, progress, cancel):
                 for shot in s.shots:
                     if i >= shot.start * p.settings.fps:
                         cam = shot.camera
-                if photo is not None:
+                if s.direction and s.direction.visual in ("timeline", "data"):
+                    im = editorial.card(
+                        size, s.direction.style or p.style or "Investigative"
+                    )
+                elif (
+                    s.direction
+                    and s.direction.visual == "parallax"
+                    and not s.projection
+                ):
+                    with Image.open(files[s.direction.depth_mask][1]) as mask:
+                        im = editorial.masked_photo(photo, mask, size, u)
+                elif s.direction and s.direction.visual == "document":
+                    im = ImageOps.contain(photo, size)
+                    im = ImageOps.pad(im, size, color="#0d1923")
+                elif photo is not None:
                     im = picture(photo, s, size, u, cam)
                 elif s.template == "title":
                     im = ImageOps.colorize(
@@ -332,14 +429,15 @@ def frames(seg, p, files, progress, cancel):
                     im = route_frame(s, source, size, u)
                 elif s.template == "video":
                     duration = files[s.asset_id][0].duration
-                    t = (s.media_offset + i / p.settings.fps) % duration
+                    t = s.media_offset + i / p.settings.fps
+                    if not s.direction:
+                        t %= duration
                     raw = run(
                         [
                             "ffmpeg",
                             "-loglevel",
                             "error",
-                            "-stream_loop",
-                            "-1",
+                            *([] if s.direction else ["-stream_loop", "-1"]),
                             "-ss",
                             str(t),
                             "-i",
@@ -370,7 +468,17 @@ def frames(seg, p, files, progress, cancel):
                         )
                     frame_file.unlink()
                     (tmp / f"{i}.ready").unlink()
-                finish(im, seg, p, i).save(tmp / "next.jpg", quality=95, subsampling=0)
+                if s.direction and not s.cinematic:
+                    im = editorial.paint(
+                        im,
+                        s,
+                        s.direction.style or p.style or "Investigative",
+                        i / p.settings.fps,
+                        {},
+                    )
+                (im if s.direction and s.cinematic else finish(im, seg, p, i)).save(
+                    tmp / "next.jpg", quality=95, subsampling=0
+                )
                 os.replace(tmp / "next.jpg", path)
                 progress(False)
             output.extend(paths.values())

@@ -1,0 +1,267 @@
+{
+  "video": {
+    "codec_name": "h264",
+    "width": 640,
+    "height": 360,
+    "avg_frame_rate": "12/1",
+    "duration": "60.000000",
+    "nb_frames": "720"
+  },
+  "distinct_decoded_frames": 720,
+  "sha256": "0d3c813b4dd763000bbcf472b0d0475423d6092f5d6bf8247f96fd5c3ab14fbc",
+  "shots": {
+    "inlet": {
+      "start": 0.0,
+      "frames": 96,
+      "blender_job_seconds": 94.342,
+      "max_rss_mib": 368.1,
+      "jobs": 4,
+      "min_frame_difference": 1.5568,
+      "mean_frame_difference": 5.3435,
+      "camera_poses": 96,
+      "max_turn_radians": 0.0061,
+      "animated_objects": {
+        "pin_launch": 76
+      },
+      "animated_joints": {}
+    },
+    "crest": {
+      "start": 8.0,
+      "frames": 72,
+      "blender_job_seconds": 135.68,
+      "max_rss_mib": 428.4,
+      "jobs": 1,
+      "min_frame_difference": 0.9166,
+      "mean_frame_difference": 5.56,
+      "camera_poses": 72,
+      "max_turn_radians": 0.00625,
+      "animated_objects": {
+        "Wind rotor": 72,
+        "Wind rotor.001": 72
+      },
+      "animated_joints": {}
+    },
+    "core": {
+      "start": 14.0,
+      "frames": 48,
+      "blender_job_seconds": 83.713,
+      "max_rss_mib": 407.9,
+      "jobs": 1,
+      "min_frame_difference": 1.8266,
+      "mean_frame_difference": 9.8651,
+      "camera_poses": 48,
+      "max_turn_radians": 0.00442,
+      "animated_objects": {
+        "Wind rotor": 48,
+        "Wind rotor.001": 48
+      },
+      "animated_joints": {}
+    },
+    "dispatch": {
+      "start": 18.0,
+      "frames": 60,
+      "blender_job_seconds": 178.212,
+      "max_rss_mib": 405.2,
+      "jobs": 1,
+      "min_frame_difference": 2.1407,
+      "mean_frame_difference": 14.1209,
+      "camera_poses": 60,
+      "max_turn_radians": 0.00895,
+      "animated_objects": {
+        "chief": 57,
+        "second": 57
+      },
+      "animated_joints": {
+        "Investigator \u2022 skeleton": {
+          "Pelvis": 60,
+          "Spine": 60,
+          "Head": 60,
+          "Arm.L": 60,
+          "Arm.R": 60,
+          "Thigh.L": 60,
+          "Shin.L": 60,
+          "Foot.L": 60,
+          "Thigh.R": 60,
+          "Shin.R": 60,
+          "Foot.R": 60
+        },
+        "Investigator \u2022 skeleton.001": {
+          "Pelvis": 60,
+          "Spine": 60,
+          "Head": 60,
+          "Arm.L": 60,
+          "Arm.R": 60,
+          "Thigh.L": 60,
+          "Shin.L": 60,
+          "Foot.L": 60,
+          "Thigh.R": 60,
+          "Shin.R": 60,
+          "Foot.R": 60
+        }
+      }
+    },
+    "crossing": {
+      "start": 23.0,
+      "frames": 48,
+      "blender_job_seconds": 117.697,
+      "max_rss_mib": 394.4,
+      "jobs": 1,
+      "min_frame_difference": 1.9918,
+      "mean_frame_difference": 13.2663,
+      "camera_poses": 48,
+      "max_turn_radians": 0.0102,
+      "animated_objects": {
+        "chief": 45,
+        "second": 45
+      },
+      "animated_joints": {
+        "Investigator \u2022 skeleton": {
+          "Pelvis": 48,
+          "Spine": 48,
+          "Head": 48,
+          "Arm.L": 48,
+          "Arm.R": 48,
+          "Thigh.L": 48,
+          "Shin.L": 48,
+          "Foot.L": 48,
+          "Thigh.R": 48,
+          "Shin.R": 48,
+          "Foot.R": 48
+        },
+        "Investigator \u2022 skeleton.001": {
+          "Pelvis": 48,
+          "Spine": 48,
+          "Head": 48,
+          "Arm.L": 48,
+          "Arm.R": 48,
+          "Thigh.L": 48,
+          "Shin.L": 48,
+          "Foot.L": 48,
+          "Thigh.R": 48,
+          "Shin.R": 48,
+          "Foot.R": 48
+        }
+      }
+    },
+    "panel": {
+      "start": 27.0,
+      "frames": 36,
+      "blender_job_seconds": 44.755,
+      "max_rss_mib": 397.7,
+      "jobs": 1,
+      "min_frame_difference": 2.2596,
+      "mean_frame_difference": 7.3783,
+      "camera_poses": 36,
+      "max_turn_radians": 0.00651,
+      "animated_objects": {},
+      "animated_joints": {
+        "Investigator \u2022 skeleton": {
+          "Pelvis": 36,
+          "Spine": 36,
+          "Head": 36,
+          "Arm.L": 36,
+          "Arm.R": 36,
+          "Forearm.R": 13,
+          "Thigh.L": 36,
+          "Shin.L": 36,
+          "Foot.L": 36,
+          "Thigh.R": 36,
+          "Shin.R": 36,
+          "Foot.R": 36
+        },
+        "Investigator \u2022 skeleton.001": {
+          "Pelvis": 36,
+          "Spine": 36,
+          "Head": 36,
+          "Arm.L": 36,
+          "Arm.R": 36,
+          "Thigh.L": 36,
+          "Shin.L": 36,
+          "Foot.L": 36,
+          "Thigh.R": 36,
+          "Shin.R": 36,
+          "Foot.R": 36
+        }
+      }
+    },
+    "cutaway": {
+      "start": 30.0,
+      "frames": 84,
+      "blender_job_seconds": 53.066,
+      "max_rss_mib": 353.7,
+      "jobs": 1,
+      "min_frame_difference": 0.0712,
+      "mean_frame_difference": 1.3719,
+      "camera_poses": 84,
+      "max_turn_radians": 0.0068,
+      "animated_objects": {
+        "Front slice": 35,
+        "Front slice.001": 35
+      },
+      "animated_joints": {}
+    },
+    "fault": {
+      "start": 37.0,
+      "frames": 60,
+      "blender_job_seconds": 72.019,
+      "max_rss_mib": 362.6,
+      "jobs": 2,
+      "min_frame_difference": 0.449,
+      "mean_frame_difference": 4.2551,
+      "camera_poses": 60,
+      "max_turn_radians": 0.01206,
+      "animated_objects": {
+        "Coupling": 24
+      },
+      "animated_joints": {}
+    },
+    "couple": {
+      "start": 42.0,
+      "frames": 60,
+      "blender_job_seconds": 90.603,
+      "max_rss_mib": 364.6,
+      "jobs": 2,
+      "min_frame_difference": 0.874,
+      "mean_frame_difference": 3.7489,
+      "camera_poses": 60,
+      "max_turn_radians": 0.01427,
+      "animated_objects": {
+        "Winding drum": 37,
+        "Coupling.001": 56
+      },
+      "animated_joints": {}
+    },
+    "ascent": {
+      "start": 47.0,
+      "frames": 84,
+      "blender_job_seconds": 72.182,
+      "max_rss_mib": 358.3,
+      "jobs": 1,
+      "min_frame_difference": 1.6512,
+      "mean_frame_difference": 13.2606,
+      "camera_poses": 84,
+      "max_turn_radians": 0.02076,
+      "animated_objects": {
+        "Cabin": 75,
+        "Sheave": 75
+      },
+      "animated_joints": {}
+    },
+    "return": {
+      "start": 54.0,
+      "frames": 72,
+      "blender_job_seconds": 149.185,
+      "max_rss_mib": 429.8,
+      "jobs": 1,
+      "min_frame_difference": 1.4062,
+      "mean_frame_difference": 6.6281,
+      "camera_poses": 72,
+      "max_turn_radians": 0.00478,
+      "animated_objects": {
+        "Wind rotor": 72,
+        "Wind rotor.001": 72
+      },
+      "animated_joints": {}
+    }
+  }
+}

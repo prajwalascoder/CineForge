@@ -275,6 +275,10 @@ def dependencies(project):
     known = {c.id for c in project.characters} | {
         "aircraft",
         "turbine",
+        "station",
+        "landform",
+        "lift",
+        "winding",
         "truck",
         "ship",
         "character",
@@ -283,6 +287,10 @@ def dependencies(project):
         "sphere",
     }
     for s in project.scenes:
+        if s.projection:
+            keys.update(s.projection.images)
+        if s.direction and s.direction.depth_mask:
+            keys.add(s.direction.depth_mask)
         keys.update(o.clip_id for o in s.objects if o.clip_id)
         if s.asset_id:
             keys.add(s.asset_id)
@@ -300,6 +308,54 @@ def dependencies(project):
     if project.timeline.music and files[project.timeline.music][0].category != "audio":
         raise ValueError("Invalid music track")
     for s in project.scenes:
+        if s.direction:
+            d = s.direction
+            layers = s.projection.images if s.projection else ()
+            attached = {
+                *layers,
+                s.asset_id,
+                d.depth_mask,
+                s.environment.hdri,
+                *[o.asset_id for o in s.objects],
+                *[o.clip_id for o in s.objects],
+            }
+            if set(d.required) - attached:
+                raise ValueError(
+                    f"{s.title}: requested assets are missing from the shot"
+                )
+            if d.visual in ("archive", "parallax", "document"):
+                for k in (s.asset_id, d.depth_mask, *layers):
+                    if not k:
+                        continue
+                    a = files[k][0]
+                    if (
+                        any(
+                            x in (a.source + " " + a.license).lower()
+                            for x in (
+                                "google images",
+                                "images.google.",
+                                "google.com/search",
+                            )
+                        )
+                        or a.commercial_use != "allowed"
+                        or a.license.lower() in ("unknown", "unspecified")
+                        or a.source.lower() == "unknown"
+                    ):
+                        raise ValueError(f"Verify individual media rights for {a.name}")
+                if any(
+                    files[k][0].category != "photo"
+                    for k in (*layers, d.depth_mask)
+                    if k
+                ):
+                    raise ValueError("Provide a raster depth mask")
+                if (
+                    d.visual == "archive"
+                    and s.duration_seconds + s.media_offset
+                    > files[s.asset_id][0].duration + 0.00001
+                ):
+                    raise ValueError(
+                        "Archive clip is shorter than this shot. Looping is disabled."
+                    )
         if any(
             files[o.clip_id][0].category != "animation" for o in s.objects if o.clip_id
         ):

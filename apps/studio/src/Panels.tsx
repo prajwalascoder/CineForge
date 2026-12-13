@@ -505,6 +505,11 @@ export function Inspector() {
                         "industrial",
                         "tunnel",
                         "desert",
+                        "relief",
+                        "powerhouse",
+                        "section",
+                        "hoist",
+                        "gallery",
                       ]
                     : []),
                 ]}

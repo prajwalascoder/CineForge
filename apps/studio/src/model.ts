@@ -26,7 +26,20 @@ export type Thing = {
   color?: string;
   scale?: number;
 };
+export type Direction = {
+  subject: string;
+  action: string;
+  visual: string;
+  style?: string;
+  review: string;
+  note: string;
+  required: string[];
+  links: string[];
+  graphics: { text: string; start: number; end: number }[];
+};
 export type Scene = {
+  direction?: Direction | null;
+  projection?: Record<string, unknown> | null;
   scene_id: string;
   title: string;
   chapter: string;
@@ -71,6 +84,7 @@ export type Scene = {
   seed: number;
 };
 export type Project = {
+  style?: string;
   id: string;
   name: string;
   category: string;
@@ -382,6 +396,30 @@ export const sceneIndex = () => locate(state().p, state().t);
 export function patch(change: Partial<Scene>, index = sceneIndex()) {
   const { p, t } = state();
   const original = p.scenes[index];
+  if (
+    original.direction &&
+    change.direction === undefined &&
+    !change.duration_seconds
+  ) {
+    change.direction = { ...original.direction, review: "Draft" };
+  }
+  if (change.direction === null) change.projection = null;
+  if (
+    original.direction &&
+    change.duration_seconds &&
+    change.direction === undefined
+  ) {
+    const ratio = change.duration_seconds / original.duration_seconds;
+    change.direction = {
+      ...original.direction,
+      review: "Draft",
+      graphics: original.direction.graphics.map((g) => ({
+        ...g,
+        start: g.start * ratio,
+        end: Math.min(g.end * ratio, change.duration_seconds!),
+      })),
+    };
+  }
   if (original.cinematic && change.cinematic !== false) {
     if (
       change.duration_seconds &&
@@ -467,7 +505,7 @@ export function split() {
     s = p.scenes[i],
     cut = roundFrame(t - length(p, i), p.settings.fps),
     rem = roundFrame(s.duration_seconds - cut, p.settings.fps);
-  if (s.cinematic)
+  if (s.cinematic || s.direction)
     return notify(
       "Use Shot sequence to cut cameras while preserving the animation.",
     );

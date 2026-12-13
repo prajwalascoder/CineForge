@@ -1,0 +1,32 @@
+{
+  "dispatch": {
+    "seconds": 148.926,
+    "peak_rss": 1236320256,
+    "frames": 1,
+    "backend": "CPU",
+    "exit": 0,
+    "requested": [
+      60
+    ]
+  },
+  "couple": {
+    "seconds": 53.314,
+    "peak_rss": 1207832576,
+    "frames": 1,
+    "backend": "CPU",
+    "exit": 0,
+    "requested": [
+      78
+    ]
+  },
+  "crest": {
+    "seconds": 99.362,
+    "peak_rss": 1240530944,
+    "frames": 1,
+    "backend": "CPU",
+    "exit": 0,
+    "requested": [
+      72
+    ]
+  }
+}

@@ -52,3 +52,40 @@ This is a tested filmmaking prototype. Fast Preview visibly shows grain, stepped
 The corridor and residential room share the office kit. Secondary environments, road vehicles and the ship are basic. Camera constraints limit floor, tunnel and roof intersections on generated moves. Authored paths and extreme framing still require visual review. The lamp importer relinks glTF sidecars. Other textured models should be packed first. Orientation and size normalization cannot infer real-world dimensions from an arbitrary model. Metadata is file-based and searchable, with no large-catalogue stress test.
 
 No new-stage full-resolution long-form export, physical flight validation, cross-machine scheduling, EEVEE performance, dedicated GPU render or non-Linux runtime was verified. Resolution controls include 1080p, 1440p, 4K and vertical formats. Each batch still bakes the entire scene, so dense multi-minute timelines can be costly. The cache uses lossy JPEG intermediates and stores edits to project definitions independently from manual Blender changes. Save manual .blend edits outside the cache. There is no round trip from them into JSON.
+
+## Phase 3C | Northwell, The Last Lift
+
+The available Git history ended at Phase 2 commit 4591be2. No Phase 3A or 3B implementation, branch or remote was available here. This change extends the checked-out stage, validated contracts, compositor, job queue and editor. [Run and architecture guide](docs/PHASE3C.md) · [Story](templates/northwell/rescue.json) · [Render project](templates/northwell/project.json) · [Licence manifest](assets/northwell-licences.json).
+
+### Delivered film
+
+A fictional recovery at a hydroelectric plant. The H.264 preview runs **60.000 seconds** at 640 × 360 and 12 fps. All 720 frames came from Blender. The cut has 11 shots in six chapters. It uses no still-image inserts, imported footage, narration, score, generative model or remote service. The existing muxer adds silent AAC.
+
+| Time in seconds | Shot | Frames | Blender job seconds | Peak Blender MiB |
+| --- | --- | ---: | ---: | ---: |
+| 0–8 | inlet | 96 | 94.34 | 368.1 |
+| 8–14 | crest | 72 | 135.68 | 428.4 |
+| 14–18 | core | 48 | 83.71 | 407.9 |
+| 18–23 | dispatch | 60 | 178.21 | 405.2 |
+| 23–27 | crossing | 48 | 117.70 | 394.4 |
+| 27–30 | panel | 36 | 44.76 | 397.7 |
+| 30–37 | cutaway | 84 | 53.07 | 353.7 |
+| 37–42 | fault | 60 | 72.02 | 362.6 |
+| 42–47 | couple | 60 | 90.60 | 364.6 |
+| 47–54 | ascent | 84 | 72.18 | 358.3 |
+| 54–60 | return | 72 | 149.19 | 429.8 |
+
+Linux x86_64, two CPU cores of quota, 8 GiB, no detected rendering GPU. Cycles CPU, two samples, Blender 4.5.3 LTS, FFmpeg and FFprobe 7.1.5. The final plate caches recorded **1,091.45 summed Blender job seconds** including sparse frame checks. Peak sampled single-process RSS was 429.8 MiB. Concurrent test jobs, overlap and staggered shots make this a workload measurement. It excludes superseded iterations, compositing, encoding and review. For a separate shading comparison the three independent 1280 × 720, eight-sample, 24 fps scene evaluations took 148.93 s for the gallery, 53.31 s for the drive and 99.36 s for the exterior. These are individual frames.
+
+### Review and evidence
+
+- Recompiled the rescue story to the saved render project. Earlier tests detected cache drift after numeric serialization and a Blender import resolved indirectly through another module. Fixed both. The new tests exercise reloading and rendering from an empty cache. Changing only graphics now reuses the 3D images. The final gallery revision rendered 144 frames and reused the other 576.
+- Manually inspected multiple frames throughout the story, before and after the editorial graphics pass. Changed the console framing, adjusted crew separation, cleared the opening shaft and aligned the auxiliary drive callout. An HD inspection exposed the jacket hem intersecting the trousers during a stride and the title crossing a helmet. Revised the workwear fit and changed the title to a smaller label. Review materials include 33 frames, matching raw and finished views, and matched Preview and 720p frames.
+- FFprobe confirmed duration, dimensions and rate. FFmpeg decoded 720 unique RGB frames. In a separate Blender process the verifier reopened 11 editable .blend files, sampled every camera and checked the launch, wind turbines, two animated rigs, opening covers, couplings, drum, cabin and sheave. All cameras changed on every frame within each shot. Maximum measured consecutive camera rotation was 0.02076 radians. [Per-shot measurements and SHA-256](docs/northwell-results.json).
+- Automated checks passed for 60 Pytest cases, 2 Vitest cases, 5 Chromium Playwright cases, Ruff and the TypeScript/Vite build. One FastAPI TestClient deprecation warning and the Vite large WebGL chunk warning remain. Playback and review decisions were exercised in Chromium. Tests compile 10, 20 and 30 minute schedules without rendering their entire duration.
+
+### Scope and limits
+
+Structured direction supports automatic template selection or explicit blocking, four palettes, attached sources and advisory continuity checks. Requested media and unsupported instructions must be resolved explicitly. Masks, separate projection planes, documents and licensed footage are optional. Commercial rights are recorded from the uploader. The system cannot independently verify them.
+
+The preview shows grain, stepped motion, faceted mountains and stylized bodies. Hands, contact with the panel, clothing and the simplified figures inside the cabin need more work. This is a staged engineering explanation. It is not a validated physical simulation. Crowded labels, view occlusions and very long text require manual review. Arbitrary mesh cross-sections and automatic shot matching are outside this implementation. The full film has only been rendered at Preview size here. Full-length HD, GPU, Windows, macOS and long-form performance remain unverified. Voice and audio production were deferred.

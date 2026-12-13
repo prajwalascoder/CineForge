@@ -1,0 +1,1994 @@
+{
+  "schema_version": "1.0",
+  "id": "northwell",
+  "name": "Northwell • The last lift",
+  "description": "Fictional rescue at a mountain hydroelectric plant.",
+  "category": "Rescue",
+  "script": "",
+  "notes": "",
+  "sources": [],
+  "characters": [
+    {
+      "schema_version": "1.0",
+      "id": "ida",
+      "name": "Ida",
+      "height": 1.78,
+      "coat": "#ef5924",
+      "skin": "#c78f63",
+      "hat": false,
+      "build": 1.0,
+      "wardrobe": "workwear",
+      "helmet": true,
+      "badge": true
+    },
+    {
+      "schema_version": "1.0",
+      "id": "teo",
+      "name": "Teo",
+      "height": 1.87,
+      "coat": "#197278",
+      "skin": "#986449",
+      "hat": false,
+      "build": 1.0,
+      "wardrobe": "workwear",
+      "helmet": true,
+      "badge": true
+    }
+  ],
+  "timeline": {
+    "schema_version": "1.0",
+    "music": null,
+    "voice_gain": 1.0,
+    "music_gain": 0.35,
+    "duck": true,
+    "denoise": false,
+    "normalize": true
+  },
+  "scenes": [
+    {
+      "schema_version": "1.0",
+      "scene_id": "inlet",
+      "title": "Locate the station",
+      "chapter": "01   /   The call",
+      "duration_seconds": 8.0,
+      "narration": "",
+      "purpose": "Locate the station",
+      "historical_context": "",
+      "sources": [],
+      "classification": "Illustrative",
+      "direction": {
+        "schema_version": "1.0",
+        "visual": "geography",
+        "subject": "Northwell Inlet",
+        "action": "Launch follows the fjord",
+        "style": "Geographical",
+        "required": [
+          "landform"
+        ],
+        "links": [],
+        "graphics": [
+          {
+            "schema_version": "1.0",
+            "kind": "title",
+            "start": 0.0,
+            "end": 4.35,
+            "text": "Northwell Inlet",
+            "detail": "A fictional rescue  /  06:12",
+            "target": null,
+            "to": null,
+            "position": [
+              0.056,
+              0.121
+            ],
+            "points": [],
+            "values": []
+          },
+          {
+            "schema_version": "1.0",
+            "kind": "label",
+            "start": 3.9,
+            "end": 8.0,
+            "text": "Station 04",
+            "detail": "NORTHWELL HYDRO",
+            "target": "plant",
+            "to": null,
+            "position": [
+              0.706,
+              0.156
+            ],
+            "points": [],
+            "values": []
+          },
+          {
+            "schema_version": "1.0",
+            "kind": "label",
+            "start": 4.4,
+            "end": 7.23,
+            "text": "Rescue launch",
+            "detail": "",
+            "target": "launch",
+            "to": null,
+            "position": [
+              0.19,
+              0.74
+            ],
+            "points": [],
+            "values": []
+          }
+        ],
+        "review": "Draft",
+        "note": "",
+        "fictional": true,
+        "depth_mask": null
+      },
+      "template": "engineering",
+      "asset_id": null,
+      "voice": null,
+      "trim": 0.0,
+      "media_offset": 0.0,
+      "environment": {
+        "schema_version": "1.0",
+        "preset": "relief",
+        "hdri": null,
+        "weather": "clear",
+        "time_of_day": "sunset"
+      },
+      "objects": [
+        {
+          "schema_version": "1.0",
+          "id": "setpiece",
+          "asset_id": "landform",
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": 1.0,
+          "animation": "static",
+          "color": "#dce6f2",
+          "roughness": 0.38,
+          "metallic": 0.12
+        }
+      ],
+      "cinematic": true,
+      "continuity": "Northwell / 04",
+      "actions": [],
+      "tracks": [],
+      "camera": {
+        "schema_version": "1.0",
+        "preset": "Aerial",
+        "focal_length_mm": 40,
+        "target": "setpiece",
+        "position": [
+          -1.6,
+          -4.0,
+          15.0
+        ],
+        "end_position": [
+          1.72,
+          -3.18,
+          7.88
+        ],
+        "offset": [
+          -0.86,
+          0.0,
+          0.0
+        ],
+        "end_offset": [
+          1.15,
+          0.82,
+          0.0
+        ],
+        "follow": false,
+        "focus_distance": null,
+        "aperture": 0.0,
+        "shake": 0.0
+      },
+      "shots": [],
+      "lighting": {
+        "schema_version": "1.0",
+        "preset": "Overcast",
+        "intensity": 100
+      },
+      "overlay": "",
+      "transition": "Cut",
+      "seed": 841,
+      "route": [],
+      "chart": "Bars",
+      "values": [],
+      "labels": [],
+      "theme": "Midnight"
+    },
+    {
+      "schema_version": "1.0",
+      "scene_id": "crest",
+      "title": "Reveal the hydro station",
+      "chapter": "02   /   The station",
+      "duration_seconds": 6.0,
+      "narration": "",
+      "purpose": "Reveal the hydro station",
+      "historical_context": "",
+      "sources": [],
+      "classification": "Illustrative",
+      "direction": {
+        "schema_version": "1.0",
+        "visual": "establishing",
+        "subject": "Northwell station",
+        "action": "Cross the inlet toward the lift tower",
+        "style": "Investigative",
+        "required": [
+          "station"
+        ],
+        "links": [
+          "inlet"
+        ],
+        "graphics": [
+          {
+            "schema_version": "1.0",
+            "kind": "title",
+            "start": 0.27,
+            "end": 5.86,
+            "text": "Two workers trapped",
+            "detail": "06:18  /  Service lift stopped",
+            "target": null,
+            "to": null,
+            "position": [
+              0.05,
+              0.722
+            ],
+            "points": [],
+            "values": []
+          }
+        ],
+        "review": "Draft",
+        "note": "",
+        "fictional": true,
+        "depth_mask": null
+      },
+      "template": "engineering",
+      "asset_id": null,
+      "voice": null,
+      "trim": 0.0,
+      "media_offset": 0.0,
+      "environment": {
+        "schema_version": "1.0",
+        "preset": "powerhouse",
+        "hdri": null,
+        "weather": "clear",
+        "time_of_day": "sunset"
+      },
+      "objects": [
+        {
+          "schema_version": "1.0",
+          "id": "setpiece",
+          "asset_id": "station",
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": 1.0,
+          "animation": "static",
+          "color": "#dce6f2",
+          "roughness": 0.38,
+          "metallic": 0.12
+        }
+      ],
+      "cinematic": true,
+      "continuity": "Northwell / 04",
+      "actions": [],
+      "tracks": [
+        {
+          "schema_version": "1.0",
+          "target": "setpiece",
+          "channel": "spin",
+          "keys": [
+            {
+              "schema_version": "1.0",
+              "time": 0.0,
+              "value": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "interpolation": "linear"
+            },
+            {
+              "schema_version": "1.0",
+              "time": 6.0,
+              "value": [
+                3.7199999999999998,
+                0.0,
+                0.0
+              ],
+              "interpolation": "smooth"
+            }
+          ]
+        }
+      ],
+      "camera": {
+        "schema_version": "1.0",
+        "preset": "Establishing",
+        "focal_length_mm": 32,
+        "target": "setpiece",
+        "position": [
+          -86.0,
+          -132.0,
+          49.0
+        ],
+        "end_position": [
+          -36.0,
+          -101.0,
+          26.0
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          29.0
+        ],
+        "end_offset": null,
+        "follow": false,
+        "focus_distance": null,
+        "aperture": 0.0,
+        "shake": 0.0
+      },
+      "shots": [],
+      "lighting": {
+        "schema_version": "1.0",
+        "preset": "Golden hour",
+        "intensity": 100
+      },
+      "overlay": "",
+      "transition": "Cut",
+      "seed": 841,
+      "route": [],
+      "chart": "Bars",
+      "values": [],
+      "labels": [],
+      "theme": "Midnight"
+    },
+    {
+      "schema_version": "1.0",
+      "scene_id": "core",
+      "title": "Identify the rescue site",
+      "chapter": "02   /   The station",
+      "duration_seconds": 4.0,
+      "narration": "",
+      "purpose": "Identify the rescue site",
+      "historical_context": "",
+      "sources": [],
+      "classification": "Illustrative",
+      "direction": {
+        "schema_version": "1.0",
+        "visual": "establishing",
+        "subject": "Lift 04",
+        "action": "Move in on the shaft",
+        "style": "Investigative",
+        "required": [
+          "station"
+        ],
+        "links": [
+          "crest"
+        ],
+        "graphics": [
+          {
+            "schema_version": "1.0",
+            "kind": "label",
+            "start": 0.0,
+            "end": 4.0,
+            "text": "Lift 04",
+            "detail": "BELOW THE CREST",
+            "target": "tower",
+            "to": null,
+            "position": [
+              0.68,
+              0.37
+            ],
+            "points": [],
+            "values": []
+          }
+        ],
+        "review": "Draft",
+        "note": "",
+        "fictional": true,
+        "depth_mask": null
+      },
+      "template": "engineering",
+      "asset_id": null,
+      "voice": null,
+      "trim": 0.0,
+      "media_offset": 0.0,
+      "environment": {
+        "schema_version": "1.0",
+        "preset": "powerhouse",
+        "hdri": null,
+        "weather": "clear",
+        "time_of_day": "sunset"
+      },
+      "objects": [
+        {
+          "schema_version": "1.0",
+          "id": "setpiece",
+          "asset_id": "station",
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": 1.0,
+          "animation": "static",
+          "color": "#dce6f2",
+          "roughness": 0.38,
+          "metallic": 0.12
+        }
+      ],
+      "cinematic": true,
+      "continuity": "Northwell / 04",
+      "actions": [],
+      "tracks": [
+        {
+          "schema_version": "1.0",
+          "target": "setpiece",
+          "channel": "spin",
+          "keys": [
+            {
+              "schema_version": "1.0",
+              "time": 0.0,
+              "value": [
+                3.7199999999999998,
+                0.0,
+                0.0
+              ],
+              "interpolation": "linear"
+            },
+            {
+              "schema_version": "1.0",
+              "time": 4.0,
+              "value": [
+                6.2,
+                0.0,
+                0.0
+              ],
+              "interpolation": "smooth"
+            }
+          ]
+        }
+      ],
+      "camera": {
+        "schema_version": "1.0",
+        "preset": "Dolly in",
+        "focal_length_mm": 41,
+        "target": "setpiece",
+        "position": [
+          38.0,
+          -52.0,
+          22.0
+        ],
+        "end_position": [
+          26.0,
+          -39.0,
+          26.0
+        ],
+        "offset": [
+          12.0,
+          0.0,
+          27.0
+        ],
+        "end_offset": null,
+        "follow": false,
+        "focus_distance": null,
+        "aperture": 0.0,
+        "shake": 0.0
+      },
+      "shots": [],
+      "lighting": {
+        "schema_version": "1.0",
+        "preset": "Golden hour",
+        "intensity": 100
+      },
+      "overlay": "",
+      "transition": "Cut",
+      "seed": 841,
+      "route": [],
+      "chart": "Bars",
+      "values": [],
+      "labels": [],
+      "theme": "Midnight"
+    },
+    {
+      "schema_version": "1.0",
+      "scene_id": "dispatch",
+      "title": "Enter the pump gallery",
+      "chapter": "03   /   The response",
+      "duration_seconds": 5.0,
+      "narration": "",
+      "purpose": "Enter the pump gallery",
+      "historical_context": "",
+      "sources": [],
+      "classification": "Illustrative",
+      "direction": {
+        "schema_version": "1.0",
+        "visual": "human",
+        "subject": "Recovery team",
+        "action": "Two crew members head to lift four",
+        "style": "Investigative",
+        "required": [
+          "ida",
+          "teo"
+        ],
+        "links": [
+          "core"
+        ],
+        "graphics": [
+          {
+            "schema_version": "1.0",
+            "kind": "label",
+            "start": 0.12,
+            "end": 4.58,
+            "text": "Inside the station",
+            "detail": "06:22  /  Recovery team",
+            "target": null,
+            "to": null,
+            "position": [
+              0.051,
+              0.093
+            ],
+            "points": [],
+            "values": []
+          }
+        ],
+        "review": "Draft",
+        "note": "",
+        "fictional": true,
+        "depth_mask": null
+      },
+      "template": "character",
+      "asset_id": null,
+      "voice": null,
+      "trim": 0.0,
+      "media_offset": 0.0,
+      "environment": {
+        "schema_version": "1.0",
+        "preset": "gallery",
+        "hdri": null,
+        "weather": "clear",
+        "time_of_day": "sunset"
+      },
+      "objects": [
+        {
+          "schema_version": "1.0",
+          "id": "chief",
+          "asset_id": "ida",
+          "position": [
+            -7.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": 1.0,
+          "animation": "static",
+          "color": "#dce6f2",
+          "roughness": 0.38,
+          "metallic": 0.12
+        },
+        {
+          "schema_version": "1.0",
+          "id": "second",
+          "asset_id": "teo",
+          "position": [
+            -7.86,
+            1.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": 1.0,
+          "animation": "static",
+          "color": "#dce6f2",
+          "roughness": 0.38,
+          "metallic": 0.12
+        }
+      ],
+      "cinematic": true,
+      "continuity": "Northwell / 04",
+      "actions": [
+        {
+          "schema_version": "1.0",
+          "target": "chief",
+          "start": 0.0,
+          "end": 5.0,
+          "kind": "walk",
+          "distance": 5.75,
+          "angle": 0.0,
+          "blend": 0.35
+        },
+        {
+          "schema_version": "1.0",
+          "target": "second",
+          "start": 0.0,
+          "end": 5.0,
+          "kind": "walk",
+          "distance": 5.75,
+          "angle": 0.0,
+          "blend": 0.35
+        }
+      ],
+      "tracks": [],
+      "camera": {
+        "schema_version": "1.0",
+        "preset": "Tracking shot",
+        "focal_length_mm": 43,
+        "target": "chief",
+        "position": [
+          -3.85,
+          -4.49,
+          0.47
+        ],
+        "end_position": [
+          -1.89,
+          -4.91,
+          0.31
+        ],
+        "offset": [
+          -0.32,
+          0.23,
+          0.06
+        ],
+        "end_offset": null,
+        "follow": true,
+        "focus_distance": null,
+        "aperture": 0.0,
+        "shake": 0.0
+      },
+      "shots": [],
+      "lighting": {
+        "schema_version": "1.0",
+        "preset": "Industrial",
+        "intensity": 100
+      },
+      "overlay": "",
+      "transition": "Cut",
+      "seed": 841,
+      "route": [],
+      "chart": "Bars",
+      "values": [],
+      "labels": [],
+      "theme": "Midnight"
+    },
+    {
+      "schema_version": "1.0",
+      "scene_id": "crossing",
+      "title": "Reach the controls",
+      "chapter": "03   /   The response",
+      "duration_seconds": 4.0,
+      "narration": "",
+      "purpose": "Reach the controls",
+      "historical_context": "",
+      "sources": [],
+      "classification": "Illustrative",
+      "direction": {
+        "schema_version": "1.0",
+        "visual": "human",
+        "subject": "Recovery team",
+        "action": "Approach the auxiliary desk",
+        "style": "Investigative",
+        "required": [
+          "ida",
+          "teo"
+        ],
+        "links": [
+          "dispatch"
+        ],
+        "graphics": [
+          {
+            "schema_version": "1.0",
+            "kind": "label",
+            "start": 1.82,
+            "end": 4.0,
+            "text": "Auxiliary desk",
+            "detail": "",
+            "target": "panel",
+            "to": null,
+            "position": [
+              0.66,
+              0.111
+            ],
+            "points": [],
+            "values": []
+          }
+        ],
+        "review": "Draft",
+        "note": "",
+        "fictional": true,
+        "depth_mask": null
+      },
+      "template": "character",
+      "asset_id": null,
+      "voice": null,
+      "trim": 0.0,
+      "media_offset": 0.0,
+      "environment": {
+        "schema_version": "1.0",
+        "preset": "gallery",
+        "hdri": null,
+        "weather": "clear",
+        "time_of_day": "sunset"
+      },
+      "objects": [
+        {
+          "schema_version": "1.0",
+          "id": "chief",
+          "asset_id": "ida",
+          "position": [
+            -1.25,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": 1.0,
+          "animation": "static",
+          "color": "#dce6f2",
+          "roughness": 0.38,
+          "metallic": 0.12
+        },
+        {
+          "schema_version": "1.0",
+          "id": "second",
+          "asset_id": "teo",
+          "position": [
+            -2.11,
+            1.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": 1.0,
+          "animation": "static",
+          "color": "#dce6f2",
+          "roughness": 0.38,
+          "metallic": 0.12
+        }
+      ],
+      "cinematic": true,
+      "continuity": "Northwell / 04",
+      "actions": [
+        {
+          "schema_version": "1.0",
+          "target": "chief",
+          "start": 0.0,
+          "end": 4.0,
+          "kind": "walk",
+          "distance": 4.42,
+          "angle": 0.0,
+          "blend": 0.35
+        },
+        {
+          "schema_version": "1.0",
+          "target": "second",
+          "start": 0.0,
+          "end": 4.0,
+          "kind": "walk",
+          "distance": 4.42,
+          "angle": 0.0,
+          "blend": 0.35
+        }
+      ],
+      "tracks": [],
+      "camera": {
+        "schema_version": "1.0",
+        "preset": "Tracking shot",
+        "focal_length_mm": 41,
+        "target": "chief",
+        "position": [
+          -1.38,
+          -5.64,
+          1.37
+        ],
+        "end_position": [
+          0.55,
+          -5.41,
+          1.21
+        ],
+        "offset": [
+          0.62,
+          0.23,
+          0.07
+        ],
+        "end_offset": null,
+        "follow": true,
+        "focus_distance": null,
+        "aperture": 0.0,
+        "shake": 0.0
+      },
+      "shots": [],
+      "lighting": {
+        "schema_version": "1.0",
+        "preset": "Industrial",
+        "intensity": 100
+      },
+      "overlay": "",
+      "transition": "Cut",
+      "seed": 841,
+      "route": [],
+      "chart": "Bars",
+      "values": [],
+      "labels": [],
+      "theme": "Midnight"
+    },
+    {
+      "schema_version": "1.0",
+      "scene_id": "panel",
+      "title": "Inspect the lift status",
+      "chapter": "03   /   The response",
+      "duration_seconds": 3.0,
+      "narration": "",
+      "purpose": "Inspect the lift status",
+      "historical_context": "",
+      "sources": [],
+      "classification": "Illustrative",
+      "direction": {
+        "schema_version": "1.0",
+        "visual": "human",
+        "subject": "Control desk",
+        "action": "Check the stalled cabin",
+        "style": "Investigative",
+        "required": [
+          "ida",
+          "teo"
+        ],
+        "links": [
+          "crossing"
+        ],
+        "graphics": [
+          {
+            "schema_version": "1.0",
+            "kind": "label",
+            "start": 0.16,
+            "end": 3.0,
+            "text": "Drive A offline",
+            "detail": "CABIN SIGNAL ACTIVE",
+            "target": "panel",
+            "to": null,
+            "position": [
+              0.074,
+              0.744
+            ],
+            "points": [],
+            "values": []
+          }
+        ],
+        "review": "Draft",
+        "note": "",
+        "fictional": true,
+        "depth_mask": null
+      },
+      "template": "character",
+      "asset_id": null,
+      "voice": null,
+      "trim": 0.0,
+      "media_offset": 0.0,
+      "environment": {
+        "schema_version": "1.0",
+        "preset": "gallery",
+        "hdri": null,
+        "weather": "clear",
+        "time_of_day": "sunset"
+      },
+      "objects": [
+        {
+          "schema_version": "1.0",
+          "id": "chief",
+          "asset_id": "ida",
+          "position": [
+            3.17,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": 1.0,
+          "animation": "static",
+          "color": "#dce6f2",
+          "roughness": 0.38,
+          "metallic": 0.12
+        },
+        {
+          "schema_version": "1.0",
+          "id": "second",
+          "asset_id": "teo",
+          "position": [
+            2.31,
+            1.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": 1.0,
+          "animation": "static",
+          "color": "#dce6f2",
+          "roughness": 0.38,
+          "metallic": 0.12
+        }
+      ],
+      "cinematic": true,
+      "continuity": "Northwell / 04",
+      "actions": [
+        {
+          "schema_version": "1.0",
+          "target": "chief",
+          "start": 0.0,
+          "end": 3.0,
+          "kind": "reach",
+          "distance": 0.0,
+          "angle": 0.0,
+          "blend": 0.92
+        },
+        {
+          "schema_version": "1.0",
+          "target": "second",
+          "start": 0.0,
+          "end": 3.0,
+          "kind": "look",
+          "distance": 0.0,
+          "angle": 0.0,
+          "blend": 0.35
+        }
+      ],
+      "tracks": [],
+      "camera": {
+        "schema_version": "1.0",
+        "preset": "Over shoulder",
+        "focal_length_mm": 38,
+        "target": "chief",
+        "position": [
+          -1.02,
+          -1.14,
+          1.03
+        ],
+        "end_position": [
+          -0.74,
+          -0.88,
+          0.84
+        ],
+        "offset": [
+          0.51,
+          0.0,
+          0.31
+        ],
+        "end_offset": null,
+        "follow": true,
+        "focus_distance": null,
+        "aperture": 0.0,
+        "shake": 0.0
+      },
+      "shots": [],
+      "lighting": {
+        "schema_version": "1.0",
+        "preset": "Industrial",
+        "intensity": 100
+      },
+      "overlay": "",
+      "transition": "Cut",
+      "seed": 841,
+      "route": [],
+      "chart": "Bars",
+      "values": [],
+      "labels": [],
+      "theme": "Midnight"
+    },
+    {
+      "schema_version": "1.0",
+      "scene_id": "cutaway",
+      "title": "Reveal the stranded cabin",
+      "chapter": "04   /   The fault",
+      "duration_seconds": 7.0,
+      "narration": "",
+      "purpose": "Reveal the stranded cabin",
+      "historical_context": "",
+      "sources": [],
+      "classification": "Illustrative",
+      "direction": {
+        "schema_version": "1.0",
+        "visual": "technical",
+        "subject": "Service shaft",
+        "action": "Part the casing to reveal the cabin 18 m below the landing",
+        "style": "Engineering",
+        "required": [
+          "lift"
+        ],
+        "links": [
+          "panel"
+        ],
+        "graphics": [
+          {
+            "schema_version": "1.0",
+            "kind": "label",
+            "start": 2.65,
+            "end": 7.0,
+            "text": "Landing",
+            "detail": "",
+            "target": "landing",
+            "to": null,
+            "position": [
+              0.082,
+              0.175
+            ],
+            "points": [],
+            "values": []
+          },
+          {
+            "schema_version": "1.0",
+            "kind": "measure",
+            "start": 3.16,
+            "end": 7.0,
+            "text": "18 m",
+            "detail": "",
+            "target": "depth",
+            "to": "landing",
+            "position": [
+              0.743,
+              0.4
+            ],
+            "points": [],
+            "values": []
+          },
+          {
+            "schema_version": "1.0",
+            "kind": "label",
+            "start": 3.88,
+            "end": 7.0,
+            "text": "Cabin 04",
+            "detail": "TWO OCCUPANTS",
+            "target": "car",
+            "to": null,
+            "position": [
+              0.07,
+              0.675
+            ],
+            "points": [],
+            "values": []
+          }
+        ],
+        "review": "Draft",
+        "note": "",
+        "fictional": true,
+        "depth_mask": null
+      },
+      "template": "engineering",
+      "asset_id": null,
+      "voice": null,
+      "trim": 0.0,
+      "media_offset": 0.0,
+      "environment": {
+        "schema_version": "1.0",
+        "preset": "section",
+        "hdri": null,
+        "weather": "clear",
+        "time_of_day": "sunset"
+      },
+      "objects": [
+        {
+          "schema_version": "1.0",
+          "id": "setpiece",
+          "asset_id": "lift",
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": 1.0,
+          "animation": "static",
+          "color": "#dce6f2",
+          "roughness": 0.38,
+          "metallic": 0.12
+        }
+      ],
+      "cinematic": true,
+      "continuity": "Northwell / 04",
+      "actions": [],
+      "tracks": [
+        {
+          "schema_version": "1.0",
+          "target": "setpiece",
+          "channel": "explode",
+          "keys": [
+            {
+              "schema_version": "1.0",
+              "time": 0.0,
+              "value": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "interpolation": "smooth"
+            },
+            {
+              "schema_version": "1.0",
+              "time": 0.6,
+              "value": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "interpolation": "smooth"
+            },
+            {
+              "schema_version": "1.0",
+              "time": 3.4,
+              "value": [
+                1.0,
+                0.0,
+                0.0
+              ],
+              "interpolation": "smooth"
+            },
+            {
+              "schema_version": "1.0",
+              "time": 7.0,
+              "value": [
+                1.0,
+                0.0,
+                0.0
+              ],
+              "interpolation": "smooth"
+            }
+          ]
+        }
+      ],
+      "camera": {
+        "schema_version": "1.0",
+        "preset": "Orbit",
+        "focal_length_mm": 33,
+        "target": "setpiece",
+        "position": [
+          -14.0,
+          -49.0,
+          7.0
+        ],
+        "end_position": [
+          4.0,
+          -46.0,
+          3.0
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "end_offset": null,
+        "follow": false,
+        "focus_distance": null,
+        "aperture": 0.0,
+        "shake": 0.0
+      },
+      "shots": [],
+      "lighting": {
+        "schema_version": "1.0",
+        "preset": "Studio",
+        "intensity": 100
+      },
+      "overlay": "",
+      "transition": "Cut",
+      "seed": 844,
+      "route": [],
+      "chart": "Bars",
+      "values": [],
+      "labels": [],
+      "theme": "Midnight"
+    },
+    {
+      "schema_version": "1.0",
+      "scene_id": "fault",
+      "title": "Explain the stoppage",
+      "chapter": "04   /   The fault",
+      "duration_seconds": 5.0,
+      "narration": "",
+      "purpose": "Explain the stoppage",
+      "historical_context": "",
+      "sources": [],
+      "classification": "Illustrative",
+      "direction": {
+        "schema_version": "1.0",
+        "visual": "technical",
+        "subject": "Primary drive A",
+        "action": "Disconnected drive leaves the drum idle",
+        "style": "Engineering",
+        "required": [
+          "winding"
+        ],
+        "links": [
+          "cutaway"
+        ],
+        "graphics": [
+          {
+            "schema_version": "1.0",
+            "kind": "highlight",
+            "start": 0.08,
+            "end": 4.86,
+            "text": "A   /   Main drive",
+            "detail": "COUPLING OPEN",
+            "target": "release",
+            "to": null,
+            "position": [
+              0.07,
+              0.142
+            ],
+            "points": [],
+            "values": []
+          },
+          {
+            "schema_version": "1.0",
+            "kind": "label",
+            "start": 2.13,
+            "end": 5.0,
+            "text": "Drum stopped",
+            "detail": "",
+            "target": "coil",
+            "to": null,
+            "position": [
+              0.655,
+              0.729
+            ],
+            "points": [],
+            "values": []
+          }
+        ],
+        "review": "Draft",
+        "note": "",
+        "fictional": true,
+        "depth_mask": null
+      },
+      "template": "engineering",
+      "asset_id": null,
+      "voice": null,
+      "trim": 0.0,
+      "media_offset": 0.0,
+      "environment": {
+        "schema_version": "1.0",
+        "preset": "hoist",
+        "hdri": null,
+        "weather": "clear",
+        "time_of_day": "sunset"
+      },
+      "objects": [
+        {
+          "schema_version": "1.0",
+          "id": "setpiece",
+          "asset_id": "winding",
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": 1.0,
+          "animation": "static",
+          "color": "#dce6f2",
+          "roughness": 0.38,
+          "metallic": 0.12
+        }
+      ],
+      "cinematic": true,
+      "continuity": "Northwell / 04",
+      "actions": [],
+      "tracks": [
+        {
+          "schema_version": "1.0",
+          "target": "setpiece",
+          "channel": "explode",
+          "keys": [
+            {
+              "schema_version": "1.0",
+              "time": 0.0,
+              "value": [
+                1.0,
+                0.0,
+                0.0
+              ],
+              "interpolation": "smooth"
+            },
+            {
+              "schema_version": "1.0",
+              "time": 0.72,
+              "value": [
+                1.0,
+                0.0,
+                0.0
+              ],
+              "interpolation": "smooth"
+            },
+            {
+              "schema_version": "1.0",
+              "time": 2.57,
+              "value": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "interpolation": "smooth"
+            },
+            {
+              "schema_version": "1.0",
+              "time": 5.0,
+              "value": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "interpolation": "smooth"
+            }
+          ]
+        }
+      ],
+      "camera": {
+        "schema_version": "1.0",
+        "preset": "Dolly in",
+        "focal_length_mm": 39,
+        "target": "setpiece",
+        "position": [
+          -8.14,
+          -12.1,
+          4.61
+        ],
+        "end_position": [
+          -2.01,
+          -10.1,
+          2.42
+        ],
+        "offset": [
+          -1.3,
+          0.0,
+          0.0
+        ],
+        "end_offset": null,
+        "follow": false,
+        "focus_distance": null,
+        "aperture": 0.0,
+        "shake": 0.0
+      },
+      "shots": [],
+      "lighting": {
+        "schema_version": "1.0",
+        "preset": "Studio",
+        "intensity": 100
+      },
+      "overlay": "",
+      "transition": "Cut",
+      "seed": 843,
+      "route": [],
+      "chart": "Bars",
+      "values": [],
+      "labels": [],
+      "theme": "Midnight"
+    },
+    {
+      "schema_version": "1.0",
+      "scene_id": "couple",
+      "title": "Transfer to auxiliary power",
+      "chapter": "05   /   Recovery",
+      "duration_seconds": 5.0,
+      "narration": "",
+      "purpose": "Transfer to auxiliary power",
+      "historical_context": "",
+      "sources": [],
+      "classification": "Illustrative",
+      "direction": {
+        "schema_version": "1.0",
+        "visual": "technical",
+        "subject": "Standby drive B",
+        "action": "Engage the second coupling and turn the winding drum",
+        "style": "Engineering",
+        "required": [
+          "winding"
+        ],
+        "links": [
+          "fault"
+        ],
+        "graphics": [
+          {
+            "schema_version": "1.0",
+            "kind": "highlight",
+            "start": 0.0,
+            "end": 4.88,
+            "text": "B   /   Backup drive",
+            "detail": "TRANSFER IN PROGRESS",
+            "target": "collar",
+            "to": null,
+            "position": [
+              0.593,
+              0.121
+            ],
+            "points": [],
+            "values": []
+          },
+          {
+            "schema_version": "1.0",
+            "kind": "arrow",
+            "start": 2.42,
+            "end": 5.0,
+            "text": "Power restored",
+            "detail": "",
+            "target": "backup",
+            "to": "coil",
+            "position": [
+              0.126,
+              0.725
+            ],
+            "points": [],
+            "values": []
+          }
+        ],
+        "review": "Draft",
+        "note": "",
+        "fictional": true,
+        "depth_mask": null
+      },
+      "template": "engineering",
+      "asset_id": null,
+      "voice": null,
+      "trim": 0.0,
+      "media_offset": 0.0,
+      "environment": {
+        "schema_version": "1.0",
+        "preset": "hoist",
+        "hdri": null,
+        "weather": "clear",
+        "time_of_day": "sunset"
+      },
+      "objects": [
+        {
+          "schema_version": "1.0",
+          "id": "setpiece",
+          "asset_id": "winding",
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": 1.0,
+          "animation": "static",
+          "color": "#dce6f2",
+          "roughness": 0.38,
+          "metallic": 0.12
+        }
+      ],
+      "cinematic": true,
+      "continuity": "Northwell / 04",
+      "actions": [],
+      "tracks": [
+        {
+          "schema_version": "1.0",
+          "target": "setpiece",
+          "channel": "gear",
+          "keys": [
+            {
+              "schema_version": "1.0",
+              "time": 0.0,
+              "value": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "interpolation": "smooth"
+            },
+            {
+              "schema_version": "1.0",
+              "time": 0.4,
+              "value": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "interpolation": "smooth"
+            },
+            {
+              "schema_version": "1.0",
+              "time": 2.0,
+              "value": [
+                1.0,
+                0.0,
+                0.0
+              ],
+              "interpolation": "smooth"
+            },
+            {
+              "schema_version": "1.0",
+              "time": 5.0,
+              "value": [
+                1.0,
+                0.0,
+                0.0
+              ],
+              "interpolation": "smooth"
+            }
+          ]
+        },
+        {
+          "schema_version": "1.0",
+          "target": "setpiece",
+          "channel": "spin",
+          "keys": [
+            {
+              "schema_version": "1.0",
+              "time": 0.0,
+              "value": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "interpolation": "smooth"
+            },
+            {
+              "schema_version": "1.0",
+              "time": 1.94,
+              "value": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "interpolation": "smooth"
+            },
+            {
+              "schema_version": "1.0",
+              "time": 5.0,
+              "value": [
+                -8.7,
+                0.0,
+                0.0
+              ],
+              "interpolation": "smooth"
+            }
+          ]
+        }
+      ],
+      "camera": {
+        "schema_version": "1.0",
+        "preset": "Dolly in",
+        "focal_length_mm": 41,
+        "target": "setpiece",
+        "position": [
+          7.1,
+          -9.6,
+          3.36
+        ],
+        "end_position": [
+          1.28,
+          -12.42,
+          3.97
+        ],
+        "offset": [
+          1.46,
+          0.0,
+          0.03
+        ],
+        "end_offset": null,
+        "follow": false,
+        "focus_distance": null,
+        "aperture": 0.0,
+        "shake": 0.0
+      },
+      "shots": [],
+      "lighting": {
+        "schema_version": "1.0",
+        "preset": "Studio",
+        "intensity": 100
+      },
+      "overlay": "",
+      "transition": "Cut",
+      "seed": 843,
+      "route": [],
+      "chart": "Bars",
+      "values": [],
+      "labels": [],
+      "theme": "Midnight"
+    },
+    {
+      "schema_version": "1.0",
+      "scene_id": "ascent",
+      "title": "Bring both workers to the landing",
+      "chapter": "05   /   Recovery",
+      "duration_seconds": 7.0,
+      "narration": "",
+      "purpose": "Bring both workers to the landing",
+      "historical_context": "",
+      "sources": [],
+      "classification": "Illustrative",
+      "direction": {
+        "schema_version": "1.0",
+        "visual": "technical",
+        "subject": "Cabin 04",
+        "action": "Raise the cabin through the shaft",
+        "style": "Engineering",
+        "required": [
+          "lift"
+        ],
+        "links": [
+          "couple"
+        ],
+        "graphics": [
+          {
+            "schema_version": "1.0",
+            "kind": "label",
+            "start": 0.21,
+            "end": 5.35,
+            "text": "Cabin rising",
+            "detail": "",
+            "target": "car",
+            "to": null,
+            "position": [
+              0.086,
+              0.205
+            ],
+            "points": [],
+            "values": []
+          },
+          {
+            "schema_version": "1.0",
+            "kind": "label",
+            "start": 5.38,
+            "end": 7.0,
+            "text": "Landing reached",
+            "detail": "",
+            "target": "car",
+            "to": null,
+            "position": [
+              0.633,
+              0.155
+            ],
+            "points": [],
+            "values": []
+          }
+        ],
+        "review": "Draft",
+        "note": "",
+        "fictional": true,
+        "depth_mask": null
+      },
+      "template": "engineering",
+      "asset_id": null,
+      "voice": null,
+      "trim": 0.0,
+      "media_offset": 0.0,
+      "environment": {
+        "schema_version": "1.0",
+        "preset": "section",
+        "hdri": null,
+        "weather": "clear",
+        "time_of_day": "sunset"
+      },
+      "objects": [
+        {
+          "schema_version": "1.0",
+          "id": "setpiece",
+          "asset_id": "lift",
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": 1.0,
+          "animation": "static",
+          "color": "#dce6f2",
+          "roughness": 0.38,
+          "metallic": 0.12
+        }
+      ],
+      "cinematic": true,
+      "continuity": "Northwell / 04",
+      "actions": [],
+      "tracks": [
+        {
+          "schema_version": "1.0",
+          "target": "setpiece",
+          "channel": "power",
+          "keys": [
+            {
+              "schema_version": "1.0",
+              "time": 0.0,
+              "value": [
+                -9.0,
+                0.0,
+                0.0
+              ],
+              "interpolation": "smooth"
+            },
+            {
+              "schema_version": "1.0",
+              "time": 0.25,
+              "value": [
+                -9.0,
+                0.0,
+                0.0
+              ],
+              "interpolation": "smooth"
+            },
+            {
+              "schema_version": "1.0",
+              "time": 6.37,
+              "value": [
+                9.0,
+                0.0,
+                0.0
+              ],
+              "interpolation": "smooth"
+            },
+            {
+              "schema_version": "1.0",
+              "time": 7.0,
+              "value": [
+                9.0,
+                0.0,
+                0.0
+              ],
+              "interpolation": "smooth"
+            }
+          ]
+        }
+      ],
+      "camera": {
+        "schema_version": "1.0",
+        "preset": "Tracking shot",
+        "focal_length_mm": 39,
+        "target": "setpiece",
+        "position": [
+          6.3,
+          -17.0,
+          -8.43
+        ],
+        "end_position": [
+          -4.77,
+          -17.61,
+          11.09
+        ],
+        "offset": [
+          0.0,
+          0.0,
+          -8.1
+        ],
+        "end_offset": [
+          0.0,
+          0.0,
+          8.94
+        ],
+        "follow": false,
+        "focus_distance": null,
+        "aperture": 0.0,
+        "shake": 0.0
+      },
+      "shots": [],
+      "lighting": {
+        "schema_version": "1.0",
+        "preset": "Studio",
+        "intensity": 100
+      },
+      "overlay": "",
+      "transition": "Cut",
+      "seed": 844,
+      "route": [],
+      "chart": "Bars",
+      "values": [],
+      "labels": [],
+      "theme": "Midnight"
+    },
+    {
+      "schema_version": "1.0",
+      "scene_id": "return",
+      "title": "Return to the inlet",
+      "chapter": "06   /   All clear",
+      "duration_seconds": 6.0,
+      "narration": "",
+      "purpose": "Return to the inlet",
+      "historical_context": "",
+      "sources": [],
+      "classification": "Illustrative",
+      "direction": {
+        "schema_version": "1.0",
+        "visual": "establishing",
+        "subject": "Northwell station",
+        "action": "Pull away from the restored lift",
+        "style": "Investigative",
+        "required": [
+          "station"
+        ],
+        "links": [
+          "ascent"
+        ],
+        "graphics": [
+          {
+            "schema_version": "1.0",
+            "kind": "title",
+            "start": 0.3,
+            "end": 5.54,
+            "text": "Both workers safe",
+            "detail": "06:31  /  Northwell Inlet",
+            "target": null,
+            "to": null,
+            "position": [
+              0.057,
+              0.715
+            ],
+            "points": [],
+            "values": []
+          }
+        ],
+        "review": "Draft",
+        "note": "",
+        "fictional": true,
+        "depth_mask": null
+      },
+      "template": "engineering",
+      "asset_id": null,
+      "voice": null,
+      "trim": 0.0,
+      "media_offset": 0.0,
+      "environment": {
+        "schema_version": "1.0",
+        "preset": "powerhouse",
+        "hdri": null,
+        "weather": "clear",
+        "time_of_day": "sunset"
+      },
+      "objects": [
+        {
+          "schema_version": "1.0",
+          "id": "setpiece",
+          "asset_id": "station",
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": 1.0,
+          "animation": "static",
+          "color": "#dce6f2",
+          "roughness": 0.38,
+          "metallic": 0.12
+        }
+      ],
+      "cinematic": true,
+      "continuity": "Northwell / 04",
+      "actions": [],
+      "tracks": [
+        {
+          "schema_version": "1.0",
+          "target": "setpiece",
+          "channel": "spin",
+          "keys": [
+            {
+              "schema_version": "1.0",
+              "time": 0.0,
+              "value": [
+                28.52,
+                0.0,
+                0.0
+              ],
+              "interpolation": "linear"
+            },
+            {
+              "schema_version": "1.0",
+              "time": 6.0,
+              "value": [
+                32.24,
+                0.0,
+                0.0
+              ],
+              "interpolation": "smooth"
+            }
+          ]
+        }
+      ],
+      "camera": {
+        "schema_version": "1.0",
+        "preset": "Dolly out",
+        "focal_length_mm": 36,
+        "target": "setpiece",
+        "position": [
+          55.0,
+          -83.0,
+          21.0
+        ],
+        "end_position": [
+          89.0,
+          -151.0,
+          54.0
+        ],
+        "offset": [
+          1.0,
+          0.0,
+          24.0
+        ],
+        "end_offset": null,
+        "follow": false,
+        "focus_distance": null,
+        "aperture": 0.0,
+        "shake": 0.0
+      },
+      "shots": [],
+      "lighting": {
+        "schema_version": "1.0",
+        "preset": "Golden hour",
+        "intensity": 100
+      },
+      "overlay": "",
+      "transition": "Cut",
+      "seed": 841,
+      "route": [],
+      "chart": "Bars",
+      "values": [],
+      "labels": [],
+      "theme": "Midnight"
+    }
+  ],
+  "settings": {
+    "schema_version": "1.0",
+    "profile": "Preview",
+    "fps": 12,
+    "vertical": false,
+    "samples": 2,
+    "backend": "CPU",
+    "subtitles": false,
+    "motion_blur": false,
+    "lod": "auto"
+  },
+  "revision": 0,
+  "style": "Investigative"
+}

@@ -307,6 +307,135 @@
       "title": "Cue",
       "type": "object"
     },
+    "Direction": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "default": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "visual": {
+          "enum": [
+            "reconstruction",
+            "human",
+            "establishing",
+            "technical",
+            "geography",
+            "vehicle",
+            "timeline",
+            "data",
+            "document",
+            "archive",
+            "parallax"
+          ],
+          "title": "Visual",
+          "type": "string"
+        },
+        "subject": {
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Subject",
+          "type": "string"
+        },
+        "action": {
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Action",
+          "type": "string"
+        },
+        "style": {
+          "anyOf": [
+            {
+              "enum": [
+                "Investigative",
+                "Aviation",
+                "Geographical",
+                "Engineering"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Style"
+        },
+        "required": {
+          "default": [],
+          "items": {
+            "maxLength": 200000,
+            "pattern": "^[A-Za-z0-9_-]{1,80}$",
+            "type": "string"
+          },
+          "title": "Required",
+          "type": "array"
+        },
+        "links": {
+          "default": [],
+          "items": {
+            "maxLength": 200000,
+            "pattern": "^[A-Za-z0-9_-]{1,80}$",
+            "type": "string"
+          },
+          "title": "Links",
+          "type": "array"
+        },
+        "graphics": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Graphic"
+          },
+          "title": "Graphics",
+          "type": "array"
+        },
+        "review": {
+          "default": "Draft",
+          "enum": [
+            "Draft",
+            "Needs improvement",
+            "Approved",
+            "Final rendered"
+          ],
+          "title": "Review",
+          "type": "string"
+        },
+        "note": {
+          "default": "",
+          "maxLength": 200000,
+          "title": "Note",
+          "type": "string"
+        },
+        "fictional": {
+          "default": false,
+          "title": "Fictional",
+          "type": "boolean"
+        },
+        "depth_mask": {
+          "anyOf": [
+            {
+              "maxLength": 200000,
+              "pattern": "^[A-Za-z0-9_-]{1,80}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Depth Mask"
+        }
+      },
+      "required": [
+        "visual",
+        "subject",
+        "action"
+      ],
+      "title": "Direction",
+      "type": "object"
+    },
     "Environment": {
       "additionalProperties": false,
       "properties": {
@@ -330,7 +459,12 @@
             "industrial",
             "desert",
             "tunnel",
-            "residential"
+            "residential",
+            "relief",
+            "powerhouse",
+            "gallery",
+            "section",
+            "hoist"
           ],
           "title": "Preset",
           "type": "string"
@@ -371,6 +505,136 @@
         }
       },
       "title": "Environment",
+      "type": "object"
+    },
+    "Graphic": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "default": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "title",
+            "label",
+            "measure",
+            "arrow",
+            "timeline",
+            "compare",
+            "highlight",
+            "region",
+            "route",
+            "document",
+            "counter"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "start": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Start",
+          "type": "number"
+        },
+        "end": {
+          "exclusiveMinimum": 0,
+          "title": "End",
+          "type": "number"
+        },
+        "text": {
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        },
+        "detail": {
+          "default": "",
+          "maxLength": 140,
+          "title": "Detail",
+          "type": "string"
+        },
+        "target": {
+          "anyOf": [
+            {
+              "maxLength": 200000,
+              "pattern": "^[A-Za-z0-9_-]{1,80}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Target"
+        },
+        "to": {
+          "anyOf": [
+            {
+              "maxLength": 200000,
+              "pattern": "^[A-Za-z0-9_-]{1,80}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "To"
+        },
+        "position": {
+          "default": [
+            0.06,
+            0.68
+          ],
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Position",
+          "type": "array"
+        },
+        "points": {
+          "items": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array"
+          },
+          "maxItems": 512,
+          "title": "Points",
+          "type": "array"
+        },
+        "values": {
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 32,
+          "title": "Values",
+          "type": "array"
+        }
+      },
+      "required": [
+        "kind",
+        "end",
+        "text"
+      ],
+      "title": "Graphic",
       "type": "object"
     },
     "Lighting": {
@@ -551,6 +815,50 @@
       "title": "Object",
       "type": "object"
     },
+    "Projection": {
+      "additionalProperties": false,
+      "description": "Two photographs frozen in the first camera's frustum, distances in metres.",
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "default": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "foreground": {
+          "maxLength": 200000,
+          "pattern": "^[A-Za-z0-9_-]{1,80}$",
+          "title": "Foreground",
+          "type": "string"
+        },
+        "background": {
+          "maxLength": 200000,
+          "pattern": "^[A-Za-z0-9_-]{1,80}$",
+          "title": "Background",
+          "type": "string"
+        },
+        "near": {
+          "exclusiveMaximum": 20000,
+          "exclusiveMinimum": 0.03,
+          "title": "Near",
+          "type": "number"
+        },
+        "far": {
+          "exclusiveMaximum": 20000,
+          "exclusiveMinimum": 0.03,
+          "title": "Far",
+          "type": "number"
+        }
+      },
+      "required": [
+        "foreground",
+        "background",
+        "near",
+        "far"
+      ],
+      "title": "Projection",
+      "type": "object"
+    },
     "Shot": {
       "additionalProperties": false,
       "properties": {
@@ -652,6 +960,17 @@
       "title": "Schema Version",
       "type": "string"
     },
+    "projection": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Projection"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
     "scene_id": {
       "maxLength": 200000,
       "pattern": "^[A-Za-z0-9_-]{1,80}$",
@@ -715,6 +1034,17 @@
       ],
       "title": "Classification",
       "type": "string"
+    },
+    "direction": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Direction"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
     },
     "template": {
       "default": "photo",

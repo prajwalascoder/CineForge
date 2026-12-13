@@ -309,7 +309,7 @@ function BlenderPreview({ p, s, at }: { p: Project; s: Scene; at: number }) {
   return (
     <div className="placeholder">
       {cache === undefined ? (
-        "Checking Blender frames…"
+        "Checking preview frames…"
       ) : (
         <button
           style={{ pointerEvents: "auto" }}
@@ -320,7 +320,7 @@ function BlenderPreview({ p, s, at }: { p: Project; s: Scene; at: number }) {
               .catch(notify)
           }
         >
-          Render 3D preview
+          {s.cinematic ? "Render 3D preview" : "Render shot preview"}
         </button>
       )}
     </div>
@@ -329,7 +329,7 @@ function BlenderPreview({ p, s, at }: { p: Project; s: Scene; at: number }) {
 function Visual({ p, s, at }: { p: Project; s: Scene; at: number }) {
   const t = at / s.duration_seconds,
     u = t * t * (3 - 2 * t);
-  if (s.cinematic)
+  if (s.cinematic || s.direction)
     return (
       <div className="visual">
         <BlenderPreview p={p} s={s} at={at} />

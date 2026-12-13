@@ -21,6 +21,7 @@ from engine.core.config import DATA, ROOT, capabilities
 from engine.core.models import ID, Project, Render, Scene, uid
 from engine.director import provider
 from engine.director.offline import direct, example
+from engine.director.story import Story, continuity, direct_story
 from engine.geospatial.route import layer
 from engine.scene_compiler.plan import compile_plan
 
@@ -139,6 +140,10 @@ def system():
 
 @app.get("/api/studies/{key}")
 def study(key: ID):
+    if key == "northwell":
+        return Project.model_validate_json(
+            (ROOT / "templates/northwell/project.json").read_bytes()
+        )
     if key not in ("A", "B", "C", "D"):
         raise HTTPException(404, "Study unavailable")
     return Project.model_validate_json(
@@ -152,9 +157,10 @@ def preview(request: Render):
         raise ValueError("Select one scene")
     seg = compile_plan(request)[0][0]
     folder = DATA / "render_cache" / seg.key
-    if not (folder / "scene.blend").is_file() or not all(
-        (folder / f"{i:07}.jpg").is_file() for i in range(seg.length)
-    ):
+    if (
+        seg.scene.cinematic
+        and not (DATA / "render_cache" / seg.plate / "scene.blend").is_file()
+    ) or not all((folder / f"{i:07}.jpg").is_file() for i in range(seg.length)):
         return None
     return {"key": seg.key, "frames": seg.length}
 
@@ -228,6 +234,44 @@ def map_preview(s: Scene, vertical: bool = False):
         "color": color,
         "background": base64.b64encode(buffer.getvalue()).decode(),
     }
+
+
+@app.post("/api/story")
+def plan_story(story: Story):
+    return direct_story(story)
+
+
+@app.post("/api/review")
+def review(project: Project):
+    # Return small manifests, keeping all encoded frames on disk.
+    project.settings = project.settings.model_copy(
+        update={"profile": "Preview", "fps": 12, "samples": 2}
+    )
+    notes = continuity(project)
+    rows = []
+    for seg in compile_plan(Render(project=project))[0]:
+        path = DATA / "render_cache" / seg.key
+        complete = path.is_dir() and all(
+            (path / f"{i:07}.jpg").is_file() for i in range(seg.length)
+        )
+        telemetry = DATA / "render_cache" / seg.plate / "camera.json"
+        eyes = []
+        if telemetry.is_file():
+            try:
+                samples = json.loads(telemetry.read_bytes())
+                eyes = [x["eye"] for x in samples[:: max(1, len(samples) // 48)]]
+            except json.JSONDecodeError:
+                pass  # In-flight write, refreshed when the job finishes.
+        rows.append(
+            {
+                "id": seg.scene.scene_id,
+                "key": seg.key if complete else None,
+                "frames": seg.length,
+                "eye": eyes,
+                "warnings": notes[seg.scene.scene_id],
+            }
+        )
+    return rows
 
 
 @app.post("/api/direct")

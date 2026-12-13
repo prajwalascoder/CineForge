@@ -54,6 +54,7 @@ import {
   type Settings as Preferences,
 } from "./model";
 import { Icon, Field, Input, CheckBox, Select, Thumb } from "./ui";
+import { Review } from "./Review";
 import { Scenes, Inspector, Audio } from "./Panels";
 const close = () => show("");
 async function safely(fn: () => Promise<void>) {
@@ -114,7 +115,8 @@ function Script() {
         />
         <p>
           Start chapters with #. Each non-empty line becomes one scene. Offline
-          rules estimate timing and suggest visuals.
+          rules suggest still illustrations and titles. For 3D shot planning,
+          use Plan story JSON in Review.
         </p>
         <button
           className="primary"
@@ -235,25 +237,33 @@ function Script() {
 function Studies() {
   return (
     <>
-      <b>Meridian · Open a new 3D project</b>
+      <b>Open a new 3D project</b>
       <div className="row" style={{ flexWrap: "wrap" }}>
-        {["Office", "Flight", "Fan module", "Full cut"].map((title, i) => (
-          <button
-            key={title}
-            className="secondary"
-            onClick={() =>
-              safely(async () => {
-                await flush();
-                const template = await api<Project>("studies/" + "ABCD"[i]);
-                loadProject(
-                  await api("projects", { ...template, id: id(), revision: 0 }),
-                );
-              })
-            }
-          >
-            {title}
-          </button>
-        ))}
+        {["Office", "Flight", "Fan module", "Full cut", "Northwell rescue"].map(
+          (title, i) => (
+            <button
+              key={title}
+              className="secondary"
+              onClick={() =>
+                safely(async () => {
+                  await flush();
+                  const template = await api<Project>(
+                    "studies/" + (i === 4 ? "northwell" : "ABCD"[i]),
+                  );
+                  loadProject(
+                    await api("projects", {
+                      ...template,
+                      id: id(),
+                      revision: 0,
+                    }),
+                  );
+                })
+              }
+            >
+              {title}
+            </button>
+          ),
+        )}
       </div>
     </>
   );
@@ -266,6 +276,7 @@ function Library({ action }: { action?: "New scene" | "Replace visual" }) {
     [selected, A] = useState<Asset>();
   function choose(template: string, key: string | null, name: string) {
     const next = createScene(template, key, name);
+    next.direction = null;
     if (action === "Replace visual") {
       patch({
         ...next,
@@ -950,7 +961,9 @@ export function Workspace() {
             </button>
           )}
         </div>
-        {tab === "Script" ? (
+        {tab === "Review" ? (
+          <Review />
+        ) : tab === "Script" ? (
           <Script />
         ) : tab === "Assets" ? (
           <Library />
@@ -1248,7 +1261,9 @@ function Instructions() {
               ...p,
               scenes: p.scenes.map((a, j) => (j === i ? candidate : a)),
             });
-            patch(checked.scenes[i]);
+            const replacement = checked.scenes[i];
+            if (replacement.direction) replacement.direction.review = "Draft";
+            edit({ scenes: checked.scenes });
             close();
           })
         }

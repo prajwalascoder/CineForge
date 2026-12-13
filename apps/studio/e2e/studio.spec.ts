@@ -115,3 +115,30 @@ test("open, retime, render and scrub a multi-camera study", async ({
     .poll(() => frame.evaluate((el: HTMLImageElement) => el.naturalWidth))
     .toBe(640);
 });
+
+test("plan a rescue, inspect a shot and save a review decision", async ({
+  page,
+}) => {
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await page.goto("/");
+  await button("Review").click();
+  await button("Open Northwell rescue").click();
+  await expect(
+    page.getByLabel("Shot storyboard").locator("button"),
+  ).toHaveCount(11);
+  await page.getByText("Explain the stoppage", { exact: true }).first().click();
+  await expect(
+    page.getByRole("heading", { name: "Explain the stoppage" }),
+  ).toBeVisible();
+  await page.getByLabel("Shot decision").selectOption("Approved");
+  await page.getByPlaceholder("Review notes").fill("Coupling visible");
+  await expect(button("Saved locally")).toBeVisible();
+  await page.reload();
+  await button("Review").click();
+  await page.getByText("Explain the stoppage", { exact: true }).first().click();
+  await expect(page.getByLabel("Shot decision")).toHaveValue("Approved");
+  await expect(page.getByPlaceholder("Review notes")).toHaveValue(
+    "Coupling visible",
+  );
+});

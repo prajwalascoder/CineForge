@@ -137,7 +137,7 @@ elif preset in ("Daylight", "Overcast"):
             (1, "495161"),
         ],
     )
-elif env == "studio" and fast:
+elif env in ("studio", "section", "hoist") and fast:
     sky = ramp(
         tree,
         channels(tree, coord.outputs["Generated"]),
@@ -149,7 +149,7 @@ elif env == "studio" and fast:
             (1, "102033"),
         ],
     )
-elif env == "studio":
+elif env in ("studio", "section", "hoist"):
     sky = ramp(
         tree,
         channels(tree, coord.outputs["Generated"]),
@@ -192,7 +192,11 @@ warm = {
     "Cool dusk": "8fa5dd",
     "Volumetric": "d3e3ff",
 }.get(preset, "eff8ff")
-if env == "studio":
+if env in ("powerhouse", "gallery", "section", "hoist", "relief"):
+    import northwell
+
+    northwell.set_lights(env, power, warm, s, evaluate, fps, length)
+elif env == "studio":
     if fast and job["models"]:
         light("Broad key", "AREA", (2, -4, 5), warm, 760 * power, 3.2, (0, 0, 1.4))
         light("Return", "AREA", (-3, 2, 4), "b1ddff", 620 * power, 2.5, (0, 0, 1.3))
@@ -254,7 +258,11 @@ for obj in s["objects"]:
                 attr = "location" if channel == "location" else "rotation_euler"
                 setattr(root, attr, sample(channel, f / fps))
                 key(root, f, attr)
-    if asset == "turbine":
+    if asset in ("station", "lift", "winding", "landform"):
+        import northwell
+
+        defaults[oid] = northwell.construct(asset, root, sample, fps, length)
+    elif asset == "turbine":
         import turbine
 
         defaults[oid] = turbine.build(root, sample, fps, length)
@@ -284,7 +292,7 @@ if fast and not job["hdri"]:
             and m.name[0] in "0123456789abcdef#"
             and not any(n.type == "TEX_IMAGE" for n in m.node_tree.nodes)
         ):
-            preview_surface(m, env == "studio")
+            preview_surface(m, env in ("studio", "section", "hoist"))
     scene.cycles.max_bounces = 0
 cuts = [(round(x["start"] * fps), x["camera"]) for x in s["shots"]]
 if not cuts or cuts[0][0] > 0:
@@ -375,9 +383,36 @@ scene.camera = cameras[0]
 scene.frame_set(0)
 cache = Path(job["cache"])
 out = Path(job["out"])
+if job.get("planes"):
+    from projection import stage_planes
+
+    stage_planes(scene, job["planes"])
+if s.get("direction"):
+    from bpy_extras.object_utils import world_to_camera_view
+
+    anchors = {
+        **roots,
+        **{o.name[4:]: o for o in scene.objects if o.name.startswith("pin_")},
+    }
+
+    def project(o):
+        p = world_to_camera_view(scene, scene.camera, o.matrix_world.translation)
+        return [round(p.x, 6), round(1 - p.y, 6)] if p.z > 0 else None
+
+    samples = []
+    for f in range(length):
+        scene.frame_set(f)
+        samples.append(
+            {
+                "eye": list(scene.camera.location),
+                "at": {k: project(v) for k, v in anchors.items()},
+            }
+        )
+    (cache / "camera.json").write_text(json.dumps(samples))
+    scene.frame_set(0)
 scene.render.filepath = "//frames/"
 bpy.context.preferences.filepaths.save_version = 0
-if job["models"] or job["hdri"]:
+if job["models"] or job["hdri"] or job.get("planes"):
     bpy.ops.file.pack_all()
 bpy.ops.wm.save_as_mainfile(filepath=str(cache / "scene.blend"), compress=True)
 for f in job["frames"]:
