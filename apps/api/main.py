@@ -15,14 +15,18 @@ from fastapi.staticfiles import StaticFiles
 from starlette.background import BackgroundTask
 
 from engine.assets import characters, library
+from engine.assets.resolver import SOURCES
 from engine.audio import analysis
 from engine.compositor.movie import render
 from engine.core.config import DATA, ROOT, capabilities
 from engine.core.models import ID, Character, Project, QualityReview, Render, Scene, uid
 from engine.director import provider
+from engine.director.capabilities import registry
 from engine.director.humans import ScreenTest, case
+from engine.director.interpret import Brief
 from engine.director.offline import direct, example
 from engine.director.story import Story, continuity, direct_story
+from engine.director.universal import propose
 from engine.geospatial.route import layer
 from engine.scene_compiler.plan import compile_plan
 
@@ -31,6 +35,7 @@ from .db import history, jobs, projects, read, rows, save, write
 OUTPUT = DATA / "outputs"
 interrupts = {}
 stop = Event()
+latest_frames = {}
 
 
 def worker():
@@ -60,7 +65,11 @@ def worker():
             if flag.is_set() or stop.is_set():
                 raise InterruptedError
 
-        def update(progress, detail, q=q):
+        def update(progress, detail, q=q, key=key):
+            with (DATA / "jobs" / f"{key}.log").open("a", encoding="utf-8") as out:
+                print(
+                    f"{time.strftime('%H:%M:%S')}   {progress:g}%   {detail}", file=out
+                )
             write(q.values(progress=progress, detail=detail))
 
         try:
@@ -69,6 +78,7 @@ def worker():
                 OUTPUT / (key + ".mp4"),
                 update,
                 cancel,
+                on_frame=lambda path, key=key: latest_frames.update({key: path}),
             )
             write(q.values(state="complete"))
         except InterruptedError:
@@ -86,6 +96,7 @@ def worker():
             )
             write(q.values(state="failed", detail=err or type(e).__name__))
         finally:
+            latest_frames.pop(key, None)
             interrupts.pop(key, None)
 
 
@@ -304,6 +315,18 @@ def review(project: Project):
     return rows
 
 
+@app.get("/api/capabilities")
+def registry_info():
+    return {"providers": list(registry.providers.values()), "discovery": SOURCES}
+
+
+@app.post("/api/plan")
+def universal(brief: Brief, project_id: ID | None = None):
+    p = read(project_id) if project_id else None
+    references = {o.asset_id for s in p.scenes for o in s.objects} if p else set()
+    return propose(brief, references)
+
+
 @app.post("/api/direct")
 def storyboard(data: dict[str, str]):
     return direct(data.get("script", ""))
@@ -444,6 +467,22 @@ def submit(r: Render):
         )
     )
     return {"id": key}
+
+
+@app.get("/api/jobs/{key}/frame")
+def latest_frame(key: ID):
+    frame = latest_frames.get(key)
+    if frame is None or not frame.is_file():
+        raise HTTPException(404, "No active frame")
+    return FileResponse(frame, headers={"Cache-Control": "no-store"})
+
+
+@app.get("/api/jobs/{key}/log")
+def job_log(key: ID):
+    path = DATA / "jobs" / f"{key}.log"
+    if not path.is_file():
+        raise HTTPException(404, "No render log")
+    return FileResponse(path, media_type="text/plain")
 
 
 @app.post("/api/jobs/{key}/cancel")

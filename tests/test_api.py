@@ -31,6 +31,8 @@ def test_revisions_and_render(tmp_path):
             time.sleep(0.1)
         assert status["state"] == "complete", status
         assert client.get("/api/output/" + job["id"] + ".mp4").content[4:8] == b"ftyp"
+        log = client.get("/api/jobs/" + job["id"] + "/log").text
+        assert "Checking streams" in log and "5 frames" in log
         assert "00:00:00,417" in client.get("/api/output/" + job["id"] + ".srt").text
         package = tmp_path / "download.zip"
         package.write_bytes(client.get("/api/package/alpine-flight").content)

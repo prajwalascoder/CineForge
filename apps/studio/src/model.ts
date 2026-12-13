@@ -369,10 +369,11 @@ export function compatibleProject(next: Project): Project {
     next.settings.viewport &&
     next.scenes.some(
       (s) =>
-        !s.film ||
-        s.projection ||
-        s.environment.hdri ||
-        Object.keys(s.film.surfaces || {}).length,
+        s.template !== "route" &&
+        (!s.film ||
+          s.projection ||
+          s.environment.hdri ||
+          Object.keys(s.film.surfaces || {}).length),
     )
   ) {
     return { ...next, settings: { ...next.settings, viewport: false } };

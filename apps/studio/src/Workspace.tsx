@@ -55,6 +55,7 @@ import {
   type Settings as Preferences,
 } from "./model";
 import { Icon, Field, Input, CheckBox, Select, Thumb } from "./ui";
+import { Director } from "./Director";
 import { Review } from "./Review";
 import { Scenes, Inspector, Audio } from "./Panels";
 const close = () => show("");
@@ -887,6 +888,26 @@ function Renders() {
             <span className="tag">{j.state}</span>
           </div>
           <p>{new Date(j.created * 1000).toLocaleString()}</p>
+          {j.progress > 0 && (
+            <a
+              className="filelink"
+              href={"/api/jobs/" + j.id + "/log"}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Render log
+            </a>
+          )}
+          {j.state === "running" && j.progress > 0 && j.progress <= 90 && (
+            <figure>
+              <img
+                className="liveFrame"
+                src={"/api/jobs/" + j.id + "/frame?v=" + j.progress}
+                alt="Latest rendered frame"
+              />
+              <figcaption>Latest frame · before final overlays</figcaption>
+            </figure>
+          )}
           {["running", "queued"].includes(j.state) ? (
             <>
               <progress value={j.progress} max={100} />
@@ -953,6 +974,7 @@ function Renders() {
 }
 export function Workspace() {
   const { page: tab, p } = useStore();
+  const [directing, direct] = useState(false);
   return (
     <main className="workspace">
       <div className="wrap">
@@ -963,6 +985,11 @@ export function Workspace() {
           </span>
           <div className="grow" />
           {tab === "Script" && (
+            <button className="primary" onClick={() => direct(!directing)}>
+              {directing ? "Screenplay" : "Cinematic director"}
+            </button>
+          )}
+          {tab === "Script" && (
             <button className="secondary" onClick={() => show("References")}>
               <BookOpen />
               Sources
@@ -972,7 +999,11 @@ export function Workspace() {
         {tab === "Review" ? (
           <Review />
         ) : tab === "Script" ? (
-          <Script />
+          directing ? (
+            <Director key={p.id} />
+          ) : (
+            <Script />
+          )
         ) : tab === "Assets" ? (
           <Library />
         ) : (

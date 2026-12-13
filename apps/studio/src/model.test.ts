@@ -38,3 +38,13 @@ test("mixing a title with a viewport scene switches to the full renderer", () =>
   expect(compatibleProject(mixed).settings.viewport).toBe(false);
   expect(p.settings.viewport).toBe(true);
 });
+test("map plates can be mixed with the CPU stage", () => {
+  const p = {
+    settings: { viewport: true },
+    scenes: [
+      createScene("route", "land", "Voyage"),
+      { ...createScene("vehicle", null, "Vessel"), cinematic: true, film: {} },
+    ],
+  } as Project;
+  expect(compatibleProject(p).settings.viewport).toBe(true);
+});

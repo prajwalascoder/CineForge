@@ -169,3 +169,33 @@ test("inspect wardrobe versions and open the unvoiced office study", async ({
   await button("Open as project").click();
   await expect(page.getByLabel("Shot storyboard")).toContainText("Iris Vale");
 });
+test("director blocks missing assets and renders an edited storyboard", async ({
+  page,
+}) => {
+  test.setTimeout(90000);
+  await page.goto("/");
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await button("Script").click();
+  await button("Cinematic director").click();
+  const prompt = page.getByLabel("Cinematic prompt");
+  await prompt.fill("A dolphin swims underwater");
+  await button("Plan sequence").click();
+  await expect(page.getByText("Resolve before rendering")).toBeVisible();
+  await expect(button("Create and preview")).toHaveCount(0);
+  await prompt.fill("An electric motor exploded view");
+  await page.getByLabel("Total seconds", { exact: true }).fill("1");
+  await button("Plan sequence").click();
+  await expect(page.getByText("Ready for review")).toBeVisible();
+  await button("Edit storyboard JSON").click();
+  const board = JSON.parse(await prompt.inputValue());
+  board.objective = "Bench proof";
+  await prompt.fill(JSON.stringify(board));
+  await button("Plan sequence").click();
+  await button("Create and preview").click();
+  const job = page.locator(".job").filter({ hasText: "Bench proof" }).first();
+  await expect(job).toContainText("complete", { timeout: 65000 });
+  await expect(job.getByText("Render log")).toBeVisible();
+  await job.getByRole("button", { name: "Play", exact: true }).click();
+  await expect(page.getByRole("dialog").locator("video")).toBeVisible();
+});

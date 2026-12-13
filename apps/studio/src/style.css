@@ -1715,7 +1715,63 @@ input::file-selector-button {
   font-size: 13px;
   min-width: 0;
 }
-.castFields > :is(h2, div, button, small) { grid-column: 1 / -1; }
-.castFields > label { display: grid; gap: 6px; min-width: 0; color: #bfd0df; }
-.castFields :is(input:not([type="checkbox"]), select) {width:100%;min-width:0;min-height:34px;}
-.castFields label:has(input[type="checkbox"]) {display:flex;align-items:center;gap:6px;}
+.castFields > :is(h2, div, button, small) {
+  grid-column: 1 / -1;
+}
+.castFields > label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  color: #bfd0df;
+}
+.castFields :is(input:not([type="checkbox"]), select) {
+  width: 100%;
+  min-width: 0;
+  min-height: 34px;
+}
+.castFields label:has(input[type="checkbox"]) {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.director > * {
+  min-width: 0;
+}
+.director fieldset {
+  max-height: 78vh;
+  overflow: auto;
+}
+.director textarea {
+  min-height: 150px;
+  font-size: 14px;
+  line-height: 1.65;
+  resize: vertical;
+}
+.directorOptions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
+  gap: 12px;
+}
+.director .secondary {
+  white-space: normal;
+  text-align: left;
+  height: auto;
+  min-height: 36px;
+}
+.requirement {
+  border-left: 2px solid var(--mint);
+  padding-left: 12px;
+}
+.requirement.unresolved {
+  border-color: #df9e58;
+}
+.liveFrame {
+  width: min(100%, 640px);
+  border-radius: 6px;
+  max-height: 360px;
+  object-fit: contain;
+}
+.job figcaption {
+  font-size: 12px;
+  margin-top: 6px;
+}
