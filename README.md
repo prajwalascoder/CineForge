@@ -8,9 +8,14 @@ See [Phase 3 lighting, character motion and camera studies](docs/PHASE3.md) for 
 
 ## Cinematic director
 
-Open **Script → Cinematic director**. Write one shot or short scene per line. For example, try “A research vessel sails at sunrise” followed by “An underwater ROV surveys the seabed.” Use **Plan sequence** to review timing, asset checks and shot choices. **Edit storyboard JSON** exposes the validated Board. **Open in Review** saves a separate project, and **Create and preview** also starts a real render. Check **Renders** for the latest plate, logs, cancellation, resume, playback and download. Approve or revise scenes in Review and choose your final settings in Export.
+**Generate** opens the offline cinematic director. **Script** opens the same workflow. Try the [20-second submarine brief](apps/studio/e2e/expedition.txt) or write a shorter paragraph such as “A person walks through an office, then a passenger aircraft flies above clouds.” For precise cuts use contiguous ranges such as “Scene 1: 0–5 seconds — A ship sails.” and “Scene 2: 5–10 seconds — A submarine descends underwater.”
 
-This experimental workflow uses a controlled English vocabulary or declarative instructions. Read the [capability matrix](CAPABILITY_MATRIX.md), [architecture](docs/ARCHITECTURE.md), [known limitations](docs/KNOWN_ISSUES.md) and [measured results](docs/RENDERING_BENCHMARKS.md). The original screenplay, manual editing and structured story tools remain available.
+1. Choose **New prompt** to clear a previous draft. Enter text and optionally set duration, style, aspect, resolution and fps. Default output is 1080p at 24 fps, in landscape. Explicit output controls take precedence over prompt settings. A duration must agree with the timed cuts.
+2. **Generate Storyboard** checks the timeline, capabilities and assets. Review the subjects, camera choices and lighting. A valid result automatically becomes a separate project. Unavailable models or actions block rendering. Change the prompt and generate again to revise the plan.
+3. **Generate Preview** renders a lightweight 360p MP4. Watch live frames, progress and logs, cancel or resume, and play the result here. Fast preview uses 12 fps. Smooth preview uses 24 fps when the native renderer is installed.
+4. **Render Final Video** submits the reviewed scenes at the planned size and rate. Choose **Native · fast HD** before planning for a fast desktop export with simplified shading, or Cycles for path tracing. Cycles can take hours on CPU. Both use background Blender. Play the completed video and click **MP4** to save it. **Renders** keeps previous jobs.
+
+The offline parser supports a limited vocabulary. See [available capabilities](CAPABILITY_MATRIX.md), [architecture](docs/ARCHITECTURE.md), [known limitations](docs/KNOWN_ISSUES.md) and [measured results](docs/RENDERING_BENCHMARKS.md). A configured model and Board JSON are optional advanced modes. **Editor**, **Review**, **Assets** and the photo screenplay remain available.
 
 ## Run the studio
 
@@ -28,7 +33,7 @@ python -m scripts.build_viewport
 python -m engine probe
 ```
 
-The optional viewport build requires a C++17 compiler. Skip that command to use Cycles. Rebuild the viewport after changing its native code.
+The optional native renderer requires a C++17 compiler. Skip its build to use Cycles. Rebuild it after updating native code, including when upgrading from earlier CineForge versions. After an upgrade restart the running API and reload the browser to use the matching frontend and backend.
 
 3. Start the studio. A single server serves the API and production frontend. Keep one server process per data directory.
 
@@ -80,7 +85,7 @@ python -m engine templates/phase2/D.json scratch-outputs/D.mp4
 ## Edit and render
 
 - Open the project name to create, rename, open, save a copy, restore a revision or download a package. Editing autosaves to SQLite. Wait for **Saved locally** before closing. The project switcher is also accessible in Settings on narrow displays.
-- In **Script**, paste or import plain text. Use a line beginning with # for a chapter and one line per scene. **Build storyboard** uses offline rules. Review the proposal, then choose **Replace timeline** to apply it. Storyboard narration is text. Replace any stale voice recording after changing the script.
+- For an archival project choose **Script → Photo screenplay**, then paste or import plain text. Use a line beginning with # for a chapter and one line per scene. **Build storyboard** uses offline rules. Review the proposal, then choose **Replace timeline** to apply it. Storyboard narration is text. Replace any stale voice recording after changing the script.
 - In **Assets**, import trusted local files with a source and licence. Select a photo, model or MP4 and choose **Add as scene**. Audio can replace the selected voice or become the music bed. The importer reuses identical files by SHA-256.
 - In **Editor**, use **Add scene** to insert a template or library visual after the selection. Drag scene rows or video clips to reorder. Drag the right edge to adjust duration. The timeline ruler scrubs, Space plays or pauses, arrows step by frame, S splits, Ctrl/Cmd+D duplicates and Ctrl/Cmd+Z undoes. Timeline locks apply to direct lane edits.
 - Inspector controls change duration, movement, lens and lighting. Open its menu for source links, JSON instructions, visual replacement or a single-frame render. **Shot sequence** adds camera changes at the playhead. The WebGL viewport approximates blocking. Check the Blender result for actual geometry, framing and materials.

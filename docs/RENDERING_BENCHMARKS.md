@@ -2,6 +2,25 @@
 
 Intel macOS, 12 logical CPU threads, 16 GiB RAM, no detected Cycles GPU, Blender 4.5.17 LTS, FFmpeg and FFprobe 9.1, Python 3.12.16 and Node 24.16.0. The [README](../README.md) includes the exact demonstration commands. These are workstation measurements under varying concurrent loads.
 
+## Prompt workflow repair
+
+The [expedition prompt](../apps/studio/e2e/expedition.txt) was entered into the running React application in Chromium. The browser generated a storyboard, checked the four time ranges and used **Generate Preview**. The worker launched Blender 4.5.17 LTS in background mode for all four scenes. It saved editable geometry, baked transforms and camera samples. The native CPU renderer drew the evaluated meshes. FFmpeg encoded H.264 with a silent audio track. FFprobe checked frame count, size, frame rate and duration. Browser playback advanced before the MP4 was saved using the download link.
+
+| Input | Resolution | Rate | Duration | Decoded frames | Identical adjacent luma samples |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Marine preview | 640 × 360 | 12 fps | 20 s | 240 | 0 |
+| Marine final | 1920 × 1080 | 24 fps | 20 s | 480 | 0 |
+| Office walk | 640 × 360 | 12 fps | 2.5 s | 30 | 0 |
+| Passenger flight | 640 × 360 | 12 fps | 2.5 s | 30 | 0 |
+| Planet and star | 640 × 360 | 12 fps | 2.5 s | 30 | 0 |
+| Mechanical assembly | 640 × 360 | 12 fps | 2.5 s | 30 | 0 |
+
+The first marine preview took 85.9 seconds with no cache hits. Its four headless Blender processes took 14.20, 13.62, 24.62 and 13.88 seconds. In the same workspace, **Render Final Video** with **Native · fast HD** took 929.8 seconds and reused zero frames. The four Blender processes drew 120, 120, 144 and 96 frames in 155.58, 189.10, 371.41 and 126.21 seconds respectively. FFprobe reported exactly 20.000 seconds at 24 fps. After a server restart, the inline player in a fresh Chromium session reached the end with zero dropped frames.
+
+Reopening the four final scene files in background Blender confirmed 109, 208, 382 and 382 mesh objects respectively and moving cameras in every scene. The first scene has a travelling vessel and moving water. The submarine descends 3.5 scene metres in the second scene. Two spotlights move with the submarine in all three underwater scenes. The wreck stays fixed during discovery and the final pullback.
+
+The four short studies used the same offline planner and renderer with a 2.5-second duration override. The aircraft was checked again after adding an explicit retracted gear track. The mechanical prompt used an electric motor with separate moving rotor, stator and bearing. These are stylized illustrations. Adjacent-frame checks measure change in downscaled samples and cannot certify visual realism or physical correctness.
+
 ## Completed animation
 
 The five previews use 640 × 360 at 12 fps, the native CPU viewport on evaluated Blender meshes, and H.264 encoding. F starts with 144 frames of animated map graphics and has four Blender scenes of 144 frames each. Every Blender scene was saved as an editable file. No external generation or stock video was used.

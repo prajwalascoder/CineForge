@@ -1,5 +1,19 @@
 # CineForge Studio development status
 
+## 13 December 2026 · prompt workflow repair
+
+The single checkout at `/Users/prajwalkm/CineForge` was clean on main at bb4b89a when the repair started. The root marker, integrity scan, branch and remote checks found one application. No project, source directory or database was removed. This is a repair to the existing cinematic system. Phase 5 has not started.
+
+The former default Script panel called the photo and title planner at `/api/direct`. The separate cinematic director already accepted text but interpreted every non-empty line as a scene, split total duration evenly and sent the user out to another workspace. The supplied expedition failed on the overview, scene descriptions and individual output settings. Neither a submarine nor a wreck existed in the capability registry. The preview renderer was also restricted to its lowest output profile.
+
+**Generate** opens the same director as **Script**. **Generate Storyboard** parses the prompt, validates the existing Board and resolves supported capabilities and assets. It automatically stores the plan and creates a new revisioned project. Original projects stay intact. **Generate Preview** and **Render Final Video** submit the reviewed project to the existing queue. Both can be watched, cancelled, resumed and downloaded here. Real compiler milestones and measured progress appear in job logs. Explicit photo work is available through **Script → Photo screenplay**. See [startup instructions](README.md#run-the-studio), [the input](apps/studio/e2e/expedition.txt), [benchmarks](docs/RENDERING_BENCHMARKS.md) and [limitations](docs/KNOWN_ISSUES.md).
+
+The timed marine prompt plans four Blender scenes lasting 5, 5, 6 and 4 seconds. The native renderer evaluates the moving vessel, ocean mesh, yellow research sub, searchlights and sunken freighter at the chosen size. The exported project uses 1920 × 1080 at 24 fps. The first actual 360p preview contained 240 frames and played in the Generate workspace. The office, aircraft, orbital and mechanical prompts produced separate 2.5-second previews. Review caught the aircraft flying with deployed gear and clipping of the sub in the wide shot. The corrected flight and marine previews were rendered and inspected again.
+
+**Render Final Video** produced 480 new frames in 929.8 seconds with **Native · fast HD**. A fresh browser session reopened the saved project after a server restart and played the full 20-second export without dropping a frame. The four editable scenes and both downloaded MP4s were verified outside the source tree. The footage is a silent, stylized 3D illustration with simplified native lighting.
+
+Local regression checks for a228daf passed with 158 Python tests, 4 frontend tests and 10 Chromium tests. These included real Blender runs, FFmpeg encoding, FFprobe validation, missing asset handling, cancellation and frame reuse on resume. Repository integrity, Ruff, TypeScript and the production build passed. In a separate run with Blender disabled, 147 Python tests passed and 11 Blender-dependent cases were skipped. The optional external model used mock tests only.
+
 ## 13 December 2026 · recovery and experimental 4B–4D work
 
 The canonical checkout is the Git root with .cineforge-root. The only publication branch is main on prajwalascoder/CineForge. The [recovery report](docs/REPOSITORY_RECOVERY.md) lists every compared path. The earlier clone had no additional tracked functionality. Baseline 43da636 already contained Phase 4A. Recovery 974ef4c and repairs 0c4563b were pushed and verified. Subsequent commits separate the semantic registry (1ce6473), world state (bc701c6), renderer (c5d111a), direction (f69a071), and Studio (69ebd0f). Use `git log --oneline --decorate -10` for the current documentation and validation commits.
