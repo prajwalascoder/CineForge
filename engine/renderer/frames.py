@@ -211,7 +211,7 @@ def blender_frames(seg, p, files, indices, tmp, cancel):
             for k, (a, path) in files.items()
             if a.category == "model" and k in model_ids
         },
-        "characters": {c.id: c.model_dump() for c in p.characters},
+        "characters": {c.id: c.model_dump() for c in p.characters if c.id in model_ids},
         "length": seg.length,
         "frames": indices,
         "out": str(tmp),
@@ -401,8 +401,10 @@ def raw_frames(seg, p, files, progress, cancel):
             missing = [
                 i for i, file in paths.items() if seg.refresh or not valid(file, size)
             ]
-            for _ in range(len(batch) - len(missing)):
-                progress(True)
+            missing_set = set(missing)
+            for i in batch:
+                if i not in missing_set:
+                    progress(True, paths[i])
             pending = (
                 blender_frames(seg, p, files, missing, tmp, cancel)
                 if missing
@@ -500,6 +502,6 @@ def raw_frames(seg, p, files, progress, cancel):
                     tmp / "next.jpg", quality=95, subsampling=0
                 )
                 os.replace(tmp / "next.jpg", path)
-                progress(False)
+                progress(False, path)
             output.extend(paths.values())
     return output

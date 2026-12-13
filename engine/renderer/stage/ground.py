@@ -66,6 +66,87 @@ def build(root, obj, sample, fps, length):
                     steel,
                     root,
                 )
+        # Survey deck, cable drum and stern deployment frame.
+        for side in (-1, 1):
+            for z in (1.24, 1.44):
+                for j in range(-4, 4):
+
+                    def deck(x, side=side, z=z):
+                        return (x, side * 1.34 * (1 - (x / 5.72) ** 2) ** 0.5, z)
+
+                    beam("Guardrail", deck(j), deck(j + 1), 0.021, ivory, root, n=8)
+                    if z == 1.44:
+                        x, y, _ = deck(j)
+                        beam(
+                            "Stanchion",
+                            (x, y, 0.96),
+                            (x, y, z),
+                            0.018,
+                            steel,
+                            root,
+                            n=8,
+                        )
+            beam(
+                "Survey gantry",
+                (-3.28, 0.86 * side, 0.97),
+                (-4.26, 0.74 * side, 2.84),
+                0.073,
+                copper,
+                root,
+            )
+            beam(
+                "Gantry brace",
+                (-4.36, 0.72 * side, 0.97),
+                (-4.26, 0.74 * side, 2.84),
+                0.052,
+                steel,
+                root,
+            )
+            box(
+                "Bridge light",
+                (-1.33, 0.9 * side, 2.61),
+                (0.33, 0.16, 0.14),
+                amber,
+                root,
+                0.025,
+            )
+            for i in range(4):
+                cyl(
+                    "Porthole",
+                    (-1.78 + 0.62 * i, side * 1.01, 1.46),
+                    0.133,
+                    0.065,
+                    glass,
+                    root,
+                    (pi / 2, 0, 0),
+                    edge=0.019,
+                )
+        beam("Crosshead", (-4.26, -0.78, 2.84), (-4.26, 0.78, 2.84), 0.08, copper, root)
+        beam("Cable", (-4.26, 0, 2.84), (-4.26, 0, 1.6), 0.018, rubber, root)
+        cyl("Sampling bottle", (-4.26, 0, 1.45), 0.17, 0.56, ivory, root)
+        cyl("Cable drum", (2.44, 0, 1.34), 0.37, 1.31, navy, root, (pi / 2, 0, 0))
+        for j in range(16):
+            cyl(
+                "Cable wrap",
+                (2.44, (j - 7.5) * 0.069, 1.34),
+                0.38,
+                0.052,
+                steel,
+                root,
+                (pi / 2, 0, 0),
+            )
+        for side in (-1, 1):
+            cyl(
+                "Winch flange",
+                (2.44, 0.62 * side, 1.34),
+                0.43,
+                0.06,
+                copper,
+                root,
+                (pi / 2, 0, 0),
+            )
+        ball("Radome", (-0.8, 0, 2.82), (0.33, 0.33, 0.37), ivory, root)
+        beam("Aerial", (-0.22, 0, 2.44), (-0.22, 0, 3.63), 0.017, steel, root)
         beam("Mast", (-1.93, 0, 2.4), (-1.93, 0, 4), 0.046, steel, root)
         scanner = pivot("Scanner", (-1.93, 0, 3.9), root)
         box("Radar", (0, 0, 0), (0.14, 1.1, 0.19), ivory, scanner, 0.035)

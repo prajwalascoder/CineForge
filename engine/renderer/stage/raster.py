@@ -85,7 +85,7 @@ def moving(o):
 
 
 class Viewport:
-    def __init__(self, scene, film, size, aa=2):
+    def __init__(self, scene, film, size, aa=2, environment=None):
         self.scene = scene
         self.film = film
         self.size = size
@@ -107,7 +107,10 @@ class Viewport:
                 )
         lights = array(lamps)
         rig = {"airfield": 1, "factory": 2}.get(film["rig"], 0)
-        self.distance = (4, 66, 7)[rig]
+        rig = {"space": 3, "underwater": 4}.get(environment, rig)
+        if environment == "ocean" and film["rig"] == "sunset":
+            rig = 5
+        self.distance = (4, 66, 7, 15, 8, 21)[rig]
         lib.begin(rig, len(table), table.ctypes.data, len(lamps), lights.ctypes.data)
         self.dynamic = []
         self.count = 0

@@ -20,6 +20,21 @@ class Segment:
 
 def renderer_revision(scene: Scene, characters=()):
     """Invalidate affected image caches when the corresponding renderer changes."""
+    if any(o.mass_kg for o in scene.objects):
+        return 52
+    if scene.environment.preset == "studio" and not characters:
+        return 53
+    if scene.environment.preset == "ocean" or any(
+        o.asset_id == "ship" for o in scene.objects
+    ):
+        return 51
+    if scene.environment.preset in {
+        "space",
+        "underwater",
+        "laboratory",
+        "control_room",
+    } or any(o.asset_id.startswith("cf_") for o in scene.objects):
+        return 50
     if any(a.kind == "pickup" for a in scene.actions):
         return 43
     if any(c.persona for c in characters) or any(o.clip_id for o in scene.objects):

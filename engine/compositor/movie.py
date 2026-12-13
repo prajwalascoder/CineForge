@@ -11,18 +11,26 @@ from engine.renderer.frames import frames
 from engine.scene_compiler.plan import compile_plan, subtitle_text
 
 
-def render(request: Render, dest: Path, report=lambda *a: None, cancel=lambda: None):
+def render(
+    request: Render,
+    dest: Path,
+    report=lambda *a: None,
+    cancel=lambda: None,
+    on_frame=None,
+):
     segments, files = compile_plan(request)
     total = sum(x.stop - x.start for x in segments)
     p = request.project
     done = cached = 0
     paths = []
 
-    def advance(hit):
+    def advance(hit, path):
         nonlocal done, cached
         done += 1
         cached += int(hit)
-        if done % max(1, total // 300) == 0:
+        if done % max(1, total // 300) == 0 or done == total:
+            if on_frame:
+                on_frame(path)
             report(
                 round(90 * done / total, 1),
                 f"{done} / {total} frames · {cached} reused",

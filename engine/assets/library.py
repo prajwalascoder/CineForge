@@ -276,7 +276,9 @@ def ingest(
 
 def dependencies(project):
     keys = {project.timeline.music} if project.timeline.music else set()
-    known = {c.id for c in project.characters} | {
+    from engine.assets.resolver import PROCEDURAL
+
+    known = PROCEDURAL | {c.id for c in project.characters} | {
         "aircraft",
         "turbine",
         "station",

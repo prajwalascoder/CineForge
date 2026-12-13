@@ -219,7 +219,11 @@ warm = {
     "Cool dusk": "8fa5dd",
     "Volumetric": "d3e3ff",
 }.get(preset, "eff8ff")
-if env == "service_lift":
+if env in ("space", "underwater", "laboratory", "control_room"):
+    import worlds
+
+    worlds.environment(env, bg, tree, fps, length)
+elif env == "service_lift":
     from service_lift import cabin
 
     cabin(evaluate, fps, length, power)
@@ -321,6 +325,14 @@ for obj in s["objects"]:
         import northwell
 
         defaults[oid] = northwell.construct(asset, root, sample, fps, length)
+    elif (
+        asset.startswith("cf_")
+        and asset not in job["models"]
+        and asset not in job["characters"]
+    ):
+        import worlds
+
+        defaults[oid] = worlds.build(asset, root, sample, fps, length, obj)
     elif asset == "turbine":
         import turbine
 
@@ -346,6 +358,24 @@ for obj in s["objects"]:
         from path_motion import follow
 
         follow(root, sample, fps, length, asset, (oid, "rotation") not in tracks)
+
+if env == "studio" and job["characters"]:
+    for obj in s["objects"]:
+        if obj["asset_id"] == "cf_motor":
+            x, y, z = obj["position"]
+            height = z - 0.9 * obj["scale"]
+            if height > 0:
+                box(
+                    "Instrument bench",
+                    (x, y, height / 2),
+                    (2.42, 1, height),
+                    mat("1c3240", 0.44, 0.34),
+                    r=0.045,
+                )
+if any(obj.get("mass_kg") for obj in s["objects"]):
+    from dynamics import bake
+
+    bake(s["objects"], roots, length)
 
 if (
     env == "studio"
@@ -479,7 +509,9 @@ for i, (start, c) in enumerate(cuts):
         if not c["position"] and mode == "POV":
             pos = subject.matrix_world @ Vector((0.19, 0, 1.68))
             point = subject.matrix_world @ Vector((3, 0, 1.56)) + off
-        if mode == "Static" and not c["position"]:
+        if mode == "Static" and (
+            not c["position"] or any(o.get("mass_kg") for o in s["objects"])
+        ):
             if anchor is None:
                 anchor = (pos.copy(), point.copy())
             pos, point = anchor[0].copy(), anchor[1]
@@ -534,7 +566,7 @@ viewport = None
 if cfg.get("viewport"):
     from raster import Viewport
 
-    viewport = Viewport(scene, film, job["size"])
+    viewport = Viewport(scene, film, job["size"], environment=env)
 for f in job["frames"]:
     scene.frame_set(f)
     scene.camera = cameras[max(j for j in cameras if j <= f)]

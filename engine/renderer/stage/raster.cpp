@@ -170,7 +170,15 @@ struct Stage {
         V ray = forward + right * ((x + .5f - screen.w * .5f) / zoom) +
                 up * ((screen.h * .5f - y - .5f) / zoom);
         if (q.m < 0) {
+            if (rig == 3) return {.002f, .005f, .016f};
+            if (rig == 4) return lerp({.001f, .018f, .035f}, {.02f, .34f, .46f}, sat(.32f + ray.z));
             float cloud = sin(ray.z * 96 + sin(ray.x * 7 + time * .04f) + sin(ray.x * 15) * .43f);
+            if (rig == 5) {
+                float a = sat(ray.unit().dot(sun));
+                float disc = sat((a - .99970f) * 70000);
+                V gradient = lerp({2.1f,.45f,.12f}, {.087f,.18f,.39f}, sat(ray.z*4 + .04f*cloud));
+                return gradient + V{1,.45f,.12f} * (disc*15 + powf(a,120)*.9f);
+            }
             return lerp({2.18f, 1.32f, .89f}, {.14f, .34f, .72f},
                         sat(ray.z * 2.45f + .09f * cloud + .05f));
         }
@@ -191,7 +199,13 @@ struct Stage {
         float ambient = .34f + .185f * n.z;
         V lighting = V{.63f, .82f, 1.06f} * ambient;
         V highlights = {};
-        if (rig == 1) {
+        if (rig == 5) {
+            lighting = lighting * .75f + V{1,.51f,.23f} * (diffuse * shadow * 2.1f);
+        } else if (rig == 3) {
+            lighting = V{.018f,.039f,.093f} + V{1.2f,.85f,.61f} * (2.f * diffuse * shadow);
+        } else if (rig == 4) {
+            lighting = V{.03f,.17f,.28f} + V{.24f,.87f,1.0f} * (diffuse * shadow);
+        } else if (rig == 1) {
             lighting = lighting + V{.23f, .214f, .218f} * sat(-n.y);
             lighting = lighting + V{1.0f, .686f, .428f} * (2.67f * diffuse * shadow);
             if (n.z < 0)
@@ -220,6 +234,8 @@ struct Stage {
             env = env + V{.89f, 1.14f, 1.48f} * (strip * 1.55f);
         else
             env = env + V{1, .83f, .62f} * (.73f / (1 + sq(refl.z * 18)));
+        if (rig == 5)
+            env = env + V{1,.32f,.08f} * (1.8f*powf(sat(refl.dot(sun)),85));
         float spec = sq(sq(sq(sq(sat(refl.dot(sun))))));
         V color = base * (lighting * (1 - metal * .61f)) +
                   (env + highlights + V{1, .79f, .6f} * (spec * shadow * 2.25f)) *
@@ -276,6 +292,7 @@ EXPORT void render(int w, int h, int aa, const Matrix *camera, float factor, flo
     st.center = st.eye + st.forward * focus;
     st.zoom = factor * w * aa;
     st.sun = (st.rig == 1 ? V{-5, 4, 2.4f} : V{-3, -6, 3.4f}).unit();
+    if (st.rig == 5) st.sun = V{-.49f,1,.057f}.unit();
     float scale = 1024.f / (st.rig == 1 ? 132.f : 16.f);
     st.horizontal = st.sun.cross({0, 0, 1}).unit() * scale;
     st.vertical = st.horizontal.cross(st.sun);
