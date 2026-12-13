@@ -6,6 +6,12 @@ See [Phase 3 lighting, character motion and camera studies](docs/PHASE3.md) for 
 
 [Phase 4A • Digital humans](docs/PHASE4A.md) includes Intel Mac setup, the character library, motion import and the 28-second office study.
 
+## Cinematic director
+
+Open **Script → Cinematic director**. Write one shot or short scene per line. For example, try “A research vessel sails at sunrise” followed by “An underwater ROV surveys the seabed.” Use **Plan sequence** to review timing, asset checks and shot choices. **Edit storyboard JSON** exposes the validated Board. **Open in Review** saves a separate project, and **Create and preview** also starts a real render. Check **Renders** for the latest plate, logs, cancellation, resume, playback and download. Approve or revise scenes in Review and choose your final settings in Export.
+
+This experimental workflow uses a controlled English vocabulary or declarative instructions. Read the [capability matrix](CAPABILITY_MATRIX.md), [architecture](docs/ARCHITECTURE.md), [known limitations](docs/KNOWN_ISSUES.md) and [measured results](docs/RENDERING_BENCHMARKS.md). The original screenplay, manual editing and structured story tools remain available.
+
 ## Run the studio
 
 Use Python 3.12, Node 24 with npm, and FFmpeg with FFprobe, libx264 and AAC on PATH. Blender 4.5 LTS is required for the 3D render paths. Set the BLENDER_BIN environment variable to the Blender executable if it is outside PATH. Installation needs package registry access or local mirrors. Run commands in the repository root.
@@ -18,8 +24,11 @@ python scripts/check_repository_integrity.py
 python -m pip install -r requirements.txt
 npm --prefix apps/studio ci
 npm --prefix apps/studio run build
+python -m scripts.build_viewport
 python -m engine probe
 ```
+
+The optional viewport build requires a C++17 compiler. Skip that command to use Cycles. Rebuild the viewport after changing its native code.
 
 3. Start the studio. A single server serves the API and production frontend. Keep one server process per data directory.
 
@@ -28,6 +37,28 @@ python -m uvicorn apps.api.main:app --host 127.0.0.1 --port 3000
 ```
 
 Open [the studio](http://127.0.0.1:3000) in a modern browser. After installation no network service, account, model or API key is needed. Runtime fonts, illustrations and a public-domain land layer ship with the code. For a limited Intel laptop, use Preview, 12 fps, CPU and two samples. Check a single frame before committing to a long render. 4K scenes can consume large amounts of disk and RAM.
+
+## Render a cinematic brief
+
+Run these commands from the canonical root with the Python environment active. They plan and render the fictional 60-second expedition. Set CINEFORGE_HOME to a separate writable location for another library or worker.
+
+```sh
+python -m engine direct templates/universal/F.json scratch-outputs/F.json
+python -m engine scratch-outputs/F.json scratch-outputs/F.mp4
+python -m scripts.verify_universal scratch-outputs F
+```
+
+The first command writes the editable project and a companion F.report.json. A blocked proposal writes only the report and returns a nonzero exit status. Check the exit status before rendering, especially if an older project exists at that path. Use A, B, C or D for shorter examples. E deliberately tests the missing animal capability. To inspect all five completed projects, run the following in a POSIX shell.
+
+```sh
+for key in A B C D F; do
+  python -m engine direct "templates/universal/$key.json" "scratch-outputs/$key.json" &&
+    python -m engine "scratch-outputs/$key.json" "scratch-outputs/$key.mp4" || exit 1
+done
+python -m scripts.verify_universal scratch-outputs
+```
+
+For structured planning, send a Brief with `mode` set to `structured` and a serialized [Board](schemas/board.schema.json) in `prompt`. The optional provider mode uses CINEFORGE_DIRECTOR_URL pointing at a complete chat endpoint, CINEFORGE_DIRECTOR_MODEL and an optional CINEFORGE_DIRECTOR_KEY. For native Ollama chat set CINEFORGE_DIRECTOR_FORMAT to `ollama`. Otherwise use the OpenAI-compatible chat response format. Only choose provider mode when it is appropriate to share that prompt with the configured host. Keep credentials outside the repository. The renderer works offline.
 
 ## Direct and review a rescue film
 

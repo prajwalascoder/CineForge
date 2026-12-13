@@ -1,5 +1,13 @@
 # CineForge Studio development status
 
+## 13 December 2026 · recovery and experimental 4B–4D work
+
+The canonical checkout is the Git root with .cineforge-root. The only publication branch is main on prajwalascoder/CineForge. The [recovery report](docs/REPOSITORY_RECOVERY.md) lists every compared path. The earlier clone had no additional tracked functionality. Baseline 43da636 already contained Phase 4A. Recovery 974ef4c and repairs 0c4563b were pushed and verified. Subsequent commits separate the semantic registry (1ce6473), world state (bc701c6), renderer (c5d111a), direction (f69a071), and Studio (69ebd0f). Use `git log --oneline --decorate -10` for the current documentation and validation commits.
+
+Local acceptance included 134 Python tests, four Vitest tests, seven Playwright tests, TypeScript, production Vite build, Ruff and the repository check. The local Python run used real Blender, FFmpeg, FFprobe, migrations and API jobs. The cloud workflow runs tests without installing Blender and skips Blender-dependent integration tests. Provider tests mock network responses. See [benchmarks](docs/RENDERING_BENCHMARKS.md) for completed clips and [remaining gaps](docs/KNOWN_ISSUES.md) for incomplete features.
+
+The cinematic director can create editable projects and previews for supported inputs. This is partial implementation of the larger universal production brief. The marine animal case blocks. General-purpose natural language, automatic external asset acquisition, arbitrary interaction choreography and comprehensive simulation remain open.
+
 ## Phase 1 audit before implementation
 
 Audited clean commit 306991d in the existing repository. The original playback files and frame caches were present. FFprobe measured the 3D exports blender.mp4 and BlenderPreview.mp4 at 640 × 360, 12 fps, 18 frames, 1.500 seconds. The three scenes in templates/blocking.json each request 0.5 s and each cache contained exactly six JPEGs. This was a sample configuration decision. There is no two-second cap. The schema permits up to 1,800 s per scene. The old 12-frame batch size launches a fresh Blender process per batch and imposes setup overhead. It does not impose a duration limit.
