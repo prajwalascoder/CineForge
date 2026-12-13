@@ -50,9 +50,10 @@ def worker():
         q = jobs.update().where(jobs.c.id == key)
         if not write(
             q.where(jobs.c.state == "queued").values(
-                state="running", detail="Compiling scenes"
+                state="running", progress=0, detail="Compiling scenes"
             )
         ):
+            interrupts.pop(key, None)
             continue
 
         def cancel(flag=flag):
@@ -96,7 +97,7 @@ async def lifespan(app):
     write(
         jobs.update()
         .where(jobs.c.state == "running")
-        .values(state="queued", detail="Recovering")
+        .values(state="queued", progress=0, detail="Recovering")
     )
     stop.clear()
     thread = Thread(target=worker, daemon=True)
@@ -447,15 +448,16 @@ def submit(r: Render):
 
 @app.post("/api/jobs/{key}/cancel")
 def cancel_job(key: ID):
-    if (
-        not write(
-            jobs.update()
-            .where(jobs.c.id == key, jobs.c.state == "queued")
-            .values(state="cancelled", detail="Cancelled")
-        )
-        and key in interrupts
+    if not write(
+        jobs.update()
+        .where(jobs.c.id == key, jobs.c.state == "queued")
+        .values(state="cancelled", detail="Cancelled")
     ):
-        interrupts[key].set()
+        flag = interrupts.get(key)
+        if flag is not None:
+            flag.set()
+        elif not rows(sql.select(jobs.c.id).where(jobs.c.id == key)):
+            raise HTTPException(404, "Unknown job")
     return {"id": key}
 
 

@@ -166,3 +166,13 @@ Frame Time: 0.083333
     assert (folder / "0000000.jpg").read_bytes() != (
         folder / "0000002.jpg"
     ).read_bytes()
+
+
+def test_asset_identity(tmp_path, monkeypatch):
+    from engine.assets import library
+
+    asset = library.fetch("airport")[0]
+    monkeypatch.setattr(library, "LIB", tmp_path)
+    (tmp_path / "other.json").write_text(asset.model_dump_json(), encoding="utf-8")
+    with pytest.raises(ValueError, match="identity"):
+        library.fetch("other")

@@ -56,7 +56,9 @@ def capabilities():
         try:
             return (
                 run(
-                    [binary, "--version" if binary == BLENDER else "-version"],
+                    [binary, "-b", "--version"]
+                    if binary == BLENDER
+                    else [binary, "-version"],
                     timeout=12,
                 )
                 .decode()

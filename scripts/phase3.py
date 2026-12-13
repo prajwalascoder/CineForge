@@ -36,9 +36,9 @@ def flight():
                 (
                     -210 + 46 * t + 1.66 * t * t,
                     -1.32 * turn**2,
-                    3.5 + 2.49 * sin(pitch) + 1.63 * lift**2,
+                    round(3.5 + 2.49 * sin(pitch) + 1.63 * lift**2, 12),
                 ),
-                (sin(pi * turn / 6) * 0.385, -pitch, -0.033 * turn),
+                (round(sin(pi * turn / 6) * 0.385, 12), -pitch, -0.033 * turn),
             )
         )
     s.tracks = [

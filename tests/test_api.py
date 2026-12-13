@@ -35,3 +35,13 @@ def test_revisions_and_render(tmp_path):
         package = tmp_path / "download.zip"
         package.write_bytes(client.get("/api/package/alpine-flight").content)
         assert unpack(package).name == "Edited"
+
+
+def test_cancel_and_migration():
+    from apps.api.db import migrate
+
+    migrate()
+    with TestClient(app) as client:
+        assert client.post("/api/jobs/unknown/cancel").status_code == 404
+        routes = [(m, r.path) for r in app.routes for m in getattr(r, "methods", ())]
+        assert len(routes) == len(set(routes))

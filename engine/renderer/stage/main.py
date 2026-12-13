@@ -527,7 +527,7 @@ if s.get("direction"):
     scene.frame_set(0)
 scene.render.filepath = "//frames/"
 bpy.context.preferences.filepaths.save_version = 0
-if job["models"] or job["hdri"] or job.get("planes"):
+if job["models"] or job["hdri"] or job.get("planes") or job.get("maps"):
     bpy.ops.file.pack_all()
 bpy.ops.wm.save_as_mainfile(filepath=str(cache / "scene.blend"), compress=True)
 viewport = None

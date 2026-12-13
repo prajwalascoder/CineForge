@@ -94,6 +94,7 @@ def render(request: Render, dest: Path, report=lambda *a: None, cancel=lambda: N
         if (
             (video["width"], video["height"]) != p.settings.size
             or int(video["nb_frames"]) != total
+            or abs(float(video["duration"]) - total / fps) > 0.5 / fps
             or abs(float(audio_stream["duration"]) - total / fps) > 0.1
         ):
             raise RuntimeError("Output stream validation failed")

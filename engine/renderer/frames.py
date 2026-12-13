@@ -320,6 +320,11 @@ def valid(file, size):
 def frames(seg, p, files, progress, cancel):
     s = seg.scene
     if not s.direction or not s.cinematic or seg.key == seg.plate:
+        if (
+            s.cinematic
+            and not (DATA / "render_cache" / seg.plate / "scene.blend").is_file()
+        ):
+            seg = replace(seg, refresh=True)
         return raw_frames(seg, p, files, progress, cancel)
     # Share the unlettered plate and camera telemetry across editorial revisions.
     dest = DATA / "render_cache" / seg.key

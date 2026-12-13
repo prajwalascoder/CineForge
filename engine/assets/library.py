@@ -242,6 +242,8 @@ def fetch(key):
     if not f.exists():
         raise ValueError(f"Missing asset {key}")
     a = Asset.model_validate_json(f.read_text(encoding="utf-8"))
+    if a.id != key:
+        raise ValueError(f"Asset identity mismatch for {key}")
     return a, BUILTIN.get(key, LIB / a.location)
 
 
