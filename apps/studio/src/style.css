@@ -1775,3 +1775,136 @@ input::file-selector-button {
   font-size: 12px;
   margin-top: 6px;
 }
+
+/* Make space for the Generate tab and full output settings. */
+@media (min-width: 991px) {
+  header nav {
+    position: static;
+    transform: none;
+    margin-left: auto;
+    gap: clamp(0px, 0.4vw, 8px);
+  }
+  header .project {
+    flex: 0 1 180px;
+    min-width: 68px;
+  }
+  header nav button {
+    padding-inline: clamp(6px, 0.65vw, 12px);
+  }
+}
+@media (min-width: 991px) and (max-width: 1170px) {
+  header .project,
+  header .hideSmall {
+    display: none;
+  }
+}
+@media (max-width: 680px) {
+  header nav button {
+    padding: 0 7px;
+  }
+  header nav {
+    left: 48px;
+  }
+  header .actions .export {
+    font-size: 0;
+    gap: 0;
+  }
+}
+@media (max-width: 375px) {
+  header nav button {
+    padding: 0 5px;
+  }
+}
+.director .directorOptions .field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  align-content: start;
+}
+.director .directorOptions .field > :last-child {
+  width: 100%;
+}
+.directorOptions input {
+  background: #22252a;
+  border: 1px solid #34373f;
+  padding: 0 10px;
+  border-radius: 6px;
+  color: var(--text);
+  height: clamp(30px, 3.65vh, 36px);
+}
+.director .script {
+  height: clamp(192px, 30vh, 380px);
+  padding: 13px 15px;
+  line-height: 1.65;
+}
+.director fieldset {
+  max-height: calc(100dvh - 138px);
+}
+.director .job video,
+.director .job img {
+  width: 100%;
+  max-height: min(46vh, 460px);
+  background: var(--base);
+  object-fit: contain;
+  border-radius: 6px;
+}
+.renderActions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+  gap: 10px;
+}
+.director .mono {
+  color: var(--sub);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.director .beat {
+  gap: 7px;
+}
+.director .beat small,
+.director .examples small {
+  color: var(--mint);
+  font-family: var(--mono);
+}
+.director .examples button {
+  justify-content: space-between;
+  padding: 12px 14px;
+  line-height: 1.55;
+}
+.director .examples svg {
+  flex: none;
+}
+.director summary {
+  cursor: pointer;
+  color: var(--sub);
+}
+.director details[open] > * {
+  margin-block: 6px;
+}
+.director .job .row > b {
+  min-width: 0;
+}
+.director .job progress {
+  width: 100%;
+}
+@media (max-width: 800px) {
+  .director fieldset {
+    max-height: none;
+  }
+  .director .row:has(> .select) {
+    flex-wrap: wrap;
+  }
+  .director .row > .select {
+    flex: 1 1 160px;
+  }
+}
+.inlineJob > figure {
+  order: 2;
+}
+.inlineJob > .filelink {
+  order: 3;
+  justify-self: start;
+}
+.inlineJob > progress {
+  accent-color: var(--mint);
+}

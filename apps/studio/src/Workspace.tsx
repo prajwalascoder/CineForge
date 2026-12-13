@@ -50,6 +50,7 @@ import {
   pad,
   short,
   type Project,
+  type Job,
   type Scene,
   type Asset,
   type Settings as Preferences,
@@ -116,9 +117,9 @@ function Script() {
           }}
         />
         <p>
-          Start chapters with #. Each non-empty line becomes one scene. Offline
-          rules suggest still illustrations and titles. For 3D shot planning,
-          use Plan story JSON in Review.
+          Start chapters with #. Each non-empty line becomes one scene. This
+          optional mode uses still illustrations and titles. Choose Cinematic
+          director for animated 3D scenes.
         </p>
         <button
           className="primary"
@@ -669,7 +670,7 @@ function Output({ exporting }: { exporting: boolean }) {
     const next = { ...cfg, ...v };
     next.viewport =
       p.settings.viewport &&
-      next.profile === "Preview" &&
+      (next.profile === "Preview" || p.settings.profile !== "Preview") &&
       next.backend === "CPU";
     C(next);
   };
@@ -867,6 +868,120 @@ function Output({ exporting }: { exporting: boolean }) {
     </div>
   );
 }
+function RenderCard({ j, inline = false }: { j: Job; inline?: boolean }) {
+  const [now, tick] = useState(Date.now);
+  useEffect(() => {
+    if (j.state !== "running") return;
+    const timer = setInterval(() => tick(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [j.state]);
+  return (
+    <div className={inline ? "job board inlineJob" : "job board"} key={j.id}>
+      <div className="row">
+        <b className="grow" title={j.name}>
+          {inline
+            ? j.name.split(" · ").at(-1) === "Preview"
+              ? "Animated preview"
+              : "Video · " + j.name.split(" · ").at(-1)
+            : j.name}
+        </b>
+        <span className="tag">{j.state}</span>
+      </div>
+      {!inline && <p>{new Date(j.created * 1000).toLocaleString()}</p>}
+      {(j.progress > 0 || j.started || j.state === "failed") && (
+        <a
+          className="filelink"
+          href={"/api/jobs/" + j.id + "/log"}
+          target="_blank"
+          rel="noreferrer"
+        >
+          Render log
+        </a>
+      )}
+      {j.state === "running" && j.has_frame && j.progress <= 90 && (
+        <figure>
+          <img
+            className="liveFrame"
+            src={"/api/jobs/" + j.id + "/frame?v=" + j.progress}
+            alt="Latest rendered frame"
+          />
+          <figcaption>Latest frame · before final overlays</figcaption>
+        </figure>
+      )}
+      {["running", "queued"].includes(j.state) ? (
+        <>
+          <progress value={j.progress} max={100} />
+          {j.started && (
+            <small>
+              {Math.max(0, Math.floor(now / 1000 - j.started))}s elapsed
+            </small>
+          )}
+          <div className="row">
+            <p className="grow">
+              {j.detail} · {j.progress}%
+            </p>
+            <button
+              className="secondary"
+              onClick={() => api("jobs/" + j.id + "/cancel", {}).catch(notify)}
+            >
+              Cancel
+            </button>
+          </div>
+        </>
+      ) : (
+        <>
+          <p className="break-all">{j.detail}</p>
+          {inline && j.state === "complete" && (
+            <video
+              controls
+              playsInline
+              preload="metadata"
+              aria-label="Generated video"
+              src={"/api/output/" + j.id + ".mp4"}
+            />
+          )}
+          <div className="row flex-wrap">
+            {j.state === "complete" && (
+              <>
+                {!inline && (
+                  <button
+                    className="secondary"
+                    onClick={() => set({ modal: "Playback", playJob: j.id })}
+                  >
+                    <Play />
+                    Play
+                  </button>
+                )}
+                <a
+                  className="primary"
+                  download
+                  href={"/api/output/" + j.id + ".mp4?download=true"}
+                >
+                  <Download />
+                  MP4
+                </a>
+                <a
+                  className="secondary"
+                  download
+                  href={"/api/output/" + j.id + ".srt?download=true"}
+                >
+                  SRT
+                </a>
+              </>
+            )}
+            <button
+              className="secondary"
+              onClick={() => api("jobs/" + j.id + "/retry", {}).catch(notify)}
+            >
+              <RotateCcw />
+              {j.state === "complete" ? "Render again" : "Resume"}
+            </button>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
 function Renders() {
   const { jobs } = useStore();
   return (
@@ -882,111 +997,32 @@ function Renders() {
         </div>
       )}
       {jobs.map((j) => (
-        <div className="job board" key={j.id}>
-          <div className="row">
-            <b className="grow">{j.name}</b>
-            <span className="tag">{j.state}</span>
-          </div>
-          <p>{new Date(j.created * 1000).toLocaleString()}</p>
-          {j.progress > 0 && (
-            <a
-              className="filelink"
-              href={"/api/jobs/" + j.id + "/log"}
-              target="_blank"
-              rel="noreferrer"
-            >
-              Render log
-            </a>
-          )}
-          {j.state === "running" && j.progress > 0 && j.progress <= 90 && (
-            <figure>
-              <img
-                className="liveFrame"
-                src={"/api/jobs/" + j.id + "/frame?v=" + j.progress}
-                alt="Latest rendered frame"
-              />
-              <figcaption>Latest frame · before final overlays</figcaption>
-            </figure>
-          )}
-          {["running", "queued"].includes(j.state) ? (
-            <>
-              <progress value={j.progress} max={100} />
-              <div className="row">
-                <p className="grow">
-                  {j.detail} · {j.progress}%
-                </p>
-                <button
-                  className="secondary"
-                  onClick={() =>
-                    api("jobs/" + j.id + "/cancel", {}).catch(notify)
-                  }
-                >
-                  Cancel
-                </button>
-              </div>
-            </>
-          ) : (
-            <>
-              <p className="break-all">{j.detail}</p>
-              <div className="row flex-wrap">
-                {j.state === "complete" && (
-                  <>
-                    <button
-                      className="secondary"
-                      onClick={() => set({ modal: "Playback", playJob: j.id })}
-                    >
-                      <Play />
-                      Play
-                    </button>
-                    <a
-                      className="primary"
-                      download
-                      href={"/api/output/" + j.id + ".mp4?download=true"}
-                    >
-                      <Download />
-                      MP4
-                    </a>
-                    <a
-                      className="secondary"
-                      download
-                      href={"/api/output/" + j.id + ".srt?download=true"}
-                    >
-                      SRT
-                    </a>
-                  </>
-                )}
-                <button
-                  className="secondary"
-                  onClick={() =>
-                    api("jobs/" + j.id + "/retry", {}).catch(notify)
-                  }
-                >
-                  <RotateCcw />
-                  {j.state === "complete" ? "Render again" : "Resume"}
-                </button>
-              </div>
-            </>
-          )}
-        </div>
+        <RenderCard key={j.id} j={j} />
       ))}
     </div>
   );
 }
 export function Workspace() {
   const { page: tab, p } = useStore();
-  const [directing, direct] = useState(false);
+  const [archive, toggle] = useState(false);
+  const job = useStore((s) => s.jobs.find((j) => j.project === p.id));
+  useEffect(() => toggle(false), [tab]);
   return (
     <main className="workspace">
       <div className="wrap">
         <div className="hero row">
           <h1>{tab}</h1>
           <span className="crop">
-            {tab === "Assets" ? "Local library" : p.name}
+            {tab === "Generate"
+              ? "Cinematic video"
+              : tab === "Assets"
+                ? "Local library"
+                : p.name}
           </span>
           <div className="grow" />
           {tab === "Script" && (
-            <button className="primary" onClick={() => direct(!directing)}>
-              {directing ? "Screenplay" : "Cinematic director"}
+            <button className="primary" onClick={() => toggle(!archive)}>
+              {archive ? "Cinematic director" : "Photo screenplay"}
             </button>
           )}
           {tab === "Script" && (
@@ -998,12 +1034,12 @@ export function Workspace() {
         </div>
         {tab === "Review" ? (
           <Review />
-        ) : tab === "Script" ? (
-          directing ? (
-            <Director key={p.id} />
-          ) : (
-            <Script />
-          )
+        ) : tab === "Script" && archive ? (
+          <Script />
+        ) : tab === "Script" || tab === "Generate" ? (
+          <Director key={p.id} job={job}>
+            {job && <RenderCard inline key={job.id} j={job} />}
+          </Director>
         ) : tab === "Assets" ? (
           <Library />
         ) : (

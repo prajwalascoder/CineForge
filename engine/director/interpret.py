@@ -8,9 +8,10 @@ from typing import Literal, get_args
 import httpx
 from pydantic import Field
 
-from engine.core.models import Camera, Model, Motion, Settings, Style
+from engine.core.models import Camera, Light, Model, Motion, Settings, Style
 from engine.core.semantic import Beat, Board, Entity, Event, Finding, Physics
 from engine.director.capabilities import registry
+from engine.director.screenplay import layout
 
 
 class Brief(Model):
@@ -18,6 +19,10 @@ class Brief(Model):
     prompt: str = Field(min_length=1, max_length=100000)
     duration: float | None = Field(None, ge=0.25, le=1800)
     style: Style = "Investigative"
+    overrides: list[Literal["profile", "vertical", "fps", "style"]] = Field(
+        default_factory=list
+    )
+    quality: Literal["auto", "native", "cycles"] = "auto"
     settings: Settings = Field(default_factory=lambda: Settings.preset("Preview"))
 
 
@@ -63,15 +68,6 @@ def from_provider(prompt):
     return board
 
 
-def duration_of(text):
-    m = re.search(
-        r"\b(\d+(?:\.\d+)?)\s*[- ]?\s*(seconds?|secs?|s|minutes?|min)\b",
-        text,
-        re.IGNORECASE,
-    )
-    return float(m[1]) * (60 if m[2].lower().startswith("m") else 1) if m else None
-
-
 # Function words and supported directions. A recognized noun alone must never
 # silently consume an unfamiliar requirement elsewhere in the same line.
 VOCABULARY = set(
@@ -90,36 +86,88 @@ flies flight airport exploded explode explodes exploding component components
 technical labels labeled labelled presented rotate rotating rotates spin spins
 spinning abstract space orbits orbiting star natural satellite system planetary solar
 steel drop drops falling falls camera shot shots tracking macro top down stationary
-detail insert
+detail insert office passenger clouds cloud above mechanical assembly separating separates
+separate showing d realistic materials atmospheric lighting smooth movements movement genuine
+yellow searchlights searchlight descending descends descend discovering discovery discovers
+discover sunken using final revealing reveal reveals scale wide close up four five six scenes
+film of sunset fog misty slow slowly dusk lights research deep below tracking aircraft
+investigative engineering geographical aviation style visual format output requirements
+resolution frame rate fps aspect ratio x p k mp duration total no narration slideshow
+use silent effects camera angles light overhead by through as it follows now
+golden hour daylight underwater portrait landscape horizontal vertical authentic animated
+analyzes reveal include includes do not add animation wide shot documentary length without settings export camera cut opens starts ends visuals realistic looks speed
 """.split()  # noqa: SIM905
 )
 VOCABULARY.update(
     word
-    for preset in get_args(Motion)
+    for preset in (*get_args(Motion), *get_args(Light))
     for word in re.findall(r"[a-z]+", preset.casefold())
 )
 
 
+def camera_directions(text):
+    presets = []
+    for mode in get_args(Motion):
+        if mode == "Orbit" and not re.search(
+            r"orbit (?:camera|shot)|camera:? orbit", text
+        ):
+            continue
+        match = re.search(r"\b" + re.escape(mode.casefold()) + r"\b", text)
+        if match and not (mode == "Close-up" and "extreme close-up" in text):
+            presets.append((match.start(), mode))
+    if presets:
+        return [Camera(preset=name) for _, name in sorted(presets)]
+    for pattern, mode in [
+        ("tracking", "Tracking shot"),
+        ("macro", "Detail"),
+        ("top-down|overhead", "Top down"),
+        ("stationary", "Static"),
+    ]:
+        if re.search(r"\b(?:" + pattern + r")\b", text):
+            return [Camera(preset=mode)]
+    return []
+
+
 def natural(brief):
-    chapter = ""
-    rows = []
-    for line in brief.prompt.splitlines():
-        if line.startswith("#"):
-            chapter = line[1:].strip()
-        elif line.strip():
-            rows.append((chapter, line.strip()))
-    if not rows:
-        raise ValueError("Enter a subject and an action")
+    rows, intro, meta = layout(brief)
+    context = (intro + " " + meta).casefold()
     cursors = {}
     entities = {}
     beats = []
     gaps = []
-    for number, (chapter, raw) in enumerate(rows, 1):
+
+    nouns = {
+        word
+        for spec in registry.providers.values()
+        for term in spec.subjects
+        for word in term.split()
+    }
+
+    def unknown_words(line):
+        return (
+            set(re.findall(r"[^\W\d_]+", line))
+            - VOCABULARY
+            - nouns
+            - {w + "s" for w in nouns}
+        )
+
+    other = unknown_words(context)
+    if re.search(r"\b(?:yellow|searchlights?)\b", context) and not re.search(
+        r"\bsubmarine\b", brief.prompt, re.IGNORECASE
+    ):
+        other.add("yellow paint or searchlights require a survey submarine")
+    if other:
+        gaps.append(
+            Finding(
+                subject="Instructions",
+                state="Unsupported",
+                detail="Unrecognized instructions: " + ", ".join(sorted(other))[:240],
+            )
+        )
+    for number, row in enumerate(rows, 1):
+        chapter, raw, duration = row.chapter, row.text, row.duration
         bid = f"scene{number}"
         text = raw.casefold().replace("close up", "close-up")
-        duration = (
-            brief.duration / len(rows) if brief.duration else duration_of(text) or 6
-        )
 
         def has(pattern, text=text):
             return re.search(r"\b(?:" + pattern + r")\b", text) is not None
@@ -131,6 +179,20 @@ def natural(brief):
             ]
             if matches:
                 names.append((provider, max(matches, key=len)))
+        if not names and beats and has("wide|close-up|tracking|dolly|camera|reveal"):
+            names = [
+                (registry.providers[k.rstrip("0123456789")], entities[k].subject)
+                for k in beats[-1].subjects
+                if not k.startswith("atlas") or k == "atlas0"
+            ]
+        if (
+            any(spec.id == "wreck" for spec, _ in names)
+            and "submarine" in entities
+            and not any(spec.id == "submarine" for spec, _ in names)
+        ):
+            names.insert(
+                0, (registry.providers["submarine"], entities["submarine"].subject)
+            )
         if not names:
             gaps.append(
                 Finding(
@@ -143,15 +205,7 @@ def natural(brief):
             )
             continue
         kinds = {p.id for p, _ in names}
-        nouns = {
-            word for spec, _ in names for term in spec.subjects for word in term.split()
-        }
-        unknown = (
-            set(re.findall(r"[^\W\d_]+", text))
-            - VOCABULARY
-            - nouns
-            - {w + "s" for w in nouns}
-        )
+        unknown = unknown_words(text)
         if unknown:
             gaps.append(
                 Finding(
@@ -159,7 +213,7 @@ def natural(brief):
                     state="Requires configuration",
                     detail="Unrecognized language: "
                     + ", ".join(sorted(unknown))[:240]
-                    + ". Simplify this line or specify events in JSON.",
+                    + ". Simplify the description or choose another supported action.",
                 )
             )
         for pattern, allowed in [
@@ -167,8 +221,14 @@ def natural(brief):
             ("walks?|walking|runs?|running|nods?|waves?|enter|review", {"atlas"}),
             ("drives?|driving|road", {"road"}),
             ("sails?|sailing|ocean|sea", {"maritime", "marine_animal", "rov"}),
-            ("dives?|underwater|seabed", {"rov", "marine_animal"}),
-            ("explode|exploded|exploding|components", {"fan", "motor"}),
+            (
+                "dives?|underwater|seabed",
+                {"rov", "marine_animal", "submarine", "wreck"},
+            ),
+            (
+                "explode|exploded|exploding|components|separates?|separating",
+                {"fan", "motor"},
+            ),
             ("fly|flies|flying|flight", {"aerial"}),
             ("drop|drops|falls|falling", {"bearing"}),
             ("orbiting|orbits", {"planet", "star", "asteroid", "moon"}),
@@ -185,6 +245,7 @@ def natural(brief):
         if (
             len(kinds) > 1
             and not inspection
+            and not kinds <= {"submarine", "wreck"}
             and not kinds <= {"planet", "star", "asteroid", "moon"}
         ):
             gaps.append(
@@ -222,6 +283,8 @@ def natural(brief):
                     ("maritime", "ocean"),
                     ("marine_animal", "underwater"),
                     ("rov", "underwater"),
+                    ("submarine", "underwater"),
+                    ("wreck", "underwater"),
                     ("aerial", "airport"),
                     ("road", "road"),
                     ("planet", "space"),
@@ -237,6 +300,8 @@ def natural(brief):
             env = (
                 "laboratory"
                 if has("lab|laboratory")
+                else "office"
+                if has("office")
                 else "control_room"
                 if has("control room|industrial")
                 else "studio"
@@ -342,11 +407,31 @@ def natural(brief):
                                 detail="Use a calibrated office performance for contacts and seating.",
                             )
                         )
+                elif kind == "submarine":
+                    pos = (-6, 0, 5.6 if has("descending|descend|descends") else 2.1)
+                    start = cursors.get(key, pos)
+                    event(
+                        key,
+                        "dive",
+                        destination=(
+                            min(
+                                0.7,
+                                start[0]
+                                + duration * (0.64 if "wreck" not in kinds else 0.34),
+                            ),
+                            0,
+                            2.1 if "wreck" not in kinds else 1.85,
+                        ),
+                    )
+                elif kind == "wreck":
+                    pos = (7.5, 2.6, 0.1)
                 elif kind in ("road", "maritime", "aerial", "rov"):
                     speed = {"road": 5, "maritime": 2.2, "aerial": 25, "rov": 0.53}[
                         kind
                     ]
-                    height = {"aerial": 60, "rov": 1.72}.get(kind, 0)
+                    height = {"aerial": 790 if has("clouds?") else 60, "rov": 1.72}.get(
+                        kind, 0
+                    )
                     distance = duration * speed
                     pos = (-distance / 2, 0, height)
                     start = cursors.get(key, pos)
@@ -412,7 +497,9 @@ def natural(brief):
                     event(
                         key,
                         "explode"
-                        if has("explode|exploded|explodes|components|exploding")
+                        if has(
+                            "explode|exploded|explodes|components|exploding|separates?|separating"
+                        )
                         else "rotate",
                         amount=2.5,
                     )
@@ -424,6 +511,7 @@ def natural(brief):
                         id=key,
                         subject=name,
                         kind=spec.kind,
+                        material="#ffbd16" if kind == "submarine" else "#839fae",
                         scale=0.31 if inspection and kind == "motor" else 1,
                         position=pos,
                         parent=parent,
@@ -432,20 +520,76 @@ def natural(brief):
                         else Physics(collision="disc" if kind == "atlas" else "none"),
                     ),
                 )
-                if events[-1].destination:
+                if events and events[-1].actor == key and events[-1].destination:
                     cursors[key] = events[-1].destination
-        cameras = [
-            Camera(preset=mode)
-            for mode in get_args(Motion)
-            if has(re.escape(mode.casefold()))
-            and (mode != "Orbit" or has("orbit camera|camera orbit|orbit shot"))
-        ]
-        if has("tracking") and not cameras:
-            cameras = [Camera(preset="Tracking shot")]
-        if has("macro") and not cameras:
-            cameras = [Camera(preset="Detail")]
-        if has("top-down") and not cameras:
-            cameras = [Camera(preset="Top down")]
+        if has("yellow|searchlights?") and "submarine" not in kinds:
+            gaps.append(
+                Finding(
+                    subject=bid,
+                    state="Unsupported",
+                    detail="Searchlights and yellow paint require the survey submarine.",
+                )
+            )
+        cameras = camera_directions(text) or camera_directions(meta.casefold())
+        if "wreck" in kinds and (not cameras or cameras[0].preset == "Wide"):
+            wide = has("wide|scale") or bool(cameras and cameras[0].preset == "Wide")
+            d = 1.6 if brief.settings.vertical else 1
+            cameras = [
+                Camera(
+                    target="wreck",
+                    preset="Wide" if wide else "Dolly out",
+                    position=(-12, -19 * d, 6) if wide else (-12.7, -6 * d, 3.3),
+                    focal_length_mm=37 if wide else 43,
+                    end_position=(-6, -25 * d, 8) if wide else (-10.3, -9 * d, 3.75),
+                    offset=(-2.4, -0.7, 0) if wide else (-6, -1.8, 0),
+                    end_offset=(-1.1, -0.5, 0) if wide else (-4, -1, 0),
+                )
+            ]
+        if "submarine" in kinds and not cameras:
+            cameras = [
+                Camera(
+                    target="submarine",
+                    preset="Tracking shot",
+                    position=(4.5, -7, 0.9),
+                    offset=(0.4, 0, -0.54),
+                    end_offset=(0.36, 0, 0.36),
+                    end_position=(1, -6, 1.7),
+                    focal_length_mm=41,
+                )
+            ]
+        if env == "office" and not cameras:
+            cameras = [
+                Camera(
+                    target=subjects[0],
+                    preset="Tracking shot",
+                    position=(0.72, -3.2, 1.45),
+                    end_position=(0.35, -3.2, 1.35),
+                    focal_length_mm=30,
+                )
+            ]
+        if "aerial" in kinds and has("clouds?") and not cameras:
+            cameras = [
+                Camera(
+                    target=subjects[0],
+                    preset="Tracking shot",
+                    position=(36, -59, 18),
+                    end_position=(5, -55, 24),
+                    focal_length_mm=41,
+                )
+            ]
+        light_text = text + " " + context
+        requested_light = next(
+            (
+                name
+                for name in get_args(Light)
+                if re.search(
+                    r"\b" + re.escape(name.casefold()) + r"\b",
+                    text + " " + meta.casefold(),
+                )
+                and (name != "Industrial" or "industrial lighting" in light_text)
+            ),
+            None,
+        )
         beats.append(
             Beat(
                 id=bid,
@@ -457,25 +601,56 @@ def natural(brief):
                 duration=duration,
                 cameras=cameras,
                 route=route,
-                lighting="Golden hour" if has("sunrise|dawn|sunset") else "Studio",
+                lighting=requested_light
+                or (
+                    "Golden hour"
+                    if env not in ("underwater", "space")
+                    and re.search(r"\b(sunrise|dawn|sunset|golden hour)\b", light_text)
+                    else "Cool dusk"
+                    if env == "underwater" or has("dusk")
+                    else "Daylight"
+                    if has("daylight")
+                    else "Studio"
+                ),
+                weather="clouds"
+                if has("clouds?")
+                else "fog"
+                if re.search(r"\b(fog|misty)\b", text + " " + meta.casefold())
+                else "clear",
             )
         )
-    if not beats or gaps:
+    for spec in registry.providers.values():
+        if any(
+            re.search(r"\b" + re.escape(term) + r"s?\b", context)
+            for term in spec.subjects
+        ) and not any(k.rstrip("0123456789") == spec.id for k in entities):
+            gaps.append(
+                Finding(
+                    subject=spec.id,
+                    state="Unsupported",
+                    detail="Requested in the summary but absent from scene descriptions. Add a scene for "
+                    + spec.subjects[0]
+                    + ".",
+                )
+            )
+    if not beats:
         return None, gaps
     return Board(
-        objective=rows[0][1][:120],
+        objective=(intro if intro and len(intro) <= 120 else rows[0].text)[:120],
         entities=list(entities.values()),
         beats=beats,
         style=brief.style,
         classification="Fictional"
         if "fictional" in brief.prompt.lower()
         else "Illustrative",
-    ), []
+    ), gaps
 
 
 def interpret(brief):
     if brief.mode == "structured":
-        return Board.model_validate_json(brief.prompt), []
+        return Board.model_validate_json(
+            brief.prompt.removeprefix(chr(96) * 3 + "json").strip(chr(96) + " \n")
+        ), []
     if brief.mode == "provider":
         return from_provider(brief.prompt), []
     return natural(brief)

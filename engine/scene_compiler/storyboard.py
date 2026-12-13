@@ -159,6 +159,13 @@ def stage(beat, items, world, after, paths, actions, settings, scene):
                     out = channels[e.actor, "explode"]
                     for u, d in [(0, 0), (0.43, 1), (0.81, 1), (1, 0)]:
                         out[e.start + u * span] = (d, "ease")
+        if (
+            obj.asset_id == "aircraft"
+            and obj.follow_path
+            and actor.position[2] > 10
+            and not any(t.target == actor.id and t.channel == "gear" for t in tracks)
+        ):
+            tracks.append(track(actor.id, "gear", (0, 1), (duration, 1)))
         if obj.asset_id == "ship" and obj.follow_path:
             count = min(4094, max(8, ceil(duration * 4)))
             rows = channels[actor.id, "rotation"]

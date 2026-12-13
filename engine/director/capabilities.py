@@ -110,7 +110,7 @@ register(
 register(
     "aerial",
     "vehicle",
-    "aircraft|plane",
+    "aircraft|plane|passenger aircraft",
     "fly",
     "aircraft",
     "Illustrative flight only.",
@@ -163,7 +163,7 @@ for key, names in [
 register(
     "motor",
     "machine",
-    "electric motor|motor",
+    "electric motor|motor|mechanical assembly",
     "rotate explode",
     "cf_motor",
     "Conceptual motor with keyed rotor, stator and bearings.",
@@ -202,4 +202,21 @@ register(
     "Baked studio drops with Blender rigid bodies. Illustrative only.",
     parameters=("position", "mass"),
     rules=("Spherical bearing and static floor",),
+)
+
+register(
+    "submarine",
+    "vehicle",
+    "research submarine|submarine",
+    "dive",
+    "cf_submarine",
+    "Procedural survey sub with working lamps. Approximate propulsion.",
+)
+register(
+    "wreck",
+    "object",
+    "shipwreck|wreck",
+    "inspect",
+    "cf_wreck",
+    "Procedural corroded ship hull resting on a seabed.",
 )

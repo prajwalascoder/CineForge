@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
+  Video,
   ClipboardCheck,
   Clapperboard,
   ScrollText,
@@ -59,23 +60,31 @@ function Header() {
         <ChevronDown size={14} />
       </button>
       <nav>
-        {["Editor", "Script", "Assets", "Renders", "Review"].map((s, i) => {
-          const Tab = [Clapperboard, ScrollText, Boxes, Layers, ClipboardCheck][
-            i
-          ];
-          return (
-            <button
-              title={s}
-              key={s}
-              className={active === s ? "here" : ""}
-              onClick={() => page(s)}
-            >
-              <Tab />
-              <span>{s}</span>
-              {i === 3 && rendering && <em />}
-            </button>
-          );
-        })}
+        {["Generate", "Editor", "Script", "Assets", "Renders", "Review"].map(
+          (s, i) => {
+            const Tab = [
+              Video,
+              Clapperboard,
+              ScrollText,
+              Boxes,
+              Layers,
+              ClipboardCheck,
+            ][i];
+            return (
+              <button
+                title={s}
+                aria-label={s}
+                key={s}
+                className={active === s ? "here" : ""}
+                onClick={() => page(s)}
+              >
+                <Tab />
+                <span>{s}</span>
+                {s === "Renders" && rendering && <em />}
+              </button>
+            );
+          },
+        )}
       </nav>
       <div className="actions">
         <Icon label="Undo" disabled={!history.length} onClick={() => undo()}>
@@ -88,10 +97,12 @@ function Header() {
         <Icon label="Settings" onClick={() => show("Settings")}>
           <Settings />
         </Icon>
-        <button className="primary export" onClick={() => show("Export")}>
-          <ArrowUpFromLine />
-          Export
-        </button>
+        {active !== "Generate" && (
+          <button className="primary export" onClick={() => show("Export")}>
+            <ArrowUpFromLine />
+            Export
+          </button>
+        )}
       </div>
     </header>
   );
@@ -106,7 +117,7 @@ function App() {
         api("assets"),
       ]);
       set({ assets });
-      loadProject(await api("projects/" + list[0].id));
+      loadProject(await api("projects/" + list[0].id), "Generate");
     }
     init().catch(notify);
     const events = new EventSource("/api/events");

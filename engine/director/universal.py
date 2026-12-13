@@ -13,12 +13,15 @@ from engine.core.models import Environment, Model, Project, Render
 from engine.core.semantic import Board, Finding
 from engine.director.capabilities import registry
 from engine.director.interpret import Brief, interpret
+from engine.director.screenplay import output
 from engine.scene_compiler.plan import compile_plan
 from engine.scene_compiler.storyboard import compile_board
 
 
 class Proposal(Model):
     board: Board | None = None
+    stages: list[str] = Field(default_factory=list)
+    native: bool = False
     checks: list[Finding] = Field(default_factory=list)
     project: Project | None = None
     transitions: list[dict] = Field(default_factory=list)
@@ -29,18 +32,44 @@ def devices():
     return config.capabilities()
 
 
-def propose(brief: Brief, project_ids=()):
-    result = Proposal()
+def propose(brief: Brief, project_ids=(), notify=None):
+    binary = config.ROOT / "engine/renderer/stage/raster.bin"
+    result = Proposal(
+        native=binary.is_file()
+        and binary.stat().st_mtime_ns >= binary.with_suffix(".cpp").stat().st_mtime_ns
+    )
+    brief = brief.model_copy(deep=True)
+
+    def stage(title):
+        result.stages.append(title)
+        if notify:
+            notify(title)
 
     def issue(subject, message, state="Requires configuration"):
         result.checks.append(Finding(subject=subject, detail=message, state=state))
 
     try:
+        stage("Interpreting prompt")
+        if brief.mode != "structured":
+            output(brief)
+        stage("Planning scenes")
         board, result.checks = interpret(brief)
         if board is None:
             return result
         result.board = board
-        available = list(records())
+        stage("Validating capabilities")
+        if sum(b.duration for b in board.beats) > 1800:
+            issue(
+                "Timeline", "Split the timeline into sections of at most 1800 seconds."
+            )
+        if (
+            brief.duration
+            and abs(sum(b.duration for b in board.beats) - brief.duration) > 1e-6
+        ):
+            issue(
+                "Timeline", "The proposed scenes do not match the requested duration."
+            )
+        pending = []
         items = {}
         settings = brief.settings.model_copy(deep=True)
         if board.classification in ("Verified event", "Reconstruction") and not any(
@@ -100,6 +129,19 @@ def propose(brief: Brief, project_ids=()):
                     and beat.environment != "ocean"
                 ):
                     issue(k, "A vessel requires the ocean surface.")
+                if (
+                    entity.subject
+                    in (
+                        "research submarine",
+                        "submarine",
+                        "wreck",
+                        "shipwreck",
+                        "rov",
+                        "submersible",
+                    )
+                    and beat.environment != "underwater"
+                ):
+                    issue(k, "Survey submersibles and wrecks need an underwater set.")
                 if entity.kind == "human" and entity.skeleton not in (None, "Atlas-1"):
                     issue(k, "Select an Atlas-1 compatible rig.", "Requires asset")
             if (
@@ -166,6 +208,10 @@ def propose(brief: Brief, project_ids=()):
                 )
             if check.state != "Ready":
                 continue
+            pending.append((entity, spec, operations))
+        stage("Resolving assets")
+        available = list(records())
+        for entity, spec, operations in pending:
             asset, report = resolve(entity, spec, operations, available, project_ids)
             result.checks.append(report)
             items[entity.id] = asset
@@ -178,6 +224,16 @@ def propose(brief: Brief, project_ids=()):
         if settings.backend == "GPU" and not devices()["gpu"]:
             issue("GPU", "No Cycles accelerator detected. Select CPU.")
         frames = sum(int(b.duration * settings.fps + 0.5) for b in board.beats)
+        if frames != int(sum(b.duration for b in board.beats) * settings.fps + 0.5):
+            issue(
+                "Timeline",
+                "Per-scene rounding changes total frame count. Choose frame-aligned durations.",
+            )
+        if brief.quality == "native" and not result.native and cinematic:
+            issue(
+                "Native renderer",
+                "Run python -m scripts.build_viewport or choose Cycles.",
+            )
         width, height = settings.size
         if shutil.disk_usage(config.DATA).free < frames * width * height * 0.33:
             issue(
@@ -189,9 +245,13 @@ def propose(brief: Brief, project_ids=()):
         settings.viewport = bool(
             cinematic
             and settings.backend == "CPU"
-            and settings.profile == "Preview"
-            and (config.ROOT / "engine/renderer/stage/raster.bin").is_file()
+            and (
+                brief.quality == "native"
+                or (brief.quality == "auto" and settings.profile == "Preview")
+            )
+            and result.native
         )
+        stage("Compiling timeline")
         project, changes = compile_board(board, settings, items)
         project.script = brief.prompt
         compile_plan(Render(project=project))

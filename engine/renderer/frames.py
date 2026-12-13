@@ -168,7 +168,7 @@ def eevee_ready():
         return False
 
 
-def blender_frames(seg, p, files, indices, tmp, cancel):
+def blender_frames(seg, p, files, indices, tmp, cancel, stage=None):
     if not BLENDER:
         raise ValueError(
             "Blender unavailable. Install Blender 4.5 LTS or set BLENDER_BIN."
@@ -248,6 +248,11 @@ def blender_frames(seg, p, files, indices, tmp, cancel):
         job["frames"] = remaining
         job["settings"]["backend"] = backend
         spec.write_text(json.dumps(job))
+        stages = tmp / "stages.log"
+        stages.unlink(missing_ok=True)
+        emitted = 0
+        if stage:
+            stage("Compiling Blender scenes")
         begin = time.monotonic()
         peak = 0
         with log.open("a") as f:
@@ -275,6 +280,11 @@ def blender_frames(seg, p, files, indices, tmp, cancel):
                             peak = max(peak, psutil.Process(proc.pid).memory_info().rss)
                         except psutil.NoSuchProcess:
                             pass
+                    if stage and stages.is_file():
+                        lines = stages.read_text(encoding="utf8").split("\n")[:-1]
+                        for name in lines[emitted:]:
+                            stage(name)
+                        emitted = len(lines)
                     while remaining and (tmp / f"{remaining[0]}.ready").exists():
                         yield remaining.pop(0)
                     if exited:
@@ -317,7 +327,7 @@ def valid(file, size):
         return False
 
 
-def frames(seg, p, files, progress, cancel):
+def frames(seg, p, files, progress, cancel, stage=None):
     s = seg.scene
     if not s.direction or not s.cinematic or seg.key == seg.plate:
         if (
@@ -325,7 +335,7 @@ def frames(seg, p, files, progress, cancel):
             and not (DATA / "render_cache" / seg.plate / "scene.blend").is_file()
         ):
             seg = replace(seg, refresh=True)
-        return raw_frames(seg, p, files, progress, cancel)
+        return raw_frames(seg, p, files, progress, cancel, stage)
     # Share the unlettered plate and camera telemetry across editorial revisions.
     dest = DATA / "render_cache" / seg.key
     dest.mkdir(exist_ok=True)
@@ -350,10 +360,12 @@ def frames(seg, p, files, progress, cancel):
         coords = None
     rerender = seg.refresh or coords is None or not (plate / "scene.blend").exists()
     inputs = raw_frames(
-        replace(seg, key=seg.plate, refresh=rerender), p, files, progress, cancel
+        replace(seg, key=seg.plate, refresh=rerender), p, files, progress, cancel, stage
     )
     if rerender:
         coords = telemetry()
+    if stage:
+        stage("Finishing scene")
     output = []
     with TemporaryDirectory(dir=dest) as folder:
         tmp = Path(folder) / "next.jpg"
@@ -379,7 +391,7 @@ def frames(seg, p, files, progress, cancel):
     return output
 
 
-def raw_frames(seg, p, files, progress, cancel):
+def raw_frames(seg, p, files, progress, cancel, stage=None):
     dest = DATA / "render_cache" / seg.key
     dest.mkdir(exist_ok=True)
     s = seg.scene
@@ -406,7 +418,7 @@ def raw_frames(seg, p, files, progress, cancel):
                 if i not in missing_set:
                     progress(True, paths[i])
             pending = (
-                blender_frames(seg, p, files, missing, tmp, cancel)
+                blender_frames(seg, p, files, missing, tmp, cancel, stage)
                 if missing
                 and s.template
                 in ("aircraft", "character", "vehicle", "model", "engineering")

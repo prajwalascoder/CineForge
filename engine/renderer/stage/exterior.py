@@ -187,6 +187,20 @@ def build(s, evaluate, fps, length, power, warm, cfg):
             )
     if s["environment"]["weather"] == "clouds":
         bank = pivot("Wind drift")
+        if any(
+            o["asset_id"] == "aircraft" and o["position"][2] > 710 for o in s["objects"]
+        ):
+            cloud = mat("e1e8fa")
+            for _ in range(76):
+                x, y = random.uniform(-440, 520), random.uniform(-15, 480)
+                ball(
+                    "Low cloud bank",
+                    (x, y, random.uniform(674, 715)),
+                    (93, 81, 36),
+                    cloud,
+                    bank,
+                    n=14,
+                )
         for i in range(38):
             x = random.uniform(-2200, 1800)
             ball(

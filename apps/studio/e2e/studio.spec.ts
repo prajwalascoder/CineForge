@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { test, expect } from "@playwright/test";
 test("editor, audio, frame-range export and playback", async ({ page }) => {
   const errors: string[] = [];
@@ -5,6 +6,7 @@ test("editor, audio, frame-range export and playback", async ({ page }) => {
   await page.goto("/");
   const button = (name: string) =>
     page.getByRole("button", { name, exact: true });
+  await button("Editor").click();
   await expect(page.locator(".scene")).toHaveCount(6);
   await expect(page.locator("canvas")).toHaveCount(7);
   await button("Play").click();
@@ -45,6 +47,7 @@ test("script, scene templates, references and import", async ({ page }) => {
   const button = (name: string) =>
     page.getByRole("button", { name, exact: true });
   await button("Script").click();
+  await button("Photo screenplay").click();
   await page
     .locator(".script")
     .fill("# Test\nAn airport appears.\nNext chapter.");
@@ -79,11 +82,13 @@ test("script, scene templates, references and import", async ({ page }) => {
   await expect(page.locator(".stage")).toContainText("Blender output");
   await expect(button("Saved locally")).toBeVisible();
   await page.reload();
+  await button("Editor").click();
   await expect(page.locator(".scene")).toHaveCount(4);
 });
 test("narrow viewport", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
+  await page.getByRole("button", { name: "Editor", exact: true }).click();
   await page.getByLabel("Scenes panel").click();
   await expect(page.getByRole("dialog")).toBeVisible();
   await page.getByLabel("Close", { exact: true }).click();
@@ -96,6 +101,7 @@ test("open, retime, render and scrub a multi-camera study", async ({
   await page.goto("/");
   const button = (name: string) =>
     page.getByRole("button", { name, exact: true });
+  await button("Editor").click();
   await button("Add scene").click();
   await button("Fan module").click();
   await expect(page.getByLabel("Duration", { exact: true })).toHaveValue("10");
@@ -177,25 +183,125 @@ test("director blocks missing assets and renders an edited storyboard", async ({
   const button = (name: string) =>
     page.getByRole("button", { name, exact: true });
   await button("Script").click();
-  await button("Cinematic director").click();
   const prompt = page.getByLabel("Cinematic prompt");
   await prompt.fill("A dolphin swims underwater");
-  await button("Plan sequence").click();
+  await button("Generate Storyboard").click();
   await expect(page.getByText("Resolve before rendering")).toBeVisible();
-  await expect(button("Create and preview")).toHaveCount(0);
+  await expect(button("Generate Preview")).toHaveCount(0);
   await prompt.fill("An electric motor exploded view");
   await page.getByLabel("Total seconds", { exact: true }).fill("1");
-  await button("Plan sequence").click();
+  await button("Generate Storyboard").click();
   await expect(page.getByText("Ready for review")).toBeVisible();
   await button("Edit storyboard JSON").click();
   const board = JSON.parse(await prompt.inputValue());
   board.objective = "Bench proof";
   await prompt.fill(JSON.stringify(board));
-  await button("Plan sequence").click();
-  await button("Create and preview").click();
-  const job = page.locator(".job").filter({ hasText: "Bench proof" }).first();
+  await button("Generate Storyboard").click();
+  await button("Generate Preview").click();
+  const job = page.locator(".job").first();
   await expect(job).toContainText("complete", { timeout: 65000 });
   await expect(job.getByText("Render log")).toBeVisible();
+  await expect(job.locator("video")).toBeVisible();
+  await button("Renders").click();
+  await expect(job).toContainText("Bench proof");
   await job.getByRole("button", { name: "Play", exact: true }).click();
   await expect(page.getByRole("dialog").locator("video")).toBeVisible();
+});
+
+test("Generate saves four timed scenes, restores them and invalidates edits", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const prompt = page.getByLabel("Cinematic prompt");
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  const text = readFileSync("e2e/expedition.txt", "utf8").trim();
+  await button("New prompt").click();
+  await prompt.fill(text);
+  await button("Generate Storyboard").click();
+  await expect(page.locator("article.beat")).toHaveCount(4);
+  await expect(page.getByText(/4 scenes · 20s/)).toContainText(
+    "1920 × 1080 · 24 fps · 480 frames",
+  );
+  await expect(page.locator(".beat").nth(2)).toContainText(
+    "submarine + shipwreck",
+  );
+  await expect(page.locator(".beat").nth(3)).toContainText("Wide");
+  await page.reload();
+  await expect(prompt).toHaveValue(text);
+  await expect(button("Render Final Video")).toBeEnabled();
+  await prompt.fill("An aircraft dives underwater");
+  await expect(button("Render Final Video")).toHaveCount(0);
+  await button("Generate Storyboard").click();
+  await expect(page.getByText("Resolve before rendering")).toBeVisible();
+  await expect(button("Generate Preview")).toHaveCount(0);
+});
+
+test("Preview and export a silent MP4 within Generate", async ({ page }) => {
+  test.setTimeout(120000);
+  await page.goto("/");
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await button("New prompt").click();
+  await page
+    .getByLabel("Cinematic prompt")
+    .fill("A planet orbits a star for 1 second.");
+  await page.getByLabel("Production quality").selectOption("native");
+  await page.getByLabel("Resolution").selectOption("720p");
+  await page.getByLabel("Frame rate").selectOption("12");
+  await button("Generate Storyboard").click();
+  for (const [name, width] of [
+    ["Generate Preview", 640],
+    ["Render Final Video", 1280],
+  ] as const) {
+    const request = page.waitForResponse(
+      (res) =>
+        res.url().endsWith("/api/jobs") && res.request().method() === "POST",
+    );
+    await button(name).click();
+    const { id } = await (await request).json();
+    const video = page.locator('video[src*="' + id + '"]');
+    await expect(video).toBeVisible({ timeout: 60000 });
+    await video.evaluate(async (v: HTMLVideoElement) => {
+      v.muted = true;
+      await v.play();
+    });
+    await expect
+      .poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime))
+      .toBeGreaterThan(0);
+    expect(await video.evaluate((v: HTMLVideoElement) => v.videoWidth)).toBe(
+      width,
+    );
+    await expect(page.getByRole("link", { name: "MP4" })).toHaveAttribute(
+      "href",
+      /download=true/,
+    );
+  }
+});
+
+test("Cancel an active Blender render and resume completed frames", async ({
+  page,
+}) => {
+  test.setTimeout(140000);
+  await page.goto("/");
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await button("New prompt").click();
+  await page
+    .getByLabel("Cinematic prompt")
+    .fill("A submarine descends underwater for 5 seconds.");
+  await button("Generate Storyboard").click();
+  await button("Generate Preview").click({ timeout: 12000 });
+  await expect(page.getByAltText("Latest rendered frame")).toBeVisible({
+    timeout: 45000,
+  });
+  await button("Cancel").click();
+  await expect(page.locator(".job")).toContainText("cancelled", {
+    timeout: 25000,
+  });
+  await button("Resume").click();
+  await expect(page.getByLabel("Generated video")).toBeVisible({
+    timeout: 65000,
+  });
+  await expect(page.locator(".job")).toContainText(/[1-9]\d* reused/);
 });

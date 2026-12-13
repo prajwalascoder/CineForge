@@ -137,6 +137,8 @@ export type Asset = {
   checksum: string;
 };
 export type Job = {
+  started?: number;
+  has_frame?: boolean;
   id: string;
   created: number;
   state: string;
@@ -568,14 +570,14 @@ export function move(i: number, j: number) {
   scenes.splice(j, 0, ...scenes.splice(i, 1));
   edit({ scenes }, length({ ...p, scenes }, j));
 }
-export function loadProject(p: Project) {
+export function loadProject(p: Project, destination = "Editor") {
   set({
     p,
     history: [],
     future: [],
     t: p.id === "alpine-flight" && p.revision === 1 ? 2.5 : 0,
     playing: false,
-    page: "Editor",
+    page: destination,
     modal: "",
     status: "Saved",
   });

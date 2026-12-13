@@ -1,0 +1,17 @@
+Create a 20-second cinematic 3D documentary showing a research vessel travelling across an ocean at sunset, a yellow research submarine descending underwater, the submarine discovering a sunken shipwreck using searchlights, and a final wide underwater shot revealing the scale of the wreck.
+
+Scene 1: 0–5 seconds — Research vessel on the ocean.
+
+Scene 2: 5–10 seconds — Submarine descending underwater.
+
+Scene 3: 10–16 seconds — Discovery of the shipwreck.
+
+Scene 4: 16–20 seconds — Cinematic wide shot.
+
+Use realistic materials, animated water, atmospheric lighting, smooth camera movements and genuine 3D animation.
+
+Resolution: 1920×1080.
+Frame rate: 24 FPS.
+Aspect ratio: 16:9.
+No narration.
+No slideshow.

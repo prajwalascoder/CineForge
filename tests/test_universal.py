@@ -240,3 +240,159 @@ def test_source_attribution_does_not_survive_provider(monkeypatch):
     result = propose(Brief(prompt="ship", mode="provider"))
     assert not result.project and not result.board.sources[0].verified
     assert any(check.subject == "sources" for check in result.checks)
+
+
+def expedition():
+    return (
+        (config.ROOT / "apps/studio/e2e/expedition.txt")
+        .read_text(encoding="utf8")
+        .strip()
+    )
+
+
+def test_timed_screenplay_roundtrip_and_progress(monkeypatch):
+    monkeypatch.setattr(config, "BLENDER", "test")
+    with TestClient(app) as client:
+        response = client.post("/api/plan?stream=true", json={"prompt": expedition()})
+        messages = [json.loads(line) for line in response.iter_lines()]
+        data = messages[-1]["result"]
+        assert (
+            [m["stage"] for m in messages[:-1]]
+            == data["stages"]
+            == [
+                "Interpreting prompt",
+                "Planning scenes",
+                "Validating capabilities",
+                "Resolving assets",
+                "Compiling timeline",
+            ]
+        )
+        assert data["project"], data["checks"]
+        stored = client.get("/api/plans/" + data["project"]["id"]).json()
+        assert stored["result"] == data and stored["brief"]["prompt"] == expedition()
+    from engine.core.semantic import Board
+
+    board = Board.model_validate(data["board"])
+    req = Render.model_validate({"project": data["project"]})
+    segments, _ = compile_plan(req)
+    assert [s.length for s in segments] == [120, 120, 144, 96]
+    assert req.project.settings.size == (1920, 1080) and req.project.settings.fps == 24
+    assert all(
+        not s.scene.narration and s.scene.cinematic and not s.scene.asset_id
+        for s in segments
+    )
+    assert [b.duration for b in board.beats] == [5, 5, 6, 4]
+    assert board.beats[0].lighting == "Golden hour"
+    assert board.beats[-1].cameras[0].preset == "Wide"
+    sub = segments[1].scene.objects[0]
+    assert sub.asset_id == "cf_submarine" and sub.color == "#ffbd16"
+    assert sub.position[2] > segments[2].scene.objects[0].position[2]
+    assert segments[2].scene.objects[1].asset_id == "cf_wreck"
+    assert segments[3].scene.objects[0].position == tuple(
+        data["transitions"][2]["positions"]["submarine"]
+    )
+
+
+@pytest.mark.parametrize(
+    ("text", "assets", "env"),
+    [
+        ("A person walking through an office.", {"cast_0"}, "office"),
+        ("A passenger aircraft flying above clouds.", {"aircraft"}, "airport"),
+        ("A planet orbiting a star.", {"cf_planet", "cf_star"}, "space"),
+        (
+            "A mechanical assembly rotating and separating into components.",
+            {"cf_motor"},
+            "studio",
+        ),
+    ],
+)
+def test_cross_category_prompt(monkeypatch, text, assets, env):
+    monkeypatch.setattr(config, "BLENDER", "test")
+    r = propose(Brief(prompt=text))
+    assert r.project, r.checks
+    scene = r.project.scenes[0]
+    assert {o.asset_id for o in scene.objects} == assets
+    assert scene.environment.preset == env and scene.cinematic
+    if env == "airport":
+        assert scene.environment.weather == "clouds"
+        assert all(
+            k.value[0] == 1 for t in scene.tracks if t.channel == "gear" for k in t.keys
+        )
+        assert "gear" in {t.channel for t in scene.tracks}
+    if env == "studio":
+        assert {"spin", "explode"} <= {t.channel for t in scene.tracks}
+
+
+@pytest.mark.parametrize(
+    ("prompt", "durations"),
+    [
+        (expedition().splitlines()[0], [5] * 4),
+        (
+            "## Scene 1\n[00:00–00:03] A ship sails.\n**Scene 2** (00:03–00:09) A submarine descends.",
+            [3, 6],
+        ),
+        (
+            "Duration: 10 seconds\n1. A truck drives for 3 seconds\n2. A motor rotates.\nNo narration.",
+            [3, 7],
+        ),
+        (
+            "A 10-second video. A person walks through an office, then a plane flies above clouds.",
+            [5, 5],
+        ),
+        (
+            "An electric motor rotates\nwith smooth camera movements.\nCamera: Dolly in.\nLighting: Daylight.",
+            [6],
+        ),
+        (
+            "Duration: 8\n# Launch\nA planet orbits a star.\nUse smooth camera movements.",
+            [8],
+        ),
+    ],
+)
+def test_markdown_paragraphs_and_numbered_scenes(monkeypatch, prompt, durations):
+    monkeypatch.setattr(config, "BLENDER", "test")
+    result = propose(Brief(prompt=prompt))
+    assert result.project, result.checks
+    assert [s.duration_seconds for s in result.project.scenes] == durations
+    if "Lighting:" in prompt:
+        assert result.project.scenes[0].lighting.preset == "Daylight"
+        assert result.project.scenes[0].camera.preset == "Dolly in"
+
+
+@pytest.mark.parametrize(
+    "prompt",
+    [
+        "Create a 20-second video. Scene 1: 0–5 seconds A ship sails.",
+        "0-3s A ship sails.\n4-8s A submarine descends.",
+        "0-5s A ship sails.\n3-7s A submarine descends.",
+        "0-0s A ship sails.",
+        "Scene 2: A motor rotates.",
+        "A ship sails. Resolution: 999x999.",
+        "A ship sails. Frame rate: 60 fps.",
+        "A ship sails. Aspect ratio: 1:1.",
+        "A motor rotates. Use lightning bolts.",
+        "A ship sails. Add narration.",
+        "A submarine descends. Output: MOV.",
+        "0–5 seconds A planet orbits a star.\nScene 2: A passenger aircraft flies.",
+    ],
+)
+def test_invalid_timing_or_unsupported_output_blocks_render(prompt):
+    result = propose(Brief(prompt=prompt))
+    assert not result.project and any(
+        c.state != "Ready" and c.subject != "Blender" for c in result.checks
+    )
+
+
+def test_export_format_and_overrides(monkeypatch):
+    monkeypatch.setattr(config, "BLENDER", "test")
+    prompt = "A ship sails.\nResolution: 720p\nAspect ratio: 9:16\nFrame rate: 30 FPS\nVisual style: Engineering\nNo narration."
+    result = propose(Brief(prompt=prompt))
+    assert result.project, result.checks
+    assert result.project.style == "Engineering"
+    assert result.project.settings.size == (720, 1280)
+    assert result.project.settings.fps == 30
+    result = propose(Brief(prompt=prompt, overrides=["vertical", "fps"]))
+    assert (
+        result.project.settings.size == (1280, 720)
+        and result.project.settings.fps == 12
+    )

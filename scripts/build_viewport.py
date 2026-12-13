@@ -30,6 +30,7 @@ def build():
                 "-O3",
                 "-std=c++17",
                 "-fPIC",
+                "-pthread",
                 "-dynamiclib" if sys.platform == "darwin" else "-shared",
                 str(stage / "raster.cpp"),
                 "-o",

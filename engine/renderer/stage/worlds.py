@@ -1,5 +1,6 @@
 """Seeded procedural sets and keyed components for the existing Blender stage."""
 
+import itertools
 from math import cos, pi, sin, tau
 from random import uniform
 
@@ -226,6 +227,10 @@ def build(asset, root, sample, fps, length, obj):
         return zero, 4.2
     if asset == "cf_motor":
         return motor(root, sample, fps, length)
+    if asset == "cf_submarine":
+        return submarine(root, fps, length, obj["color"])
+    if asset == "cf_wreck":
+        return wreck(root)
     if asset == "cf_rov":
         return rov(root, sample, fps, length)
     if asset == "cf_sculpture":
@@ -302,3 +307,238 @@ def build(asset, root, sample, fps, length, obj):
                 n=10,
             )
     return zero, 3.2
+
+
+def submarine(root, fps, length, color):
+    """Small survey sub. The synchronized spots live on the moving pressure hull."""
+    from kit import loft
+
+    gold = mat(color, 0.25, 0.3, 5)
+    porcelain = mat("ebefdd", 0.25, 0.35)
+    glass = mat("123046", 0.68, 0.12)
+    lamp = mat("dcffff", glow=7)
+    axis = (0, pi / 2, 0)
+    loft(
+        "Survey capsule",
+        [
+            (-1.69, 0.11, 0.11),
+            (-1.3, 0.39, 0.42),
+            (-0.76, 0.57, 0.56),
+            (0.67, 0.57, 0.56),
+            (1.03, 0.465, 0.465),
+        ],
+        gold,
+        root,
+        56,
+        "X",
+    )
+    for x, r in [(-1.26, 0.438), (-0.81, 0.581), (0.69, 0.588), (1.04, 0.49)]:
+        ring("Gasket", x, r, 0.075, 0.046, navy, root)
+    ball("Observation dome", (1.02, 0, 0), (0.48, 0.455, 0.455), glass, root, n=44)
+    for angle in [0, pi / 2]:
+        points = [
+            (
+                1.04 + 0.48 * cos(t * 0.13),
+                0.456 * sin(t * 0.13) * cos(angle),
+                0.456 * sin(t * 0.13) * sin(angle),
+            )
+            for t in range(-12, 13)
+        ]
+        for a, b in itertools.pairwise(points):
+            beam("Dome rib", a, b, 0.016, steel, root)
+    cyl("Hatch", (-0.14, 0, 0.57), 0.3, 0.25, navy, root)
+    cyl("Seal", (-0.14, 0, 0.70), 0.33, 0.065, gold, root)
+    beam("Telemetry", (-0.49, 0, 0.45), (-0.49, 0, 1.08), 0.027, steel, root)
+    ball("Beacon", (-0.49, 0, 1.09), (0.055,) * 3, mat("ff581a", glow=4), root)
+    for side in [-1, 1]:
+        for x in [-0.51, 0.08]:
+            cyl(
+                "Viewport rim",
+                (x, side * 0.557, 0.035),
+                0.164,
+                0.06,
+                steel,
+                root,
+                (pi / 2, 0, 0),
+            )
+            cyl(
+                "Viewport",
+                (x, side * 0.593, 0.035),
+                0.126,
+                0.031,
+                glass,
+                root,
+                (pi / 2, 0, 0),
+            )
+        beam(
+            "Runner",
+            (-1.13, side * 0.378, -0.64),
+            (1.09, side * 0.378, -0.64),
+            0.047,
+            steel,
+            root,
+        )
+        for x in [-0.76, 0.76]:
+            beam(
+                "Suspension",
+                (x, side * 0.378, -0.64),
+                (x, side * 0.34, -0.35),
+                0.032,
+                navy,
+                root,
+            )
+        box(
+            "Diving plane",
+            (-1.28, side * 0.5, 0),
+            (0.49, 0.76, 0.052),
+            gold,
+            root,
+            0.022,
+        )
+        cyl("Lamp canister", (0.89, side * 0.51, -0.22), 0.121, 0.52, navy, root, axis)
+        cyl(
+            "Lamp bezel",
+            (1.146, side * 0.51, -0.22),
+            0.125,
+            0.062,
+            porcelain,
+            root,
+            axis,
+        )
+        cyl("Lamp lens", (1.18, side * 0.51, -0.22), 0.101, 0.024, lamp, root, axis)
+        p = (1.21, side * 0.51, -0.22)
+        spot = light(
+            "Survey searchlight",
+            "SPOT",
+            p,
+            "d7faff",
+            510,
+            0.055,
+            (7, side * 0.87 + 1.34, -0.74),
+        )
+        spot.data.spot_size = 0.43
+        spot.data.spot_blend = 0.68
+        spot.parent = root
+    ring("Propulsor shroud", -1.81, 0.357, 0.35, 0.054, navy, root)
+    prop = pivot("Screw", (-1.83, 0, 0), root)
+    for j in range(5):
+        a = j * tau / 5
+        box(
+            "Blade",
+            (0, 0.165 * cos(a), 0.165 * sin(a)),
+            (0.075, 0.255, 0.07),
+            copper,
+            prop,
+            0.026,
+            rot=(a, 0, 0.38),
+        )
+    for i in range(length):
+        prop.rotation_euler.x = i * 8 / fps
+        key(prop, i, "rotation_euler")
+    return zero, 6.6
+
+
+def wreck(root):
+    """Broken freighter with rolled hull, exposed frames and collapsed deck gear."""
+    hull = pivot("Port list", parent=root)
+    hull.rotation_euler = (0.135, 0.032, -0.07)
+    rust = mat("874329", 0.54, 0.78, 5)
+    oxide = mat("bd7146", 0.34, 0.79, 12)
+    plate = mat("45585a", 0.36, 0.78, 7)
+    holes = mat("061723", 0.12, 0.88)
+    # Irregular bow and torn plating. Frames are separate from the skin.
+    stations = [
+        (-6.65, 0.055, 2.73),
+        (-5.5, 1.04, 2.5),
+        (-4, 1.62, 2.28),
+        (-2.6, 1.78, 2.14),
+        (-1.6, 1.81, 2.1),
+        (0, 1.83, 2.1),
+        (1.8, 1.83, 2.1),
+        (4.3, 1.68, 2.1),
+        (5.67, 1.36, 2.03),
+        (6.4, 0.59, 1.97),
+    ]
+    for side in [-1, 1]:
+        last = None
+        for j, (x, w, z) in enumerate(stations):
+            edge = [
+                (x + 0.4, side * w * 0.59, -0.47),
+                (x + 0.14, side * w * 0.89, 0.72),
+                (x, side * w, z),
+            ]
+            if last:
+                mesh(
+                    "Rusted hull",
+                    last + edge,
+                    [(0, 1, 4, 3)] + ([] if j in (4, 5) else [(1, 2, 5, 4)]),
+                    rust if j % 3 else oxide,
+                    parent=hull,
+                )
+                beam("Sheer rail", last[2], edge[2], 0.068, plate, hull)
+                beam("Rubbing strake", last[1], edge[1], 0.055, oxide, hull)
+                if side == 1 and j not in (4, 5, 6):
+                    mesh(
+                        "Deck",
+                        [
+                            last[2],
+                            edge[2],
+                            (x, -w, z),
+                            (last[2][0], -last[2][1], last[2][2]),
+                        ],
+                        [(0, 1, 2, 3)],
+                        plate,
+                        parent=hull,
+                    )
+            last = edge
+            beam("Rib", edge[1], edge[2], 0.057, rust, hull)
+        for x in [-2.4, -2, -1.3, -0.8, -0.32, 0.36, 1.03]:
+            beam(
+                "Exposed frame",
+                (x, 0, 0.41),
+                (x, side * 1.78, uniform(1.3, 2.09)),
+                0.072,
+                oxide,
+                hull,
+            )
+        for x in (-4.92, -4.48, -4.04, -3.59, -3.12):
+            y = 1.65 + (x + 4) * (0.38 if x < -4 else 0.09)
+            cyl(
+                "Porthole",
+                (x, y * side, 1.66),
+                0.146,
+                0.125,
+                holes,
+                hull,
+                (pi / 2, 0, 0),
+            )
+        for k in range(21):
+            x = uniform(-5.3, 5.6)
+            y = side * uniform(1.5, 2.3)
+            box(
+                "Fallen plate",
+                (x, y, 0.11),
+                (uniform(0.17, 0.79), 0.36, 0.05),
+                rust,
+                hull,
+                rot=(0.5, uniform(-1, 1), x),
+            )
+    box("Bridge", (3.03, 0, 2.73), (2.6, 2.8, 1.43), plate, hull, 0.06)
+    for side in [-1, 1]:
+        for j in range(5):
+            box(
+                "Window",
+                (2.09 + j * 0.46, side * 1.402, 2.99),
+                (0.34, 0.053, 0.43),
+                holes,
+                hull,
+            )
+            box("Window", (1.71, -0.98 + j * 0.49, 3), (0.053, 0.35, 0.44), holes, hull)
+    box("Overhang", (2.98, 0, 3.49), (2.93, 3.18, 0.14), rust, hull)
+    cyl("Stack", (3.64, 0.38, 4.09), 0.44, 1.74, oxide, hull, (0, 0.29, 0))
+    cyl("Stack rim", (3.88, 0.38, 4.91), 0.46, 0.17, holes, hull, (0, 0.29, 0))
+    beam("Mast", (-3.36, 0, 1.76), (-1.87, 0.18, 5.62), 0.097, oxide, hull)
+    beam("Cross tree", (-2.33, -1.19, 4.56), (-2.33, 1.4, 4.56), 0.055, rust, hull)
+    for x, z in [(-5.98, 2.61), (2.58, 3.5)]:
+        beam("Stay", (x, 0, z), (-1.87, 0.18, 5.62), 0.022, rust, hull)
+    return (0, 0, 2.14), 19

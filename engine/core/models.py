@@ -885,8 +885,7 @@ class Project(Model):
             if len(keys) != len(set(keys)):
                 raise ValueError("IDs must be unique")
         if self.settings.viewport and (
-            self.settings.profile != "Preview"
-            or self.settings.backend != "CPU"
+            self.settings.backend != "CPU"
             or any(
                 s.template != "route"
                 and (
@@ -896,7 +895,7 @@ class Project(Model):
             )
         ):
             raise ValueError(
-                "CPU viewport requires film preview sets without projections, HDRI or material overrides"
+                "CPU viewport requires film sets without projections, HDRI or material overrides"
             )
         verified = {s.id for s in self.sources if s.verified and s.reference}
         for scene in self.scenes:

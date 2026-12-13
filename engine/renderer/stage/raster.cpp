@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstdint>
 #include <vector>
+#include <thread>
 using namespace std;
 #ifdef _WIN32
 #define EXPORT extern "C" __declspec(dllexport)
@@ -41,6 +42,7 @@ struct Lamp {
     V pos, tint;
     float power;
 };
+struct Spot { V origin, axis; float slope; };
 struct Vertex {
     V p, n;
 };
@@ -104,6 +106,7 @@ struct Stage {
     Buffer screen, shade;
     vector<Mat> materials;
     vector<Lamp> lamps;
+    vector<Spot> spots;
     vector<V> feet;
     vector<Triangle> triangles;
     V eye, right, up, forward, sun, horizontal, vertical, center;
@@ -165,13 +168,30 @@ struct Stage {
         }
         return 1 - .073f * result;
     }
+    // Approximate scattering where a view ray passes closest to a spotlight axis.
+    // Clamp the ray at the first opaque surface so the hull occludes the shaft.
+    V water(V ray, float depth, V color) const {
+        V r = ray.unit();
+        for (auto &s : spots) {
+            V b = s.origin - eye;
+            float c = s.axis.dot(r);
+            float t = (b.dot(r) - b.dot(s.axis)*c) / max(.0001f, 1-c*c);
+            V delta = r * min(depth, max(t, 0.f)) - b;
+            float z = delta.dot(s.axis);
+            if (z <= 0 || z > 12) continue;
+            float width = .095f + z*s.slope;
+            float radial = sat(1 - (delta.dot(delta) - z*z) / sq(width));
+            color = color + V{.55f,.92f,1.f} * (sq(radial) * 1.5f / (1 + z*z*.24f));
+        }
+        return color;
+    }
     V color(int x, int y) {
         Pixel q = screen.get(x, y);
         V ray = forward + right * ((x + .5f - screen.w * .5f) / zoom) +
                 up * ((screen.h * .5f - y - .5f) / zoom);
         if (q.m < 0) {
             if (rig == 3) return {.002f, .005f, .016f};
-            if (rig == 4) return lerp({.001f, .018f, .035f}, {.02f, .34f, .46f}, sat(.32f + ray.z));
+            if (rig == 4) return water(ray, 100.f, lerp({.001f, .018f, .035f}, {.02f, .34f, .46f}, sat(.32f + ray.z)));
             float cloud = sin(ray.z * 96 + sin(ray.x * 7 + time * .04f) + sin(ray.x * 15) * .43f);
             if (rig == 5) {
                 float a = sat(ray.unit().dot(sun));
@@ -183,6 +203,18 @@ struct Stage {
                         sat(ray.z * 2.45f + .09f * cloud + .05f));
         }
         V p = eye + ray * q.z, n = q.normal.unit(), r = ray.unit();
+        if (rig == 5 && materials[q.m].grain == 1.24f) {
+            // Continue the wind ripples across the distant ocean plane.
+            float a = p.x*1.33f + p.y*1.27f - time*1.7f;
+            float b = p.y*3.14f - p.x*.61f + time*.73f;
+            float k = sat(1 - q.z / 170);
+            float ripple = k*(.074f*sinf(a+sinf(b)) + .047f*sinf(b*2.9f + a*1.2f));
+            V normal = (lerp({0,0,1}, n, sat(1-q.z/64)) + V{ripple,-ripple*.71f,0}).unit();
+            V refl = r - normal * (2*normal.dot(r));
+            float glint = sat(refl.dot(sun));
+            V sea = lerp({.015f,.046f,.093f},{.21f,.19f,.24f},sat(.95f+4*r.z+ripple*5));
+            return sea + V{1,.43f,.12f} * (.56f*powf(glint,32)+4.f*powf(glint,760));
+        }
         if (r.dot(n) > 0)
             n = n * (-1);
         V refl = r - n * (2 * n.dot(r));
@@ -204,7 +236,15 @@ struct Stage {
         } else if (rig == 3) {
             lighting = V{.018f,.039f,.093f} + V{1.2f,.85f,.61f} * (2.f * diffuse * shadow);
         } else if (rig == 4) {
-            lighting = V{.03f,.17f,.28f} + V{.24f,.87f,1.0f} * (diffuse * shadow);
+            float ripple = sinf(3*p.x+time + sinf(2*p.y-time*.7f)) + sinf(p.y*4+1.3f*time+p.x);
+            lighting = V{.09f,.23f,.33f} + V{.54f,.96f,1.0f} * (diffuse * shadow * (.88f + .3f*sq(sq(ripple*.5f))));
+            for (auto &s : spots) {
+                V d = p - s.origin;
+                float z = d.dot(s.axis);
+                if (z <= 0) continue;
+                float falloff = sat(1 - (d.dot(d)-z*z)/sq(.11f+z*s.slope));
+                lighting = lighting + V{.74f,1,1} * (falloff * 115.f * sat(-n.dot(d.unit()))/(1+d.dot(d)));
+            }
         } else if (rig == 1) {
             lighting = lighting + V{.23f, .214f, .218f} * sat(-n.y);
             lighting = lighting + V{1.0f, .686f, .428f} * (2.67f * diffuse * shadow);
@@ -247,6 +287,11 @@ struct Stage {
                 color = color * (1 - .79f / ((1 + ellipse) * (1 + max(0.f, v.z - .07f) * 16)));
             }
         }
+        if (rig == 4) {
+            float d = q.z * sqrtf(ray.dot(ray));
+            V sea = lerp({.001f,.018f,.035f},{.02f,.34f,.46f},sat(.32f + ray.z));
+            return water(ray, d, lerp(color, sea, 1-expf(-d*haze*2.05f)));
+        }
         if (haze > 0)
             color = lerp(color, {.76f, .797f, .86f}, 1 - expf(-q.z * haze));
         return color;
@@ -259,6 +304,7 @@ EXPORT void begin(int rig, int count, const Mat *m, int lamps, const Lamp *l) {
     st.materials.assign(m, m + count);
     st.lamps.assign(l, l + lamps);
 }
+EXPORT void set_spots(int n, const Spot *v) { st.spots.assign(v, v + n); }
 EXPORT void reset(int count, int n, const V *v) {
     st.triangles.resize(count);
     st.feet.assign(v, v + n);
@@ -303,26 +349,35 @@ EXPORT void render(int w, int h, int aa, const Matrix *camera, float factor, flo
         float mapped = (c * (1.64f * c + .17f)) / (c * (1.58f * c + .73f) + .137f);
         return uint8_t(255 * sqrtf(sat(mapped)));
     };
-    for (int y = 0; y < h; y++)
-        for (int x = 0; x < w; x++) {
-            V sum{};
-            int sx = x * aa, sy = y * aa;
-            Pixel p = st.screen.get(sx, sy);
-            bool edge = false;
-            for (int j = 0; j < aa; j++)
-                for (int i = 0; i < aa; i++) {
-                    Pixel q = st.screen.get(sx + i, sy + j);
-                    edge |= p.m != q.m || (p.m >= 0 && p.normal.dot(q.normal) < .998f);
-                }
-            if (edge) {
+    auto scan = [&](int first, int end) {
+        auto dst = out + first*w*3;
+        for (int y = first; y < end; y++)
+            for (int x = 0; x < w; x++) {
+                V sum{};
+                int sx = x * aa, sy = y * aa;
+                Pixel p = st.screen.get(sx, sy);
+                bool edge = false;
                 for (int j = 0; j < aa; j++)
-                    for (int i = 0; i < aa; i++)
-                        sum = sum + st.color(sx + i, sy + j);
-            } else
-                sum = st.color(sx, sy) * (aa * aa);
-            V c = sum * (exposure / (aa * aa));
-            *out++ = transfer(c.x);
-            *out++ = transfer(c.y);
-            *out++ = transfer(c.z);
-        }
+                    for (int i = 0; i < aa; i++) {
+                        Pixel q = st.screen.get(sx + i, sy + j);
+                        edge |= p.m != q.m || (p.m >= 0 && p.normal.dot(q.normal) < .998f);
+                    }
+                if (edge) {
+                    for (int j = 0; j < aa; j++)
+                        for (int i = 0; i < aa; i++)
+                            sum = sum + st.color(sx + i, sy + j);
+                } else
+                    sum = st.color(sx, sy) * (aa * aa);
+                V c = sum * (exposure / (aa * aa));
+                *dst++ = transfer(c.x);
+                *dst++ = transfer(c.y);
+                *dst++ = transfer(c.z);
+            }
+    };
+    int threads = min(6u, max(1u, thread::hardware_concurrency()));
+    vector<thread> workers;
+    for (int i = 1; i < threads; ++i)
+        workers.emplace_back(scan, h*i/threads, h*(i+1)/threads);
+    scan(0, h/threads);
+    for (auto &worker : workers) worker.join();
 }

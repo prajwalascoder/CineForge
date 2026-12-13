@@ -12,6 +12,13 @@ import bpy
 from mathutils import Vector
 
 job = json.loads(Path(sys.argv[sys.argv.index("--") + 1]).read_text())
+
+
+def stage(name):
+    with (Path(job["out"]) / "stages.log").open("a", encoding="utf8") as f:
+        print(name, file=f)
+
+
 s = job["scene"]
 film = s.get("film")
 cfg = job["settings"]
@@ -124,6 +131,7 @@ def evaluate(target, channel, t, default):
     return Vector(keys[-1]["value"])
 
 
+stage("Constructing environments")
 env = s["environment"]["preset"]
 preset = s["lighting"]["preset"]
 power = s["lighting"]["intensity"] / 100
@@ -303,6 +311,7 @@ for lamp in list(bpy.data.lights):
         for f in range(length):
             lamp.energy = start * evaluate("set", "light", f / fps, (1, 0, 0))[0]
             key(lamp, f, "energy")
+stage("Configuring animations")
 roots = {}
 defaults = {}
 for obj in s["objects"]:
@@ -402,6 +411,7 @@ if fast and not job["hdri"] and not film:
         ):
             preview_surface(m, env in ("studio", "section", "hoist"))
     scene.cycles.max_bounces = 0
+stage("Planning cameras")
 cuts = [(round(x["start"] * fps), x["camera"]) for x in s["shots"]]
 if not cuts or cuts[0][0] > 0:
     cuts.insert(0, (0, s["camera"]))
@@ -567,6 +577,7 @@ if cfg.get("viewport"):
     from raster import Viewport
 
     viewport = Viewport(scene, film, job["size"], environment=env)
+stage("Rendering frames")
 for f in job["frames"]:
     scene.frame_set(f)
     scene.camera = cameras[max(j for j in cameras if j <= f)]

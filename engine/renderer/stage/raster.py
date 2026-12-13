@@ -99,9 +99,26 @@ class Viewport:
         self.dg = bpy.context.evaluated_depsgraph_get()
         self.mats = {m: i + 1 for i, m in enumerate(bpy.data.materials)}
         table = array([material(None)] + [material(m) for m in self.mats])
+        self.spots = [
+            o
+            for o in scene.objects
+            if o.type == "LIGHT"
+            and o.data.type == "SPOT"
+            and o.name.startswith("Survey searchlight")
+        ]
+        if self.spots:
+            if not hasattr(lib, "set_spots"):
+                raise ValueError(
+                    "Rebuild the native renderer with python -m scripts.build_viewport"
+                )
+            lib.set_spots.argtypes = [I, P]
         lamps = []
         for o in scene.objects:
-            if o.type == "LIGHT" and o.data.type in ("AREA", "POINT", "SPOT"):
+            if (
+                o not in self.spots
+                and o.type == "LIGHT"
+                and o.data.type in ("AREA", "POINT", "SPOT")
+            ):
                 lamps.append(
                     (*o.matrix_world.translation, *o.data.color, o.data.energy * 0.016)
                 )
@@ -146,6 +163,18 @@ class Viewport:
                 if b.name in ("Foot.L", "Foot.R")
             ]
         )
+        if self.spots:
+            beams = array(
+                [
+                    (
+                        *o.matrix_world.translation,
+                        *(-o.matrix_world.col[2].xyz.normalized()),
+                        np.tan(o.data.spot_size / 2),
+                    )
+                    for o in self.spots
+                ]
+            )
+            self.lib.set_spots(len(beams), beams.ctypes.data)
         self.lib.reset(self.count, len(feet), feet.ctypes.data)
         for o, data in self.dynamic:
             self.push(o, data or geometry(o, self.dg, self.mats))

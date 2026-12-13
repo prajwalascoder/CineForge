@@ -11,6 +11,8 @@ PROCEDURAL = frozenset(
         "cf_asteroid",
         "cf_motor",
         "cf_rov",
+        "cf_submarine",
+        "cf_wreck",
         "cf_sculpture",
         "cf_bearing",
     }
@@ -54,14 +56,19 @@ def resolve(entity, spec, actions, assets, project_ids=()):
         ):
             reasons.append("Repair missing textures, scale or bounds")
             continue
-        if entity.kind in ("human", "animal") or set(actions) - {
-            "rotate",
-            "sail",
-            "drive",
-            "fly",
-            "dive",
-            "stop",
-        }:
+        if (
+            spec.id in ("submarine", "wreck")
+            or entity.kind in ("human", "animal")
+            or set(actions)
+            - {
+                "rotate",
+                "sail",
+                "drive",
+                "fly",
+                "dive",
+                "stop",
+            }
+        ):
             reasons.append("Rig or component animation needs a dedicated adapter")
             continue
         if entity.skeleton and a.rig != entity.skeleton:

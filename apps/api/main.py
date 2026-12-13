@@ -4,8 +4,9 @@ import json
 import subprocess
 import time
 import zipfile
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 from io import BytesIO
+from queue import SimpleQueue
 from threading import Event, Thread
 
 import sqlalchemy as sql
@@ -36,6 +37,7 @@ OUTPUT = DATA / "outputs"
 interrupts = {}
 stop = Event()
 latest_frames = {}
+started = {}
 
 
 def worker():
@@ -61,15 +63,28 @@ def worker():
             interrupts.pop(key, None)
             continue
 
+        started[key] = time.time()
+
         def cancel(flag=flag):
             if flag.is_set() or stop.is_set():
                 raise InterruptedError
 
-        def update(progress, detail, q=q, key=key):
-            with (DATA / "jobs" / f"{key}.log").open("a", encoding="utf-8") as out:
+        def log(progress, detail, key=key):
+            # A diagnostic file failure must not terminate the render worker.
+            with (
+                suppress(OSError),
+                (DATA / "jobs" / f"{key}.log").open("a", encoding="utf-8") as out,
+            ):
                 print(
                     f"{time.strftime('%H:%M:%S')}   {progress:g}%   {detail}", file=out
                 )
+
+        last = 0
+
+        def update(progress, detail, q=q, log=log):
+            nonlocal last
+            last = progress
+            log(progress, detail)
             write(q.values(progress=progress, detail=detail))
 
         try:
@@ -82,6 +97,10 @@ def worker():
             )
             write(q.values(state="complete"))
         except InterruptedError:
+            log(
+                last,
+                "Cancelled · Frames saved" if flag.is_set() else "Paused for recovery",
+            )
             write(
                 q.values(
                     state="cancelled" if flag.is_set() else "queued",
@@ -94,8 +113,10 @@ def worker():
                 if isinstance(e, subprocess.CalledProcessError) and e.stderr
                 else str(e)
             )
+            log(last, "Failed · " + (err or type(e).__name__))
             write(q.values(state="failed", detail=err or type(e).__name__))
         finally:
+            started.pop(key, None)
             latest_frames.pop(key, None)
             interrupts.pop(key, None)
 
@@ -321,10 +342,52 @@ def registry_info():
 
 
 @app.post("/api/plan")
-def universal(brief: Brief, project_id: ID | None = None):
+def universal(brief: Brief, project_id: ID | None = None, stream: bool = False):
     p = read(project_id) if project_id else None
     references = {o.asset_id for s in p.scenes for o in s.objects} if p else set()
-    return propose(brief, references)
+    if not stream:
+        return propose(brief, references)
+
+    def messages():
+        events = SimpleQueue()
+
+        def plan():
+            try:
+                result = propose(
+                    brief, references, lambda name: events.put({"stage": name})
+                )
+                payload = result.model_dump(mode="json")
+                if result.project:
+                    path = DATA / "jobs" / (result.project.id + ".plan.json")
+                    path.write_text(
+                        json.dumps(
+                            {"brief": brief.model_dump(mode="json"), "result": payload}
+                        ),
+                        encoding="utf8",
+                    )
+                events.put({"result": payload})
+            except Exception as exc:  # noqa: BLE001 - report stream failures after headers are sent
+                events.put({"error": str(exc)[:1200]})
+            finally:
+                events.put(None)
+
+        Thread(target=plan, daemon=True).start()
+        while (item := events.get()) is not None:
+            yield json.dumps(item) + "\n"
+
+    return StreamingResponse(
+        messages(),
+        media_type="application/x-ndjson",
+        headers={"X-Accel-Buffering": "no", "Cache-Control": "no-store"},
+    )
+
+
+@app.get("/api/plans/{key}")
+def stored_plan(key: ID):
+    path = DATA / "jobs" / (key + ".plan.json")
+    if not path.exists():
+        return None
+    return json.loads(path.read_bytes())
 
 
 @app.post("/api/direct")
@@ -428,7 +491,13 @@ def package(key: ID):
 
 @app.get("/api/jobs")
 def list_jobs():
-    return history()
+    items = history()
+    for job in items:
+        key = job["id"]
+        if job["state"] == "running":
+            job["started"] = started.get(key)
+            job["has_frame"] = key in latest_frames
+    return items
 
 
 @app.get("/api/events")
@@ -436,7 +505,7 @@ async def events():
     async def changes():
         last = None
         while True:
-            payload = json.dumps(await asyncio.to_thread(history))
+            payload = json.dumps(await asyncio.to_thread(list_jobs))
             if last != payload:
                 yield f"data: {payload}\n\n"
                 last = payload

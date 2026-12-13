@@ -11,7 +11,8 @@ def coverage(beat, entities, vertical):
     graphics = []
     cameras = beat.cameras
     if subject.kind == "human" and any(
-        entities[k].subject in ("electric motor", "motor") for k in beat.subjects
+        entities[k].subject in ("electric motor", "motor", "mechanical assembly")
+        for k in beat.subjects
     ):
         default = [
             Camera(
@@ -56,7 +57,7 @@ def coverage(beat, entities, vertical):
                 position=(0.05, 0.81),
             )
         ]
-    elif subject.subject in ("electric motor", "motor"):
+    elif subject.subject in ("electric motor", "motor", "mechanical assembly"):
         d = 14 if vertical else 10
         default = [
             Camera(
