@@ -56,7 +56,7 @@ def wheel(parent, p, r, num=8):
     return hub
 
 
-def section(root, sample, fps, length):
+def section(root, sample, fps, length, solo=False):
     # The origin sits halfway up the shaft. Distances are fictional design units in metres.
     edge = mat("cf7951", 0.18, 0.37)
     for side in (-1, 1):
@@ -111,7 +111,7 @@ def section(root, sample, fps, length):
     box("Shell", (0, 0, 0), (3.24, 2.71, 2.59), orange, cabin, 0.108)
     box("Window seal", (0, -1.36, 0.18), (2.93, 0.079, 1.52), rubber, cabin, 0.09)
     box("Interior", (0, -1.421, 0.19), (2.69, 0.048, 1.32), glass, cabin, 0.05)
-    for x in (-0.62, 0.62):
+    for x in (-0.47,) if solo else (-0.62, 0.62):
         ball("Passenger", (x, -1.49, 0.21), (0.18, 0.115, 0.244), dark, cabin)
         ball("Suit", (x, -1.5, -0.31), (0.375, 0.114, 0.31), teal, cabin)
         ball("Helmet", (x, -1.51, 0.36), (0.207, 0.146, 0.155), ivory, cabin)

@@ -1,0 +1,14 @@
+{
+  "project": "between-floors",
+  "classification": "Fictional short",
+  "external_footage": [],
+  "historical_sources": [],
+  "inherited": {
+    "manifest": "northwell-licences.json",
+    "ids": ["station", "tower", "gallery", "panel", "ida", "teo", "winding", "materials", "graphics", "DejaVuSans.ttf", "DejaVuSans-Bold.ttf", "Bfont"]
+  },
+  "assets": [
+    {"ids": ["sam"], "source": ["engine/renderer/stage/human.py", "scripts/between_floors.py"], "description": "Maintenance worker, rig, clothing and blocking", "license": "Original project work", "commercial_use": "No third-party asset restrictions identified"},
+    {"ids": ["service_lift", "solo_lift"], "source": ["engine/renderer/stage/service_lift.py", "engine/renderer/stage/machine.py"], "description": "Cabin, landing, intercom, shaft and cutaway", "license": "Original project work", "commercial_use": "No third-party asset restrictions identified"}
+  ]
+}

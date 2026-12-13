@@ -510,6 +510,7 @@ export function Inspector() {
                         "section",
                         "hoist",
                         "gallery",
+                        "service_lift",
                       ]
                     : []),
                 ]}

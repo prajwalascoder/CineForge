@@ -89,3 +89,11 @@ Linux x86_64, two CPU cores of quota, 8 GiB, no detected rendering GPU. Cycles C
 Structured direction supports automatic template selection or explicit blocking, four palettes, attached sources and advisory continuity checks. Requested media and unsupported instructions must be resolved explicitly. Masks, separate projection planes, documents and licensed footage are optional. Commercial rights are recorded from the uploader. The system cannot independently verify them.
 
 The preview shows grain, stepped motion, faceted mountains and stylized bodies. Hands, contact with the panel, clothing and the simplified figures inside the cabin need more work. This is a staged engineering explanation. It is not a validated physical simulation. Crowded labels, view occlusions and very long text require manual review. Arbitrary mesh cross-sections and automatic shot matching are outside this implementation. The full film has only been rendered at Preview size here. Full-length HD, GPU, Windows, macOS and long-form performance remain unverified. Voice and audio production were deferred.
+
+## Between Floors | 30-second fictional short
+
+Run `python -m engine templates/between-floors.json Between-Floors.mp4` with the Phase 3C setup. The project adds a service lift with shaft travel, warning lights, a tracked call button, a sliding door and an upper landing. Sam's gestures and exit use the existing armature. Three cabin shots and a single-passenger cutaway join the Northwell tower, control room and drive shots. Rights are recorded in `assets/between-floors-licences.json`.
+
+The CPU preview decoded to 360 distinct H.264 frames at 640×360, 12 fps, 30.000 seconds. Reopening all seven editable Blender files confirmed camera motion, the arm reach, the drive rotation, the door opening and the walk out. Reviewed the exported contact sheet. The two-sample preview has visible grain and stylized character motion. No narration or music. The shaft motion is illustrative and the cut skips part of the return trip.
+
+`python -m pytest -q tests/test_between_floors.py tests/test_story.py -k 'not render and not blender'` passed 27 tests with five deselected. The final render reused 195 frames from cached scenes and sample runs.

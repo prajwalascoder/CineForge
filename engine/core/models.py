@@ -120,6 +120,8 @@ class Track(Model):
         "light",
         "door",
         "wind",
+        "travel",
+        "alarm",
     ]
     keys: list[Cue] = Field(min_length=2, max_length=4096)
 
@@ -212,6 +214,7 @@ class Environment(Model):
         "relief",
         "powerhouse",
         "gallery",
+        "service_lift",
         "section",
         "hoist",
     ] = "mountains"
@@ -446,6 +449,7 @@ class Scene(Model):
                 "landform": {"plant", "launch"},
                 "station": {"tower"},
                 "lift": {"car", "landing", "depth"},
+                "solo_lift": {"car", "landing", "depth"},
                 "winding": {"primary", "backup", "release", "coil", "collar"},
             }
             targets = set(ids)
@@ -453,6 +457,8 @@ class Scene(Model):
                 targets.update(pins.get(o.asset_id, ()))
             if self.environment.preset == "gallery":
                 targets.add("panel")
+            if self.environment.preset == "service_lift":
+                targets.update(("call_button", "status"))
             for g in self.direction.graphics:
                 if any(k and k not in targets for k in (g.target, g.to)):
                     raise ValueError("Unknown tracking target")
@@ -476,7 +482,14 @@ class Scene(Model):
         for tr in self.tracks:
             if tr.target not in ids | {"set"}:
                 raise ValueError("Unknown animation target")
-            if (tr.target == "set") != (tr.channel in ("light", "door", "wind")):
+            if (
+                tr.channel in ("travel", "alarm")
+                and self.environment.preset != "service_lift"
+            ):
+                raise ValueError("Lift motion needs the service lift environment")
+            if (tr.target == "set") != (
+                tr.channel in ("light", "door", "wind", "travel", "alarm")
+            ):
                 raise ValueError("Channel cannot drive this target")
             key = (tr.target, tr.channel)
             if key in channels:

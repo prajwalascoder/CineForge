@@ -463,6 +463,7 @@
             "relief",
             "powerhouse",
             "gallery",
+            "service_lift",
             "section",
             "hoist"
           ],
@@ -928,7 +929,9 @@
             "spin",
             "light",
             "door",
-            "wind"
+            "wind",
+            "travel",
+            "alarm"
           ],
           "title": "Channel",
           "type": "string"

@@ -278,6 +278,7 @@ def dependencies(project):
         "station",
         "landform",
         "lift",
+        "solo_lift",
         "winding",
         "truck",
         "ship",

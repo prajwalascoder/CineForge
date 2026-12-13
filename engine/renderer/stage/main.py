@@ -192,7 +192,11 @@ warm = {
     "Cool dusk": "8fa5dd",
     "Volumetric": "d3e3ff",
 }.get(preset, "eff8ff")
-if env in ("powerhouse", "gallery", "section", "hoist", "relief"):
+if env == "service_lift":
+    from service_lift import cabin
+
+    cabin(evaluate, fps, length, power)
+elif env in ("powerhouse", "gallery", "section", "hoist", "relief"):
     import northwell
 
     northwell.set_lights(env, power, warm, s, evaluate, fps, length)
@@ -258,7 +262,7 @@ for obj in s["objects"]:
                 attr = "location" if channel == "location" else "rotation_euler"
                 setattr(root, attr, sample(channel, f / fps))
                 key(root, f, attr)
-    if asset in ("station", "lift", "winding", "landform"):
+    if asset in ("station", "lift", "solo_lift", "winding", "landform"):
         import northwell
 
         defaults[oid] = northwell.construct(asset, root, sample, fps, length)

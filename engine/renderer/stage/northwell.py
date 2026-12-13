@@ -55,6 +55,8 @@ def construct(asset, root, sample, fps, length):
         return exterior(root, sample, fps, length)
     from machine import hoist, section
 
+    if asset == "solo_lift":
+        return section(root, sample, fps, length, solo=True)
     return (section if asset == "lift" else hoist)(root, sample, fps, length)
 
 
