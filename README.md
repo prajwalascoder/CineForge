@@ -6,6 +6,8 @@ See [Phase 3 lighting, character motion and camera studies](docs/PHASE3.md) for 
 
 [Phase 4A • Digital humans](docs/PHASE4A.md) includes Intel Mac setup, the character library, motion import and the 28-second office study.
 
+[Phase 6 simulation studies](docs/PHASE6.md) cover a 20-second ocean expedition, motion recovery, a rainy road, a motor cutaway and a rigid-body drop. Rebuild the native viewport after pulling these changes.
+
 ## Cinematic director
 
 **Generate** opens the offline cinematic director. **Script** opens the same workflow. Try the [20-second submarine brief](apps/studio/e2e/expedition.txt) or write a shorter paragraph such as “A person walks through an office, then a passenger aircraft flies above clouds.” For precise cuts use contiguous ranges such as “Scene 1: 0–5 seconds — A ship sails.” and “Scene 2: 5–10 seconds — A submarine descends underwater.”

@@ -128,6 +128,18 @@ def build(s, evaluate, fps, length, power, warm, cfg):
         power * 2.17,
         0.026,
     )
+    if env == "ocean" and s.get("simulation"):
+        from sea import surface
+
+        surface(
+            s,
+            evaluate,
+            fps,
+            length,
+            cfg["lod"] == "proxy"
+            or (cfg["lod"] == "auto" and cfg["profile"] == "Preview"),
+        )
+        return
     if env == "ocean":
         surface = mat("19526a", 0.57, 0.26, 1.24)
         box("Horizon", (0, 0, -0.67), (7000, 7000, 1), surface)
@@ -169,7 +181,28 @@ def build(s, evaluate, fps, length, power, warm, cfg):
         terminal()
         strip()
     if env == "road":
-        box("Pavement", (0, 0, -0.03), (3000, 9, 0.092), mat("455361", 0.05, 0.74, 1.1))
+        weather = (s.get("film") or {}).get("weather")
+        wet = weather == "rain"
+        snow = weather == "snow"
+        paving = (
+            mat("202f3b", 0.09, 0.19, 2.13) if wet else mat("455361", 0.05, 0.74, 1.1)
+        )
+        box("Pavement", (0, 0, -0.03), (3000, 9, 0.092), paving)
+        # Preserve the travel lanes. Fresh snow collects on the shoulders.
+        for side in (-1, 1):
+            box("Edge stripe", (0, side * 3.93, 0.02), (3000, 0.12, 0.008), ivory)
+            if snow:
+                box(
+                    "Snow verge",
+                    (0, side * 5.5, 0.035),
+                    (3000, 2.7, 0.14),
+                    mat("d9e4ed", rough=0.91),
+                )
+            for j in range(-12, 72):
+                x = 12 * j
+                box("Delineator", (x, side * 4.38, 0.4), (0.1, 0.12, 0.8), ivory)
+                box("Reflector", (x, side * 4.38, 0.67), (0.11, 0.13, 0.11), amber)
+
         for j in range(-15, 85):
             box("Lane", (j * 7, 0, 0.02), (3, 0.142, 0.01), ivory)
     if env != "desert":
@@ -212,5 +245,10 @@ def build(s, evaluate, fps, length, power, warm, cfg):
                 n=14,
             )
         for f in range(length):
-            bank.location = evaluate("set", "wind", f / fps, (1.4 * f / fps, 0, 0))
+            bank.location = evaluate(
+                "set",
+                "wind",
+                f / fps,
+                (1.4 * (cfg.get("world_start", 0) + f / fps), 0, 0),
+            )
             key(bank, f, "location")

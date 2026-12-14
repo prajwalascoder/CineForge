@@ -30,7 +30,7 @@ def coverage(beat, entities, vertical):
             Camera(
                 target=target,
                 preset="Static",
-                position=(1.7, -6, 1.4),
+                position=(1.7, -6, 2.87),
                 follow=False,
                 offset=(0, 0, 1 - subject.position[2]),
                 focal_length_mm=44,
@@ -149,7 +149,11 @@ def coverage(beat, entities, vertical):
             )
         ]
     elif subject.subject in ("electric motor", "motor", "mechanical assembly"):
-        d = 14 if vertical else 10
+        d = (
+            (14 if vertical else 10)
+            if any(e.action == "explode" for e in beat.events)
+            else (9 if vertical else 5.4)
+        )
         default = [
             Camera(
                 target=target,
@@ -194,6 +198,26 @@ def coverage(beat, entities, vertical):
                 follow=False,
                 offset=(0.43, 0, 0.35),
                 focal_length_mm=40,
+            ),
+        ]
+    elif env == "road":
+        d = 16 if vertical else 10
+        default = [
+            Camera(
+                target=target,
+                preset="Tracking shot",
+                position=(5, -d, 2.8),
+                end_position=(1.8, -d, 1.4),
+                offset=(0.64, 0, 1),
+                focal_length_mm=42,
+            ),
+            Camera(
+                target=target,
+                preset="Tracking shot",
+                position=(-6, -d, 3.5),
+                end_position=(-4, -d, 1.8),
+                offset=(0.57, 0, 1),
+                focal_length_mm=41,
             ),
         ]
     elif env == "ocean":

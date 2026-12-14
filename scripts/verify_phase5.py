@@ -85,6 +85,10 @@ def collect(path: Path, key: str):
             ("camera.json", ".camera.json"),
         ]:
             shutil.copyfile(root / file, folder / (seg.scene.scene_id + suffix))
+        if seg.scene.simulation:
+            shutil.copyfile(
+                root / "motion.jsonl", folder / (seg.scene.scene_id + ".motion.jsonl")
+            )
         shot = shots[seg.scene.scene_id]
         metrics = json.loads((root / "runs.jsonl").read_text().splitlines()[-1])
         shot["setup_s"] = metrics.get("setup")

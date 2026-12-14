@@ -1,0 +1,17 @@
+{
+  "prompt": "Scene 1: 0–4s A research ship travels through rough ocean conditions at sunset.\nScene 2: 4–8s An aerial shot of the ship sailing across the ocean at sunset.\nScene 3: 8–12s A yellow research submarine descends underwater with searchlights.\nScene 4: 12–16s Explain how an electric motor operates.\nScene 5: 16–20s A wide shot of the submarine discovering a sunken shipwreck underwater.",
+  "duration": 20,
+  "quality": "native",
+  "settings": {
+    "schema_version": "1.0",
+    "viewport": true,
+    "profile": "Preview",
+    "fps": 12,
+    "vertical": false,
+    "samples": 2,
+    "backend": "CPU",
+    "subtitles": false,
+    "motion_blur": false,
+    "lod": "proxy"
+  }
+}

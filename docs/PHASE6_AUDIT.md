@@ -1,0 +1,17 @@
+# Phase 6 pre-change audit · 14 December 2026
+
+Verified the clean canonical checkout at /workspace/cineforge-studio. The local 43da636 was 13 commits behind main with no local commits. Fast-forwarded it to 5ce513a, verified the marker and all four repository guidance documents against HEAD and passed scripts/check_repository_integrity.py. One worktree, one application and no gitlinks. Recovery records found no unique source in the earlier Mac backup. No copies were created or removed.
+
+## Baseline evidence
+
+- Local Linux, two CPU cores, 8 GiB, no reported Cycles accelerator. Python 3.12.14, Node 24.22, Blender 4.5.3 LTS and FFmpeg 7.1.5. Rebuilt the viewport. The existing director, semantic, world and repository tests passed 57 cases with a Starlette warning. The GitHub regression run for this revision reported 171 passed and 13 skipped, four Vitest passes and a successful web build.
+- Sampled four decoded frames each from the available earlier MP4s. Phase 1 blocking (1.5 s) shows basic detached geometry and sparse sets. Phase 2 D (40 s) shows a dressed office, mechanical insert and faceted flight terrain. Phase 3 B (12 s) shows runway contact, gear movement and a hazy airfield. The backdrop has simple repeated silhouettes. Phase 4A (28 s) shows the same stylized investigator walking, reaching and reading with simplified hands. Samples alone cannot establish foot slip, scale or contact accuracy. No prior Phase 5 movie was in the restored delivery folder.
+- Ran the restored Phase 5 director on “A research vessel sails across the ocean at sunset.” The fresh native render produced 36 new frames in 10.5 s at 640 × 360, 12 fps. Three decoded samples show a clear silhouette and sunset glitter but no convincing wake. The two new example prompts were blocked on “rough, conditions” and “explain, how, operates”.
+- Generate invokes the existing proposal and Board validators, capability registry, licensed local asset ranking, normalization metrics, recipe bounds, motion matching, world compiler and budget. The API saves the plan, queues jobs and exposes progress, retry and playback. The film stage evaluates rigs and cameras in background Blender. The native preview approximates surfaces and light. The compositor checks cached image size and decode, renders missing frames, then encodes and probes streams. Real vendor motion capture, cross-platform performance and accuracy of imported dimensions remain unverified.
+
+## Defects traced before implementation
+
+- aircraft.py keys default inlet rotation in radians per frame. At 24 fps the angular speed doubles from 12 fps. Tyres use a default time ramp even when parked.
+- storyboard.py eases the full displacement of each vessel beat to a stop. Ship roll uses accumulated time but exterior.py translates a fixed wave mesh on local time. Its height is independent of the hull. Explicit generated rotation also suppresses path steering. The native specular ocean branch is gated on the sunset rig.
+- film.py wraps heights modulo six metres on sparse keys, allowing drops to interpolate back upward. Weather is spatially limited and repeats across cuts.
+- The world retains positions, owners and events. Concurrent path checks project onto XY, so vertically separated paths can conflict. Only studio bearings reach the rigid-body bake. No general material contact solver, independent verification of scientific claims or animal motion adapter exists. Camera sight tests cover selected samples. These are code findings, not observed collisions.

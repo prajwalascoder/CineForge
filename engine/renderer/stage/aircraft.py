@@ -300,7 +300,9 @@ def build(root, sample, fps, length, obj, cfg):
         cascade(fan, 0.202, 0.92, 0.231, 19, steel, 0.17, -0.92)
         ball("Inlet cone", (0.06, 0, 0), (0.32, 0.26, 0.26), navy, fan)
         for f in range(length):
-            fan.rotation_euler.x = sample("spin", f / fps, (f * 0.37, 0, 0))[0]
+            fan.rotation_euler.x = sample(
+                "spin", f / fps, ((f / fps + cfg.get("world_start", 0)) * 8.88, 0, 0)
+            )[0]
             key(fan, f, "rotation_euler")
     loft(
         "Dorsal fin",
@@ -328,14 +330,22 @@ def build(root, sample, fps, length, obj, cfg):
         )
     ball("Beacon", (-0.3, 0, 1.986), (0.122, 0.13, 0.098), amber, root)
     gears = [bogie(root, x, y) for x, y in [(11.32, 0), (-2.49, 2.68), (-2.49, -2.68)]]
+    angle = 0.0
+    last = None
     for f in range(length):
         t = f / fps
+        pos = sample("location", t, obj["position"])
         g = sample("gear", t)[0]
+        if last is not None and g < 0.05 and pos[2] <= 3.52 * obj["scale"]:
+            angle += math.hypot(pos[0] - last[0], pos[1] - last[1]) / (
+                0.5 * obj["scale"]
+            )
+        last = pos
         for mount, wheels in gears:
             mount.rotation_euler.y = g * 1.52
             mount.scale = (max(0.002, 1 - smooth((g - 0.72) / 0.28)),) * 3
             key(mount, f, "scale")
-            wheels.rotation_euler.y = sample("power", t, (t * 8, 0, 0))[0]
+            wheels.rotation_euler.y = sample("power", t, (angle, 0, 0))[0]
             key(mount, f, "rotation_euler")
             key(wheels, f, "rotation_euler")
     return (0, 0, 0.25), 68

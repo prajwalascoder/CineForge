@@ -23,6 +23,7 @@ s = job["scene"]
 film = s.get("film")
 cfg = job["settings"]
 cfg["film"] = film
+cfg["world_start"] = (s.get("simulation") or {}).get("start", 0)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 from kit import (
     add,
@@ -66,6 +67,9 @@ scene.view_settings.look = "AgX - Medium High Contrast"
 scene.render.film_transparent = False
 scene["continuity"] = s["continuity"]
 scene["seed"] = s["seed"]
+scene["world_start_s"] = cfg["world_start"]
+if s.get("simulation"):
+    scene["simulation"] = json.dumps(s["simulation"])
 scene["detail"] = (
     "proxy" if cfg["lod"] == "proxy" or (fast and cfg["lod"] != "full") else "full"
 )
@@ -312,7 +316,7 @@ if film:
     if env != "estuary":
         optics.illuminate(film, power, env, fast)
     stage("Preparing simulations")
-    optics.particles(film, fps, length)
+    optics.particles(film, fps, length, cfg["world_start"], s, evaluate)
 for lamp in list(bpy.data.lights):
     if lamp.type == "SUN" and preset == "Overcast":
         lamp.angle = 0.75
@@ -332,6 +336,7 @@ for obj in s["objects"]:
     asset = obj["asset_id"]
     root = roots[oid] = pivot(oid, obj["position"])
     root.scale = (obj["scale"],) * 3
+    root["travel_m"] = obj.get("travel_m", 0)
     root.rotation_euler = obj["rotation"]
 
     def sample(channel, t, default=zero, target=oid):
@@ -387,7 +392,11 @@ for obj in s["objects"]:
 
         defaults[oid] = ground.build(root, obj, sample, fps, length)
 
-    if obj.get("follow_path"):
+    if obj.get("wave_response") is not None:
+        from sea import sail
+
+        sail(root, obj, s, sample, fps, length, scene["detail"] == "proxy")
+    elif obj.get("follow_path"):
         from path_motion import follow
 
         follow(root, sample, fps, length, asset, (oid, "rotation") not in tracks)
@@ -554,6 +563,13 @@ for i, (start, c) in enumerate(cuts):
             alpha = 1 - math.exp(-1 / (fps * c["lag"]))
             tracked = point.copy() if tracked is None else tracked.lerp(point, alpha)
             point = tracked.copy()
+        if env == "ocean" and s.get("simulation") and c["follow"]:
+            # Dampen heave on the tracking platform and protect surface clearance.
+            pos.z = max(
+                pos.z - 0.78 * subject.matrix_world.translation.z,
+                s["simulation"]["ocean"]["height"] * 0.65 + 0.25,
+            )
+            point.z -= 0.37 * subject.matrix_world.translation.z
         cam.location = pos
         aim(cam, point)
         key(cam, f, "location", "rotation_euler")
@@ -581,14 +597,18 @@ if s.get("direction"):
         return [round(p.x, 6), round(1 - p.y, 6)] if p.z > 0 else None
 
     samples = []
-    for f in range(length):
-        scene.frame_set(f)
-        samples.append(
-            {
-                "eye": list(scene.camera.location),
-                "at": {k: project(v) for k, v in anchors.items()},
-            }
-        )
+    from telemetry import recording
+
+    with recording(cache, scene, s, roots, fps) as record:
+        for f in range(length):
+            scene.frame_set(f)
+            samples.append(
+                {
+                    "eye": list(scene.camera.location),
+                    "at": {k: project(v) for k, v in anchors.items()},
+                }
+            )
+            record(f)
     (cache / "camera.json").write_text(json.dumps(samples))
     scene.frame_set(0)
 if env == "estuary":

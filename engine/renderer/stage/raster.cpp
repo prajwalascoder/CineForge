@@ -43,6 +43,7 @@ struct Lamp {
     V pos, tint;
     float power;
 };
+struct Hull { V center, forward; float width, speed; };
 struct Spot { V origin, axis; float slope; };
 struct UV {
     float u = 0, v = 0;
@@ -228,6 +229,8 @@ struct Stage {
     vector<Mat> materials;
     vector<Lamp> lamps;
     vector<Spot> spots;
+    vector<Hull> hulls;
+    float cover = 0, wind = 0;
     vector<V> feet;
     vector<Triangle> triangles;
     V eye, right, up, forward, sun, horizontal, vertical, center;
@@ -251,7 +254,9 @@ struct Stage {
             A.p.z = -A.p.z;
             B.p.z = -B.p.z;
             C.p.z = -C.p.z;
-        } else if (max({A.p.z, B.p.z, C.p.z}) > .06f)
+        // Low sun projects long shadows. Displaced water should receive hull
+        // shadows without casting a moving square at the shadow atlas edge.
+        } else if (materials[t.mat].grain != 1.24f && max({A.p.z, B.p.z, C.p.z}) > .06f)
             shade.raster<false>({shadow(A.p), {}}, {shadow(B.p), {}}, {shadow(C.p), {}}, 0);
         Vertex src[3] = {A, B, C}, dst[5];
         int count = 0;
@@ -481,6 +486,16 @@ struct Stage {
             if (rig == 3) return {.002f, .005f, .016f};
             if (rig == 4) return water(ray, 100.f, lerp({.001f, .018f, .035f}, {.02f, .34f, .46f}, sat(.32f + ray.z)));
             float cloud = sin(ray.z * 96 + sin(ray.x * 7 + time * .04f) + sin(ray.x * 15) * .43f);
+            if (cover > 0 && rig == 1) {
+                float depth = 1.f / max(.055f, ray.z+.065f);
+                float u = ray.x * depth + wind * time / 120.f;
+                float v = ray.y * depth;
+                float stratus = .54f*noise(u,v)+.27f*noise(u*2.6f,v*2.6f)
+                               +.13f*noise(u*6.9f,v*6.9f)+.06f*noise(u*15,v*15);
+                V overcast = lerp({.11f,.175f,.24f},{1.28f,1.34f,1.38f},sat(stratus*1.6f-.22f));
+                V horizon = {.91f,1.02f,1.11f};
+                return lerp(horizon,lerp(sky(ray.unit()),overcast,cover),sat(ray.z*8));
+            }
             if (rig == 6) {
                 float a = sat(ray.unit().dot(sun));
                 float disc = sat((a - .99977f) * 62000);
@@ -498,7 +513,7 @@ struct Stage {
                         sat(ray.z * 2.45f + .09f * cloud + .05f));
         }
         V p = eye + ray * q.z, n = q.normal.unit(), r = ray.unit();
-        if (rig == 5 && materials[q.m].grain == 1.24f) {
+        if ((rig == 5 || rig == 1) && materials[q.m].grain == 1.24f) {
             // Continue the wind ripples across the distant ocean plane.
             float a = p.x*1.33f + p.y*1.27f - time*1.7f;
             float b = p.y*3.14f - p.x*.61f + time*.73f;
@@ -508,7 +523,39 @@ struct Stage {
             V refl = r - normal * (2*normal.dot(r));
             float glint = sat(refl.dot(sun));
             V sea = lerp({.015f,.046f,.093f},{.21f,.19f,.24f},sat(.95f+4*r.z+ripple*5));
-            return sea + V{1,.43f,.12f} * (.56f*powf(glint,32)+4.f*powf(glint,760));
+            Mat surface = materials[q.m];
+            V sky = rig == 5 ? V{1,.43f,.12f} : V{.69f,.81f,.94f};
+            float fresnel = powf(1-sat(-normal.dot(r)), 4);
+            float spec = .56f*powf(glint,32)+4.f*powf(glint,220.f/max(.1f,surface.rough));
+            V atlas = shadow(p);
+            float edgeFade = sat(min(.5f*shade.w-fabsf(atlas.x-.5f*shade.w),
+                                     .5f*shade.h-fabsf(atlas.y-.5f*shade.h))/96.f);
+            float light = 1.f - (1.f-light_at(p))*edgeFade;
+            V body = lerp(sea, surface.color, .32f);
+            V waterColor = lerp(body,sky*.52f,.6f*fresnel)*(.65f+.35f*light) + sky*(spec*light);
+            if (cover>0) {
+                float shade = noise(.024f*p.x+wind*time/120.f,.024f*p.y);
+                waterColor = lerp(waterColor*(1.f-.38f*cover*shade),{.91f,1.02f,1.11f},sat(1-expf(-q.z*.0035f*cover)));
+            }
+            for(const Hull &h : hulls) {
+                V local=(p-h.center)*(1.f/h.width);
+                float aft=5.2f-local.dot(h.forward);
+                float across=fabsf(local.x*h.forward.y-local.y*h.forward.x);
+                if(aft<-.4f || aft>30 || across>12) continue;
+                float speed = sat(h.speed/2.3f);
+                float eddy = noise(p.x*1.6f-time*.3f,p.y*1.85f);
+                float fleck = noise(p.x*8.4f+time*.4f,p.y*7.f);
+                float width = 1.41f*sqrtf(sat(aft*.46f)) + .21f*max(0.f,aft-3.f);
+                float edge = across-width + (eddy-.5f)*(.43f+.044f*aft);
+                float shoulder = expf(-sq(edge/(.23f+.037f*aft))) * sat(1.f-aft/21.f);
+                float wash = sat((aft-8.f)*.47f)*sat((30.f-aft)/17.f)
+                             *expf(-sq(across/(.23f+.092f*aft)));
+                float streak = .52f+.48f*cosf(edge*9.7f+5*eddy);
+                float foam = (shoulder*(.49f+.51f*streak)+wash*.88f)*sat(aft*2+.7f);
+                float coverage = sat(foam*(.82f+eddy)+fleck*.64f+eddy*.36f-.48f);
+                waterColor=lerp(waterColor,{.78f,.98f,1.04f},speed*coverage*sat(foam*6));
+            }
+            return waterColor;
         }
         if (r.dot(n) > 0)
             n = n * (-1);
@@ -631,6 +678,11 @@ EXPORT void droplets(int n, const float *data) {
     st.spray.clear();
     for (int i = 0; i < n; i++, data += 4)
         st.spray.push_back({{data[0], data[1], data[2]}, data[3]});
+}
+EXPORT void set_swell(int n, const Hull *v, float wind, float cover) {
+    st.hulls.assign(v,v+n);
+    st.wind = wind;
+    st.cover = cover;
 }
 EXPORT void set_spots(int n, const Spot *v) { st.spots.assign(v, v + n); }
 EXPORT void reset(int count, int n, const V *v) {

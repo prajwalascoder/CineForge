@@ -49,6 +49,32 @@ type Requirement = {
   alternatives: { name: string; id: string; quality: string }[];
 };
 type Proposal = {
+  simulations?: {
+    scene: string;
+    start: number;
+    accuracy: "A" | "B";
+    modules: string[];
+    ocean?: {
+      height: number;
+      depth: number;
+      wind: number;
+      direction: number;
+      current: number[];
+    } | null;
+    requirements: Record<
+      string,
+      {
+        entities: string;
+        parameters: string;
+        geometry: string;
+        interactions: string;
+        cost: string;
+        validation: string;
+        limitation: string;
+        dependencies: string;
+      }
+    >;
+  }[];
   requirements?: Requirement[];
   environments?: {
     shot: string;
@@ -709,6 +735,7 @@ export function Director({
               cursor += b.duration;
               const scene = project?.scenes[i];
               const budget = result.complexity?.[i];
+              const simulation = result.simulations?.[i];
               const env = result.environments?.[i];
               return (
                 <article className="board beat" key={b.id}>
@@ -743,6 +770,46 @@ export function Director({
                     <p>
                       {env.terrain} · {env.elements} · {env.weather}
                     </p>
+                  )}
+                  {simulation && simulation.modules.length > 0 && (
+                    <details className="simulation">
+                      <summary>
+                        {simulation.accuracy === "A"
+                          ? "A · Illustrative animation"
+                          : "B · Physically informed simulation"}{" "}
+                        · {simulation.modules.join(" + ")}
+                      </summary>
+                      <p>
+                        World time {Number(simulation.start.toFixed(3))} s ·{" "}
+                        {simulation.modules.length} modules
+                      </p>
+                      {simulation.ocean && (
+                        <p>
+                          Assumed sea state · {simulation.ocean.height} m wave
+                          height · {simulation.ocean.depth} m depth ·{" "}
+                          {simulation.ocean.wind} m/s wind ·{" "}
+                          {simulation.ocean.direction}° direction · current (
+                          {simulation.ocean.current.join(", ")}) m/s
+                        </p>
+                      )}
+                      {Object.entries(simulation.requirements).map(
+                        ([key, module]) => (
+                          <section key={key}>
+                            <b>
+                              {module.entities} · {module.interactions}
+                            </b>
+                            <p>
+                              {module.parameters} · {module.geometry} ·{" "}
+                              {module.validation}
+                            </p>
+                            <small>
+                              {module.dependencies} · {module.cost}
+                            </small>
+                            <p>{module.limitation}</p>
+                          </section>
+                        ),
+                      )}
+                    </details>
                   )}
                   {budget && (
                     <>

@@ -8,11 +8,13 @@ from engine.core.models import (
     ID,
     Camera,
     Color,
+    Contact,
     Light,
     Model,
     Name,
     Source,
     Style,
+    Swell,
     Track,
     Vec,
     WaterEntry,
@@ -53,6 +55,22 @@ Readiness = Literal[
 
 
 class Physics(Model):
+    contact_material: Contact | None = Field(None, exclude_if=lambda v: v is None)
+    wave_response: float | None = Field(
+        None, ge=0, le=1, exclude_if=lambda v: v is None
+    )
+    dimensions: Vec | None = Field(None, exclude_if=lambda v: v is None)
+    density: float | None = Field(None, gt=0, le=100000, exclude_if=lambda v: v is None)
+    center_of_mass: Vec = Field((0, 0, 0), exclude_if=lambda v: not any(v))
+    angular_velocity: Vec = Field((0, 0, 0), exclude_if=lambda v: not any(v))
+    acceleration: Vec = Field((0, 0, 0), exclude_if=lambda v: not any(v))
+
+    @model_validator(mode="after")
+    def geometry(self):
+        if self.dimensions and min(self.dimensions) <= 0:
+            raise ValueError("Dimensions must be positive in metres")
+        return self
+
     mode: ID = "kinematic"
     mass: float = Field(1, gt=0, le=100000)
     radius: float = Field(0.3, gt=0, le=100)
@@ -96,6 +114,7 @@ class Event(Model):
 
 
 class Beat(Model):
+    ocean: Swell | None = Field(None, exclude_if=lambda v: v is None)
     camera_times: list[float] = Field(
         default_factory=list, max_length=64, exclude_if=lambda v: not v
     )
@@ -134,6 +153,8 @@ class Beat(Model):
                 and event.target not in self.subjects
             ):
                 raise ValueError("Event requires visible entities")
+        if self.ocean and self.environment != "ocean":
+            raise ValueError("Wave parameters require the ocean environment")
         times = self.camera_times
         entry = self.water_entry
         if entry and (

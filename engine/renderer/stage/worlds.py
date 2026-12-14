@@ -20,6 +20,7 @@ from kit import (
     pivot,
     ring,
     rubber,
+    scene,
     steel,
     zero,
 )
@@ -60,8 +61,12 @@ def environment(env, bg, tree, fps, length):
             return
         plankton = motes(850, (14, 13, 5), 0.018, mat("83d5dd", glow=0.75))
         for frame in range(0, length + 6, 6):
-            t = frame / fps
-            plankton.location = (0.3 * t, 0.13 * sin(t), 0.1 * t)
+            t = frame / fps + scene["world_start_s"]
+            plankton.location = (
+                2.8 * sin(0.112 * t),
+                0.32 * sin(0.56 * t),
+                0.34 * sin(0.3 * t),
+            )
             key(plankton, frame, "location")
         rock = mat("133841", grain=4)
         sand = mat("38616a", grain=15)
@@ -70,6 +75,34 @@ def environment(env, bg, tree, fps, length):
             x, y = uniform(-16, 25), uniform(-3, 15)
             r = uniform(0.12, 1.9) * (0.25 if y < 2 else 1)
             ball("Basalt", (x, y, 0), (r, r * 0.84, r * 0.67), rock, n=12)
+        # Rooted kelp blades are placed outside the submersible lane.
+        for cluster in range(28):
+            x = uniform(-14, 22)
+            y = uniform(2.75, 10)
+            bed = pivot("Kelp holdfast", (x, y, 0.06))
+            for i in range(6):
+                h = uniform(0.52, 2.1)
+                verts = []
+                for j in range(10):
+                    u = j / 9
+                    dx = (i - 2.5) * 0.11 * u + 0.054 * sin(8 * u + i)
+                    width = 0.047 * sin(pi * u) + 0.01
+                    verts.extend(
+                        [(dx - width, i * 0.049, h * u), (dx + width, i * 0.049, h * u)]
+                    )
+                mesh(
+                    "Frond",
+                    verts,
+                    [(j, j + 1, j + 3, j + 2) for j in range(0, 18, 2)],
+                    mat(("19453d", "376653", "285648")[i % 3]),
+                    parent=bed,
+                    smooth=True,
+                )
+            for f in range(0, length + 4, 4):
+                bed.rotation_euler.y = 0.17 + 0.15 * sin(
+                    (scene["world_start_s"] + f / fps) * 1.4 - x * 0.72
+                )
+                key(bed, f, "rotation_euler")
         return
     frost = mat("cad3ce", 0.16, 0.54, 1.8)
     housing = mat("273e49", 0.35, 0.33, 3)
@@ -179,13 +212,20 @@ def motor(root, sample, fps, length, params):
     else:
         ring("Stator", 0, 0.79, 1.31, 0.094, navy, stator)
     ring("Race", 0, 0.49, 0.18, 0.091, steel, bearing)
-    ring("Hub", 0, 0.21, 0.21, 0.10, steel, bearing)
+    hub = pivot("Inner race", parent=bearing)
+    cage = pivot("Roller cage", parent=bearing)
+    ring("Hub", 0, 0.21, 0.21, 0.10, steel, hub)
+    box("Shaft key", (0, 0.144, 0), (0.23, 0.056, 0.053), copper, hub, 0.007)
     for j in range(11):
         a = j * tau / 11
-        ball("Roller", (0, 0.302 * cos(a), 0.302 * sin(a)), (0.09,) * 3, steel, bearing)
+        ball("Roller", (0, 0.302 * cos(a), 0.302 * sin(a)), (0.09,) * 3, steel, cage)
     for f in range(length):
         d = sample("explode", f / fps)[0]
         rotor.rotation_euler.x = sample("spin", f / fps)[0]
+        hub.rotation_euler.x = rotor.rotation_euler.x
+        cage.rotation_euler.x = rotor.rotation_euler.x * 0.35
+        key(hub, f, "rotation_euler")
+        key(cage, f, "rotation_euler")
         rotor.location.x = -1.83 * d
         stator.location.x = 0.62 * d
         bearing.location.x = 0.85 + 1.63 * d
@@ -221,7 +261,7 @@ def rov(root, sample, fps, length):
         for a in (0, pi / 3, 2 * pi / 3):
             box("Fin", zero, (0.045, 0.4, 0.055), steel, prop, rot=(a, 0, 0))
         for f in range(length):
-            prop.rotation_euler.x = 6 * f / fps
+            prop.rotation_euler.x = 6 * (scene["world_start_s"] + f / fps)
             key(prop, f, "rotation_euler")
         cyl(
             "Survey lamp",
@@ -470,7 +510,7 @@ def submarine(root, fps, length, color):
             rot=(a, 0, 0.38),
         )
     for i in range(length):
-        prop.rotation_euler.x = i * 8 / fps
+        prop.rotation_euler.x = (scene["world_start_s"] + i / fps) * 8
         key(prop, i, "rotation_euler")
     return zero, 6.6
 

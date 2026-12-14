@@ -79,6 +79,7 @@ def locomotion(actor, event, path):
 
 
 class World(Model):
+    travel: dict[str, float] = Field(default_factory=dict)
     time: float = 0
     entities: dict[ID, Entity]
     owners: dict[ID, ID] = Field(default_factory=dict)
@@ -220,6 +221,17 @@ class World(Model):
             for _, _, other in pending:
                 if e.id in paths and other.id in paths:
                     left, right = paths[e.id], paths[other.id]
+                    # The line proxy is planar. Reject disjoint vertical slabs first.
+                    clearance = (
+                        actor.physics.radius
+                        + state.entities[other.actor].physics.radius
+                    )
+                    if max(p[2] for p in left) + clearance <= min(
+                        p[2] for p in right
+                    ) or max(p[2] for p in right) + clearance <= min(
+                        p[2] for p in left
+                    ):
+                        continue
                     if (
                         LineString([p[:2] for p in left]).distance(
                             LineString([p[:2] for p in right])

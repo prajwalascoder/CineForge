@@ -18,11 +18,13 @@ from engine.director.budget import assess
 from engine.director.capabilities import registry
 from engine.director.interpret import Brief, interpret
 from engine.director.screenplay import output
+from engine.director.simulation import plan
 from engine.scene_compiler.plan import compile_plan
 from engine.scene_compiler.storyboard import compile_board
 
 
 class Proposal(Model):
+    simulations: list[dict] = Field(default_factory=list)
     requirements: list[Need] = Field(default_factory=list)
     environments: list[dict] = Field(default_factory=list)
     resolution_ms: float = 0
@@ -102,7 +104,7 @@ def propose(brief: Brief, project_ids=(), notify=None):
                     "Requires implementation",
                 )
             if beat.weather not in ("clear", "clouds", "fog") and not (
-                beat.environment in ("settlement", "valley", "road", "airport")
+                beat.environment in ("settlement", "valley", "road", "airport", "ocean")
                 and beat.weather in ("rain", "snow", "dust")
             ):
                 issue(
@@ -264,12 +266,33 @@ def propose(brief: Brief, project_ids=(), notify=None):
             result.checks.append(report)
             items[entity.id] = asset
             need.selected = asset
+            if (
+                asset
+                and spec.id == "maritime"
+                and asset != "ship"
+                and "sail" in operations
+            ):
+                if entity.physics.wave_response is not None or any(
+                    b.ocean and entity.id in b.subjects for b in board.beats
+                ):
+                    issue(
+                        entity.id,
+                        "This imported hull lacks waterline probes. Choose the registered survey ship for wave response.",
+                        "Requires implementation",
+                    )
+                else:
+                    issue(
+                        entity.id,
+                        "Imported model follows its path without waterline coupling.",
+                        "Ready",
+                    )
             if report.state != "Ready":
                 need.evidence.append(report.detail)
             if asset and spec.status == "Requires assets":
                 for c in result.checks:
                     if c.subject == entity.id and c.state == "Requires asset":
                         c.state = "Ready"
+        result.simulations = list(plan(board, issue, items))
         result.resolution_ms = round((perf_counter() - started) * 1000, 3)
         stage("Validating rigs and matching animations")
         matched = adapt(board, available, needs)
@@ -314,6 +337,14 @@ def propose(brief: Brief, project_ids=(), notify=None):
         project, changes = compile_board(board, settings, items, matched)
         stage("Checking framing and render budget")
         result.complexity = assess(board, needs, settings, project)
+        for estimate in result.complexity:
+            if estimate["memory_blocked"]:
+                issue(
+                    estimate["scene"],
+                    "Estimated memory exceeds available RAM. Choose a smaller profile or a larger worker.",
+                )
+        if any(c.state != "Ready" for c in result.checks):
+            return result
         project.script = brief.prompt
         compile_plan(Render(project=project))
         result.project = project

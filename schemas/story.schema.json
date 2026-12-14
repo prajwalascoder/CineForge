@@ -713,6 +713,47 @@
       "title": "Character",
       "type": "object"
     },
+    "Contact": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "default": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "friction": {
+          "default": 0.5,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Friction",
+          "type": "number"
+        },
+        "restitution": {
+          "default": 0.81,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Restitution",
+          "type": "number"
+        },
+        "linear_damping": {
+          "default": 0.04,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Linear Damping",
+          "type": "number"
+        },
+        "angular_damping": {
+          "default": 0.1,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Angular Damping",
+          "type": "number"
+        }
+      },
+      "title": "Contact",
+      "type": "object"
+    },
     "Cue": {
       "additionalProperties": false,
       "properties": {
@@ -1202,6 +1243,37 @@
           "default": "1.0",
           "title": "Schema Version",
           "type": "string"
+        },
+        "contact_material": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Contact"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "wave_response": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Wave Response"
+        },
+        "travel_m": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Travel M",
+          "type": "number"
         },
         "parameters": {
           "patternProperties": {

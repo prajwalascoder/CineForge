@@ -73,5 +73,5 @@ def stage_data(scene):
                 (1, (0, -0.14 if lift else 0, 0)),
             )
             add("gear", (0, int(flying)), (0.62, int(flying)), (1, int(flying or lift)))
-            add("power", (0, 0), (1, travel * 2 if not flying else 0), mode="linear")
+
     return data

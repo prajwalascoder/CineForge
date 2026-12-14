@@ -1,0 +1,90 @@
+{
+  "hardware": "Linux x86-64, two CPU cores, 8 GiB, Blender 4.5.3, native viewport",
+  "frame_size": [
+    640,
+    360
+  ],
+  "fps": 12,
+  "measurements": {
+    "before": {
+      "duration_s": 3.0,
+      "frames": 36,
+      "unique_decoded": 36,
+      "elapsed_s": 10.5,
+      "sha256": "c22015e8ae15ecb35184100eb55e142b29a1e5d2f6b4d23ac2ee214d25b91424"
+    },
+    "dusk": {
+      "duration_s": 3.0,
+      "frames": 36,
+      "unique_decoded": 36,
+      "elapsed_s": 13.7,
+      "sha256": "b297f41c5225386ddf53939f80c5c9ef116448f27e56ef27eaf63ae3d0b6997b",
+      "diagnostics": 0,
+      "peak_blender_mib": 394.77,
+      "heave_range_m": 0.15799,
+      "x_travel_sampled_m": 6.41667
+    },
+    "crossing": {
+      "duration_s": 6.0,
+      "frames": 72,
+      "unique_decoded": 72,
+      "elapsed_s": 21.2,
+      "sha256": "f2800b03a13f6aff83eb4be6eac50c1f48c4891c2dfab6878c2bc8808f6da807",
+      "diagnostics": 0,
+      "peak_blender_mib": 391.44,
+      "heave_range_m": 0.64129,
+      "x_travel_sampled_m": 13.01667
+    },
+    "gravity": {
+      "duration_s": 2.0,
+      "frames": 24,
+      "unique_decoded": 24,
+      "elapsed_s": 6.5,
+      "sha256": "efd3a636202a094cf478a4c00d398a43135d0321693f91579d45747395fce9aa",
+      "diagnostics": 0,
+      "peak_blender_mib": 346.71,
+      "max_penetration_m": 0.001854,
+      "max_rebound_clearance_m": 0.624934
+    },
+    "motor": {
+      "duration_s": 4.0,
+      "frames": 48,
+      "unique_decoded": 48,
+      "elapsed_s": 9.7,
+      "sha256": "c30001868e219c7fc44b803a4721980073e631a4bfd50be3b97b66bc3f383444",
+      "diagnostics": 0,
+      "peak_blender_mib": 349.41
+    },
+    "road": {
+      "duration_s": 3.0,
+      "frames": 36,
+      "unique_decoded": 36,
+      "elapsed_s": 15.3,
+      "sha256": "78a8fbb873f1fc64c0334597ec708cfcc92a84e761ab214a0fea5cca8eb4f5f2",
+      "diagnostics": 0,
+      "peak_blender_mib": 421.0,
+      "heave_range_m": 0.0,
+      "x_travel_sampled_m": 20.41667
+    },
+    "Tide": {
+      "duration_s": 20.0,
+      "frames": 240,
+      "unique_decoded": 240,
+      "elapsed_s": 65.3,
+      "sha256": "2c2f48458aee854ee22b869455565309663eb3c58956666539478fab46a1d649",
+      "diagnostics": 0,
+      "peak_blender_mib": 395.71,
+      "playback": {
+        "ended": true,
+        "duration": 20,
+        "width": 640,
+        "height": 360,
+        "frames": 240,
+        "dropped": 0
+      },
+      "heave_range_m": 0.63441,
+      "x_travel_sampled_m": 17.41667,
+      "cut_x_speed_m_per_s": 2.200001
+    }
+  }
+}

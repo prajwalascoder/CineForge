@@ -1,4 +1,5 @@
 import json
+import math
 import os
 import subprocess
 import textwrap
@@ -335,6 +336,26 @@ def valid(file, size):
         return False
 
 
+def valid_pose(data, moving):
+    if not isinstance(data, dict):
+        return False
+    fields = {"position": 3, "quaternion_wxyz": 4}
+    if moving:
+        fields.update(velocity=3, angular_velocity_local=3)
+    for key, size in fields.items():
+        values = data.get(key)
+        if (
+            not isinstance(values, list)
+            or len(values) != size
+            or any(
+                type(v) not in (int, float) or abs(v) > 1e30 or not math.isfinite(v)
+                for v in values
+            )
+        ):
+            return False
+    return math.isclose(sum(x * x for x in data["quaternion_wxyz"]), 1, abs_tol=0.0001)
+
+
 def frames(seg, p, files, progress, cancel, stage=None):
     s = seg.scene
     if not s.direction or not s.cinematic or seg.key == seg.plate:
@@ -350,6 +371,32 @@ def frames(seg, p, files, progress, cancel, stage=None):
     plate = DATA / "render_cache" / seg.plate
 
     def telemetry():
+        if s.simulation:
+            with (plate / "motion.jsonl").open(encoding="utf-8") as source:
+                header = json.loads(source.readline())
+                if (
+                    not isinstance(header, dict)
+                    or header.get("version") != 1
+                    or header.get("fps") != p.settings.fps
+                    or header.get("seed") != s.seed
+                    or header.get("simulation") != s.simulation.model_dump(mode="json")
+                ):
+                    raise ValueError("Invalid motion metadata")
+                actors = {o.id for o in s.objects}
+                for i in range(seg.length):
+                    frame = json.loads(source.readline())
+                    if (
+                        not isinstance(frame, dict)
+                        or frame.get("frame") != i
+                        or frame.get("time") != s.simulation.start + i / p.settings.fps
+                        or not isinstance(frame.get("entities"), dict)
+                        or set(frame["entities"]) != actors
+                        or any(
+                            not valid_pose(data, i)
+                            for data in frame["entities"].values()
+                        )
+                    ):
+                        raise ValueError("Invalid motion sample")
         rows = json.loads((plate / "camera.json").read_bytes())
         if (
             not isinstance(rows, list)

@@ -34,7 +34,9 @@ def sky_layers(tree, sky, coord, cfg, bg, fps, n):
     tree.links.new(coord.outputs["Normal"], vec.inputs[0])
     tree.links.new(vec.outputs[0], tex.inputs[0])
     for f in (0, n - 1):
-        vec.inputs[1].default_value.x = cfg["wind"] * 0.004 * f / fps
+        vec.inputs[1].default_value.x = (
+            cfg["wind"] * 0.004 * (scene["world_start_s"] + f / fps)
+        )
         key(vec.inputs[1], f, "default_value")
     mask = ramp(tree, tex.outputs[0], [(0.4, (0, 0, 0)), (0.63, (cfg["clouds"],) * 3)])
     mix = tree.nodes.new("ShaderNodeMixRGB")
@@ -182,28 +184,50 @@ def illuminate(cfg, power, env, fast):
         box("Air", (0, 0, 2), (22, 12, 5) if env != "airport" else (3200, 1600, 780), m)
 
 
-def particles(cfg, fps, length):
+def particles(cfg, fps, length, start, scene_data, evaluate):
+    """Advect deterministic precipitation around the principal path in world space."""
     weather = cfg["weather"]
     if weather not in ("rain", "snow", "dust"):
         return
+    import math
+
+    rng = random.Random(scene_data["seed"] + 557)
     speed = {"rain": 9, "snow": 1, "dust": 0.07}[weather]
     field = pivot("Air current")
-    for i in range(360):
-        x, y, z = random.uniform(-10, 10), random.uniform(-2, 4), random.uniform(0, 6)
-        r = 0.006 if weather == "snow" else 0.002
+    rain = weather == "rain"
+    wind = cfg["wind"] * (2.6 if rain else 0.85)
+    radius = 0.009 if weather == "snow" else 0.004
+    anchor = next((o for o in scene_data["objects"] if o.get("follow_path")), None)
+    # Wrap the sampling volume around the moving subject, never translate its contents with the vehicle.
+    frames = list(range(length))
+    centers = [
+        evaluate(anchor["id"], "location", f / fps, anchor["position"])
+        if anchor
+        else (0, 0, 0)
+        for f in frames
+    ]
+    for i in range(320):
+        x, y, z = rng.uniform(-12, 12), rng.uniform(-8, 8), rng.uniform(0, 9)
+        rate = speed * rng.uniform(0.85, 1.15)
         o = box(
             "Fall",
             (x, y, z),
-            (r, r, 0.085 if weather == "rain" else r),
-            mat("d4dedf", glow=0.35),
+            (radius, radius, 0.112 if rain else radius),
+            mat("c8d9dd", glow=0.23),
             field,
         )
-        for f in range(0, length + 1, 2):
-            o.location.z = (z - speed * f / fps) % 6 - 1
+        o.rotation_euler.y = -math.atan2(wind, rate)
+        for f in frames:
+            t = start + f / fps
+            cx, cy, cz = centers[f]
+            px = x + wind * t + 0.12 * math.sin(t * 1.6 + z)
+            py = y + 0.28 * math.cos(t * 0.8 + x)
+            o.location = (
+                cx + (px - cx + 12) % 24 - 12,
+                cy + (py - cy + 8) % 16 - 8,
+                cz + (z - rate * t) % 9 - 1,
+            )
             key(o, f, "location")
-    for f in (0, length - 1):
-        field.location.x = cfg["wind"] * 0.1 * f / fps
-        key(field, f, "location")
 
 
 def dress(env, fps, length):

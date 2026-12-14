@@ -70,7 +70,9 @@ def forest(rng, extent, full, fps, length):
         t.rotation_euler.z = rng.uniform(0, tau)
         if y < 7:
             for f in range(0, length + 9, 9):
-                t.rotation_euler.x = 0.03 * sin(f / fps * 1.85 - x * 0.14)
+                t.rotation_euler.x = 0.03 * sin(
+                    (scene["world_start_s"] + f / fps) * 1.85 - x * 0.14
+                )
                 key(t, f, "rotation_euler")
 
 
@@ -194,5 +196,7 @@ def build(s, fps, length, warm):
         )
         box("Trim", (0, -0.03, -1.2), (0.8, 0.03, 0.056), mat("c7974d"), staff)
         for frame in range(0, length + 5, 5):
-            staff.rotation_euler.x = 0.12 + 0.14 * sin(frame / fps * 2.6 + x)
+            staff.rotation_euler.x = 0.12 + 0.14 * sin(
+                (scene["world_start_s"] + frame / fps) * 2.6 + x
+            )
             key(staff, frame, "rotation_euler")

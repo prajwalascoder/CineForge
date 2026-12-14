@@ -1,5 +1,13 @@
 # CineForge Studio development status
 
+## 14 December 2026 · Phase 6 simulation studies, partial
+
+- Read the [pre-change audit](docs/PHASE6_AUDIT.md), [execution guide and limits](docs/PHASE6.md) and [measured results](docs/phase6-results.json). The canonical director now exposes assumptions and simulation requirements per beat. Existing prompt, Board, project, asset, render and review workflows remain in use.
+- Rendered the five-beat fictional Tide brief through Generate with background Blender 4.5.3 and the native CPU viewport on Linux. The H.264 export took 65.3 s including 1.81 s encoding, with 240 new frames at 640 × 360 and 12 fps. All decoded frames were distinct. Chromium played 20 seconds with zero reported drops. The ship crossed the first cut at 2.20 m/s. Five editable scenes, motion samples and camera data were exported separately.
+- Additional renders cover rough water, a matched dusk comparison, a motor cutaway, a bearing drop and a car in rain. Corrected low-sun water shadow artifacts, an initial boxy car silhouette and a missed Bullet rebound. Ground contact is approximate. The drop reached 1.85 mm sampled penetration. A recovery test regenerated one corrupt image byte-for-byte and restored a truncated motion record.
+- Passed 192 Python tests with Blender, four Vitest tests and 12 Playwright tests. Ruff, formatting, integrity, schemas and Studio build passed. Warnings covered the Starlette test client, terminal colours and a large Vite chunk. Replaying the same CLI brief reused all 240 Blender frames. The H.264 re-encode was visually close (FFmpeg SSIM 0.995815 against the Studio movie) and had a different SHA-256.
+- Only the isolated rigid drop is classed physically informed. The other studies are illustrative. General soft bodies, cloth, CFD, advanced character and animal interaction, independent scientific validation and cross-platform production testing remain open.
+
 ## 14 December 2026 · Flight 1549 production workflow
 
 - A structured beat can set explicit `camera_times` in seconds. Omit the field for evenly spaced cuts. An `estuary` scene preserves metric coordinates for imported models. Its optional `water_entry` names a subject with a location track and provides the contact time in seconds and beam in metres. Studio exposes the tracked subject and contact frame.

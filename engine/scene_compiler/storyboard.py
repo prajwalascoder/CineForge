@@ -1,6 +1,7 @@
 """Translate a validated board to ordinary CineForge scenes. No executable payloads."""
 
 from collections import defaultdict
+from itertools import pairwise
 from math import ceil, cos, dist, sin, tau
 
 from engine.core.models import (
@@ -13,10 +14,12 @@ from engine.core.models import (
     Object,
     Project,
     Scene,
+    Swell,
 )
 from engine.director.coverage import coverage
 from engine.director.humans import cast
 from engine.director.shots import track
+from engine.director.simulation import describe
 from engine.renderer.stage.recipes import parameters
 from engine.scene_compiler.world import World
 
@@ -69,6 +72,8 @@ def stage(beat, items, world, after, paths, actions, settings, scene):
     tracks = list(orbital_tracks(beat, world, after))
     channels = defaultdict(dict)
     for actor in subjects:
+        if actor.id in after.travel:
+            after.entities[actor.id].physics.velocity = (0, 0, 0)
         items_for_actor = sorted(
             (e for e in beat.events if e.actor == actor.id), key=lambda e: e.start
         )
@@ -80,6 +85,8 @@ def stage(beat, items, world, after, paths, actions, settings, scene):
             rotation=actor.rotation,
             scale=actor.scale,
             color=actor.material,
+            travel_m=world.travel.get(actor.id, 0),
+            contact_material=actor.physics.contact_material,
             mass_kg=actor.physics.mass if actor.physics.mode == "rigid" else None,
         )
         objects.append(obj)
@@ -136,13 +143,26 @@ def stage(beat, items, world, after, paths, actions, settings, scene):
                         "Vehicle path crosses an obstacle. Specify clear waypoints."
                     )
                 obj.follow_path = True
+                after.travel[actor.id] = after.travel.get(actor.id, 0) + sum(
+                    dist(a, b) for a, b in pairwise(path)
+                )
+                cruise = (
+                    e.start == 0
+                    and e.end == duration
+                    and len(path) == 2
+                    and e.action in ("drive", "sail", "fly", "dive")
+                )
+                if cruise:
+                    after.entities[e.actor].physics.velocity = tuple(
+                        (b - a) / span for a, b in zip(path[0], path[-1])
+                    )
+                else:
+                    after.entities[e.actor].physics.velocity = (0, 0, 0)
                 rows = channels[e.actor, "location"]
                 for i, point in enumerate(path):
                     rows[e.start + i * span / (len(path) - 1)] = (
                         point,
-                        "linear"
-                        if obj.asset_id in ("cf_train", "cf_spacecraft")
-                        else "ease",
+                        "linear" if cruise else "ease",
                     )
             elif e.action in ("rotate", "explode"):
                 mechanical = obj.asset_id in ("cf_motor", "turbine")
@@ -173,19 +193,12 @@ def stage(beat, items, world, after, paths, actions, settings, scene):
             and not any(t.target == actor.id and t.channel == "gear" for t in tracks)
         ):
             tracks.append(track(actor.id, "gear", (0, 1), (duration, 1)))
-        if obj.asset_id == "ship" and obj.follow_path:
-            count = min(4094, max(8, ceil(duration * 4)))
-            rows = channels[actor.id, "rotation"]
-            for i in range(count + 1):
-                t = duration * i / count
-                rows[t] = (
-                    (
-                        0.037 * sin(1.9 * (world.time + t)),
-                        0.018 * sin(2.31 * (world.time + t)),
-                        after.entities[actor.id].rotation[2],
-                    ),
-                    "spline",
-                )
+        if obj.asset_id == "ship" and obj.follow_path and beat.environment == "ocean":
+            obj.wave_response = (
+                actor.physics.wave_response
+                if actor.physics.wave_response is not None
+                else 0.87
+            )
     tracks.extend(
         track(k, channel, *[(t, *values[t]) for t in sorted(values)])
         for (k, channel), values in channels.items()
@@ -225,7 +238,18 @@ def stage(beat, items, world, after, paths, actions, settings, scene):
             weather=beat.weather
             if beat.weather in ("rain", "snow", "dust")
             else "clear",
-            wind=0.6 if beat.weather in ("rain", "snow", "dust") else 0,
+            wind=min(1, scene["simulation"].ocean.wind / 16)
+            if env == "ocean"
+            else 0.6
+            if beat.weather in ("rain", "snow", "dust")
+            else 0,
+            clouds=0.94
+            if beat.lighting == "Overcast" or beat.weather in ("rain", "snow")
+            else 0.55
+            if beat.weather == "clouds"
+            else 0.18
+            if env == "ocean"
+            else 0,
             theme="engineering" if not human else "investigative",
             glow=0.09 if env == "space" else 0.03,
             exposure=0.1 if env == "ocean" else 0.36 if env == "settlement" else 0,
@@ -273,7 +297,9 @@ def compile_board(board, settings, assets, matched=None):
                 char.coat = ("#80402b", "#34534b", "#856538")[index % 3]
             actors.append(char)
             assets[e.id] = char.id
+    ocean = Swell()
     for beat in board.beats:
+        ocean = beat.ocean or ocean
         after, paths, actions = world.advance(beat)
         links = sorted({previous[k] for k in beat.subjects if k in previous})
         previous.update(dict.fromkeys(beat.subjects, beat.id))
@@ -325,6 +351,9 @@ def compile_board(board, settings, assets, matched=None):
             )
             result = Scene(**scene, template="route", asset_id="land", route=beat.route)
         else:
+            scene["simulation"] = describe(
+                beat, world.entities, world.time, ocean, assets
+            )
             result = stage(beat, assets, world, after, paths, actions, settings, scene)
         if matched:
             for obj in result.objects:
@@ -343,6 +372,13 @@ def compile_board(board, settings, assets, matched=None):
             {
                 "beat": beat.id,
                 "time": after.time,
+                "travel_m": after.travel.copy(),
+                "seed": beat.seed,
+                "velocities": {
+                    k: after.entities[k].physics.velocity
+                    for k in beat.subjects
+                    if k in after.travel
+                },
                 "events": after.history,
                 "positions": {
                     k: after.entities[k].position

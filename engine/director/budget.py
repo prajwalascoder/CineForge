@@ -2,11 +2,28 @@
 
 import json
 from math import dist
+from pathlib import Path
 from statistics import median
 
 import psutil
 
 from engine.core.config import DATA
+
+
+def available_memory():
+    free = psutil.virtual_memory().available
+    try:
+        limit = int(Path("/sys/fs/cgroup/memory.max").read_text())
+        used = int(Path("/sys/fs/cgroup/memory.current").read_text())
+        cache = next(
+            int(line.split()[1])
+            for line in Path("/sys/fs/cgroup/memory.stat").read_text().splitlines()
+            if line.startswith("inactive_file ")
+        )
+        free = min(free, max(0, limit - used + cache))
+    except (ValueError, OSError, StopIteration):
+        pass
+    return free
 
 
 def measurements(settings):
@@ -50,6 +67,7 @@ def measurements(settings):
 
 def assess(board, needs, settings, project):
     w, h = settings.size
+    free = available_memory()
     history = measurements(settings)
     result = []
     for i, b in enumerate(board.beats):
@@ -57,6 +75,10 @@ def assess(board, needs, settings, project):
         frames = round(b.duration * settings.fps)
         tri = sum(n.triangles or (50000 if n.kind == "human" else 14000) for n in items)
         tri += {
+            "ocean": 45000
+            if settings.lod == "proxy"
+            or (settings.lod == "auto" and settings.profile == "Preview")
+            else 150000,
             "valley": 45000,
             "settlement": 28000,
             "underwater": 18000,
@@ -188,7 +210,16 @@ def assess(board, needs, settings, project):
             + textures
             + w * h * (64 if settings.viewport else 120)
         )
-        if memory > psutil.virtual_memory().available:
+        # Retain room for keyed animation curves and wave deformation buffers.
+        if b.environment == "ocean":
+            memory += (
+                tri * 80
+                + frames * sum(e.action == "sail" for e in b.events) * 126 * 9 * 100
+            )
+        if b.weather in ("rain", "snow", "dust"):
+            memory += frames * 320 * 3 * 100
+        memory_blocked = memory > free
+        if memory_blocked:
             review.append("Estimated working set exceeds free RAM. Lower resolution.")
         if b.weather == "fog":
             review.append("Check atmosphere and visibility in the preview.")
@@ -199,6 +230,7 @@ def assess(board, needs, settings, project):
                 "frames": frames,
                 "triangles": tri,
                 "texture_bytes": textures,
+                "memory_blocked": memory_blocked,
                 "estimated_mib": round(memory / 2**20),
                 "seconds": seconds,
                 "observations": len(samples),

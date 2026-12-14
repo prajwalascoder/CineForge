@@ -20,24 +20,35 @@ class Segment:
 
 def renderer_revision(scene: Scene, characters=()):
     """Invalidate affected image caches when the corresponding renderer changes."""
+    if scene.environment.preset == "road" or any(
+        o.asset_id == "vehicle" for o in scene.objects
+    ):
+        return 77
+    if any(o.mass_kg for o in scene.objects):
+        return 78
+    if scene.environment.preset == "ocean":
+        return 74
+    if (scene.film and scene.film.weather in ("rain", "dust", "snow")) or any(
+        o.asset_id in ("truck", "vehicle") for o in scene.objects
+    ):
+        return 73
+    if (
+        scene.environment.preset == "underwater"
+        or any(o.asset_id in ("cf_motor", "ship") for o in scene.objects)
+        or scene.simulation
+        or any(o.asset_id == "aircraft" or o.contact_material for o in scene.objects)
+    ):
+        return 72
     if scene.environment.preset == "estuary":
         return 62
     if scene.environment.preset == "settlement":
         return 61
     if scene.environment.preset == "valley" or any(o.parameters for o in scene.objects):
         return 60
-    if scene.environment.preset == "underwater" or (
-        scene.environment.preset == "airport" and scene.environment.weather == "clouds"
-    ):
+    if scene.environment.preset == "airport" and scene.environment.weather == "clouds":
         return 54
-    if any(o.mass_kg for o in scene.objects):
-        return 52
     if scene.environment.preset == "studio" and not characters:
         return 53
-    if scene.environment.preset == "ocean" or any(
-        o.asset_id == "ship" for o in scene.objects
-    ):
-        return 55
     if scene.environment.preset in {
         "space",
         "underwater",

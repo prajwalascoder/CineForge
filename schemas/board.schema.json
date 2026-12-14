@@ -9,6 +9,17 @@
           "title": "Schema Version",
           "type": "string"
         },
+        "ocean": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Swell"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "camera_times": {
           "items": {
             "type": "number"
@@ -412,6 +423,47 @@
         }
       },
       "title": "Camera",
+      "type": "object"
+    },
+    "Contact": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "default": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "friction": {
+          "default": 0.5,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Friction",
+          "type": "number"
+        },
+        "restitution": {
+          "default": 0.81,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Restitution",
+          "type": "number"
+        },
+        "linear_damping": {
+          "default": 0.04,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Linear Damping",
+          "type": "number"
+        },
+        "angular_damping": {
+          "default": 0.1,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Angular Damping",
+          "type": "number"
+        }
+      },
+      "title": "Contact",
       "type": "object"
     },
     "Cue": {
@@ -861,6 +913,136 @@
           "title": "Schema Version",
           "type": "string"
         },
+        "contact_material": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Contact"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "wave_response": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Wave Response"
+        },
+        "dimensions": {
+          "anyOf": [
+            {
+              "maxItems": 3,
+              "minItems": 3,
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Dimensions"
+        },
+        "density": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "maximum": 100000,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Density"
+        },
+        "center_of_mass": {
+          "default": [
+            0,
+            0,
+            0
+          ],
+          "maxItems": 3,
+          "minItems": 3,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Center Of Mass",
+          "type": "array"
+        },
+        "angular_velocity": {
+          "default": [
+            0,
+            0,
+            0
+          ],
+          "maxItems": 3,
+          "minItems": 3,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Angular Velocity",
+          "type": "array"
+        },
+        "acceleration": {
+          "default": [
+            0,
+            0,
+            0
+          ],
+          "maxItems": 3,
+          "minItems": 3,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Acceleration",
+          "type": "array"
+        },
         "mode": {
           "default": "kinematic",
           "maxLength": 200000,
@@ -956,6 +1138,79 @@
         "reference"
       ],
       "title": "Source",
+      "type": "object"
+    },
+    "Swell": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "default": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "height": {
+          "default": 0.48,
+          "maximum": 1.8,
+          "minimum": 0.02,
+          "title": "Height",
+          "type": "number"
+        },
+        "direction": {
+          "default": 32,
+          "maximum": 360,
+          "minimum": -360,
+          "title": "Direction",
+          "type": "number"
+        },
+        "depth": {
+          "default": 35,
+          "maximum": 10000,
+          "minimum": 4,
+          "title": "Depth",
+          "type": "number"
+        },
+        "current": {
+          "default": [
+            0.18,
+            0.03
+          ],
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Current",
+          "type": "array"
+        },
+        "wind": {
+          "default": 6,
+          "maximum": 30,
+          "minimum": 0,
+          "title": "Wind",
+          "type": "number"
+        },
+        "roughness": {
+          "default": 0.27,
+          "maximum": 1,
+          "minimum": 0.04,
+          "title": "Roughness",
+          "type": "number"
+        },
+        "color": {
+          "default": "#19526a",
+          "maxLength": 200000,
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "title": "Color",
+          "type": "string"
+        }
+      },
+      "title": "Swell",
       "type": "object"
     },
     "Track": {

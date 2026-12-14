@@ -142,6 +142,16 @@ class Viewport:
             rig = 5
         if environment in ("valley", "settlement") and time_of_day == "sunrise":
             rig = 6
+        self.swell = scene.get("swell_wind") is not None or (
+            environment == "road" and film.get("weather") in ("rain", "snow")
+        )
+        if self.swell:
+            if not hasattr(lib, "set_swell"):
+                raise ValueError(
+                    "Rebuild the native renderer with python -m scripts.build_viewport"
+                )
+            lib.set_swell.argtypes = [I, P, F, F]
+            self.hulls = [o for o in scene.objects if "hull_speed" in o]
         self.estuary = environment == "estuary"
         self.motion_blur = motion_blur
         if self.estuary:
@@ -199,6 +209,7 @@ class Viewport:
                     self.estuary
                     and (o == self.spray or o.name == scene.get("analytic_surface"))
                 )
+                or (self.swell and o.get("wake_patch"))
                 or o.hide_render
                 or not o.visible_camera
             ):
@@ -230,6 +241,26 @@ class Viewport:
                 if b.name in ("Foot.L", "Foot.R")
             ]
         )
+        if self.swell:
+            samples = array(
+                [
+                    (
+                        *o.matrix_world.translation,
+                        np.cos(o.rotation_euler.z),
+                        np.sin(o.rotation_euler.z),
+                        0,
+                        o.scale.x,
+                        o["hull_speed"],
+                    )
+                    for o in self.hulls
+                ]
+            )
+            self.lib.set_swell(
+                len(samples),
+                samples.ctypes.data,
+                scene.get("swell_wind", self.film["wind"] * 12),
+                self.film["clouds"],
+            )
         if self.spots:
             beams = array(
                 [
@@ -289,7 +320,9 @@ class Viewport:
             cam.data.lens / cam.data.sensor_width * max(1, h / w),
             self.distance,
             self.film["haze"],
-            scene.frame_current / scene.render.fps,
+            scene.get("world_start_s", 0) + scene.frame_current / scene.render.fps
+            if not self.estuary
+            else scene.frame_current / scene.render.fps,
             0.71 * 2 ** self.film["exposure"],
             image.ctypes.data,
         )

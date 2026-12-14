@@ -8,7 +8,7 @@ from typing import Literal, get_args
 import httpx
 from pydantic import Field
 
-from engine.core.models import Camera, Light, Model, Motion, Settings, Style
+from engine.core.models import Camera, Light, Model, Motion, Settings, Style, Swell
 from engine.core.semantic import Beat, Board, Entity, Event, Finding, Physics
 from engine.director.capabilities import registry
 from engine.director.screenplay import layout
@@ -182,6 +182,8 @@ def natural(brief):
             ]
             if matches:
                 names.append((provider, max(matches, key=len)))
+        if has("cars") and not has("car|automobile"):
+            names = [pair for pair in names if pair[0].id != "automobile"]
         if has("research submersible"):
             names = [pair for pair in names if pair[0].id != "rov"]
         if not names and beats and has("wide|close-up|tracking|dolly|camera|reveal"):
@@ -211,6 +213,27 @@ def natural(brief):
             continue
         kinds = {p.id for p, _ in names}
         unknown = unknown_words(text)
+        if "maritime" in kinds:
+            unknown -= {
+                "rough",
+                "calm",
+                "conditions",
+                "swell",
+                "wake",
+                "windy",
+                "waves",
+                "choppy",
+            }
+            if has("calm") and has("rough|choppy|windy"):
+                gaps.append(
+                    Finding(
+                        subject=bid,
+                        state="Requires configuration",
+                        detail="Choose one sea state per scene.",
+                    )
+                )
+        if "motor" in kinds and has("explain|operates|works"):
+            unknown -= {"explain", "how", "operates", "works"}
         if unknown:
             gaps.append(
                 Finding(
@@ -229,8 +252,8 @@ def natural(brief):
             ("pathways?|floors?|houses|storey", {"settlement"}),
             ("swims?|swimming", {"marine_animal"}),
             ("walks?|walking|runs?|running|nods?|waves?|enter|review", {"atlas"}),
-            ("drives?|driving", {"road", "train"}),
-            ("road", {"road"}),
+            ("drives?|driving", {"road", "automobile", "train"}),
+            ("road", {"road", "automobile"}),
             ("sails?|sailing|ocean|sea", {"maritime", "marine_animal", "rov"}),
             (
                 "dives?|underwater|seabed",
@@ -299,6 +322,7 @@ def natural(brief):
                     ("wreck", "underwater"),
                     ("aerial", "airport"),
                     ("road", "road"),
+                    ("automobile", "road"),
                     ("train", "valley"),
                     ("settlement", "settlement"),
                     ("spacecraft", "space"),
@@ -463,10 +487,14 @@ def natural(brief):
                     )
                 elif kind == "wreck":
                     pos = (7.5, 2.6, 0.1)
-                elif kind in ("road", "maritime", "aerial", "rov"):
-                    speed = {"road": 5, "maritime": 2.2, "aerial": 25, "rov": 0.53}[
-                        kind
-                    ]
+                elif kind in ("road", "automobile", "maritime", "aerial", "rov"):
+                    speed = {
+                        "road": 5,
+                        "automobile": 7,
+                        "maritime": 2.2,
+                        "aerial": 25,
+                        "rov": 0.53,
+                    }[kind]
                     height = {"aerial": 790 if has("clouds?") else 60, "rov": 1.72}.get(
                         kind, 0
                     )
@@ -477,6 +505,7 @@ def natural(brief):
                         key,
                         {
                             "road": "drive",
+                            "automobile": "drive",
                             "maritime": "sail",
                             "aerial": "fly",
                             "rov": "dive",
@@ -557,7 +586,9 @@ def natural(brief):
                         metadata["gen_rocky"] = "1"
                     if has("rings|ringed"):
                         metadata["gen_rings"] = "1"
-                if kind == "motor" and has("cutaways?|sectioned"):
+                if kind == "motor" and has(
+                    "cutaways?|sectioned|explain|operates|works"
+                ):
                     metadata["gen_cutaway"] = "1"
                 if (
                     kind == "settlement"
@@ -718,6 +749,15 @@ def natural(brief):
                 id=bid,
                 chapter=chapter,
                 purpose=raw[:120],
+                ocean=(
+                    Swell(height=1.36, wind=15, roughness=0.39)
+                    if has("rough|choppy|windy")
+                    else Swell(height=0.15, wind=2, roughness=0.16)
+                    if has("calm")
+                    else None
+                )
+                if env == "ocean"
+                else None,
                 environment=env,
                 subjects=subjects,
                 events=events,
@@ -733,6 +773,8 @@ def natural(brief):
                     "Golden hour"
                     if env not in ("underwater", "space")
                     and re.search(r"\b(sunrise|dawn|sunset|golden hour)\b", light_text)
+                    else "Overcast"
+                    if env == "ocean" and has("rough|rain|windy|choppy")
                     else "Cool dusk"
                     if env == "underwater" or has("dusk")
                     else "Daylight"

@@ -95,7 +95,16 @@ register(
     "research vessel|vessel|ship",
     "sail stop",
     "ship",
-    "Animated swell and kinematic hull. No hydrodynamics.",
+    "Wave-responsive survey hull and wake. No hydrodynamic force solver.",
+    "Partial",
+)
+register(
+    "automobile",
+    "vehicle",
+    "car|automobile",
+    "drive stop",
+    "vehicle",
+    "Illustrative car on a level road. No tyre-force solver.",
     "Partial",
 )
 register(
@@ -199,7 +208,7 @@ register(
     "bearing",
     "drop",
     "cf_bearing",
-    "Baked studio drops with Blender rigid bodies. Illustrative only.",
+    "Baked studio drops with assumed contact properties. No material validation.",
     parameters=("position", "mass"),
     rules=("Spherical bearing and static floor",),
 )

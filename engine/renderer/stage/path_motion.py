@@ -19,12 +19,19 @@ def follow(root, sample, fps, length, asset, auto=True):
             if not part.name.startswith("Axle"):
                 part.parent = body
     yaw = root.rotation_euler.z
-    speed = roll = distance = 0
+    speed = roll = 0
+    distance = root.get("travel_m", 0)
+    steering = (
+        [a for a in root.children if a.name.startswith("Axle") and a.location.x > 0]
+        if body
+        else []
+    )
     positions = [sample("location", f / fps) for f in range(length)]
     for f, pos in enumerate(positions):
         a, b = max(0, f - 2), min(length - 1, f + 2)
         v = (positions[b] - positions[a]) * (fps / max(1, b - a))
         horizontal = hypot(v.x, v.y)
+        rate = 0
         if horizontal > 0.001:
             # Unwrap successive yaw angles across the +/- pi boundary.
             delta = (atan2(v.y, v.x) - yaw + pi) % (2 * pi) - pi
@@ -42,6 +49,15 @@ def follow(root, sample, fps, length, asset, auto=True):
         if auto:
             key(root, f, "rotation_euler")
         if body:
+            for hub in steering:
+                hub.rotation_euler.z = clamp(
+                    atan2(
+                        rate * (4.09 if asset == "truck" else 2.88) * root.scale.x,
+                        max(0.01, horizontal),
+                    ),
+                    0.56,
+                )
+                key(hub, f, "rotation_euler")
             if f:
                 distance += (pos - positions[f - 1]).length
             accel = (horizontal - speed) * fps if f else 0

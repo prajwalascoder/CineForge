@@ -1,6 +1,7 @@
 """Road and marine blocking assets. Forward is +X and Z=0 is the contact plane."""
 
-from math import cos, pi, sin
+from itertools import pairwise
+from math import copysign, cos, pi, sin
 
 from kit import (
     amber,
@@ -13,11 +14,171 @@ from kit import (
     key,
     loft,
     mat,
+    mesh,
     navy,
     pivot,
+    ring,
     rubber,
+    scene,
     steel,
 )
+
+
+def touring_car(root, paint, glass):
+    """A fictional five-door car. Superelliptic sections define its belt line and glasshouse."""
+
+    def skin(name, rings, material):
+        verts = []
+        faces = []
+        n = 48
+        for z, rear, front, width, exponent in rings:
+            for i in range(n):
+                phase = 2 * pi * i / n
+
+                def profile(value, exponent=exponent):
+                    return copysign(abs(value) ** exponent, value)
+
+                verts.append(
+                    (
+                        (front + rear + (front - rear) * profile(cos(phase))) * 0.5,
+                        width * profile(sin(phase)),
+                        z,
+                    )
+                )
+        for j in range(len(rings) - 1):
+            for i in range(n):
+                a = j * n + i
+                b = j * n + (i + 1) % n
+                faces.append((a, b, b + n, a + n))
+        faces.extend(
+            (tuple(reversed(range(n))), tuple(range(len(verts) - n, len(verts))))
+        )
+        mesh(name, verts, faces, material, parent=root, smooth=True)
+
+    skin(
+        "Touring shell",
+        [
+            (0.245, -2.02, 2.04, 0.785, 0.36),
+            (0.31, -2.20, 2.19, 0.842, 0.33),
+            (0.49, -2.27, 2.25, 0.88, 0.31),
+            (0.77, -2.235, 2.23, 0.89, 0.32),
+            (0.855, -2.205, 2.13, 0.895, 0.38),
+            (0.933, -2.16, 1.43, 0.875, 0.39),
+            (1.005, -2.10, 0.91, 0.835, 0.41),
+        ],
+        paint,
+    )
+    skin(
+        "Raked glazing",
+        [
+            (0.94, -2.06, 1.14, 0.841, 0.36),
+            (1.04, -2.035, 0.924, 0.842, 0.36),
+            (1.455, -1.68, 0.26, 0.728, 0.42),
+            (1.502, -1.52, 0.11, 0.685, 0.42),
+        ],
+        glass,
+    )
+    skin(
+        "Crown",
+        [
+            (1.427, -1.713, 0.31, 0.756, 0.42),
+            (1.471, -1.695, 0.256, 0.744, 0.41),
+            (1.514, -1.588, 0.166, 0.674, 0.46),
+            (1.555, -1.332, -0.042, 0.485, 0.62),
+        ],
+        paint,
+    )
+    trim = mat("13202b", 0.34, 0.32)
+    box("Air intake", (2.235, 0, 0.595), (0.05, 1.04, 0.29), trim, root, 0.026)
+    for z in (0.49, 0.55, 0.61, 0.67):
+        box("Intake slat", (2.267, 0, z), (0.012, 0.99, 0.011), steel, root)
+    for side in (-1, 1):
+
+        def point(x, y, z, side=side):
+            return (x, side * y, z)
+
+        for base, top, radius, material in [
+            (0.838, 0.191, 0.052, paint),
+            (-0.36, -0.396, 0.063, trim),
+            (-1.3, -1.25, 0.04, trim),
+            (-1.95, -1.61, 0.092, paint),
+        ]:
+            beam(
+                "Window stile",
+                point(base, 0.809, 1),
+                point(top, 0.703, 1.455),
+                radius,
+                material,
+                root,
+            )
+        beam(
+            "Window sill",
+            point(-1.86, 0.817, 1.01),
+            point(0.791, 0.817, 1.01),
+            0.018,
+            steel,
+            root,
+        )
+        beam(
+            "Mirror arm",
+            point(0.626, 0.802, 1.05),
+            point(0.549, 1, 1.111),
+            0.022,
+            trim,
+            root,
+        )
+        ball("Mirror", point(0.556, 1.005, 1.115), (0.104, 0.114, 0.063), paint, root)
+        for x in (-1.115, -0.2):
+            box(
+                "Flush handle",
+                point(x, 0.88, 0.891),
+                (0.183, 0.03, 0.029),
+                steel,
+                root,
+                0.009,
+            )
+        box(
+            "Rocker panel", point(0, 0.86, 0.32), (2.16, 0.075, 0.117), trim, root, 0.02
+        )
+        box(
+            "Daylight strip",
+            point(2.167, 0.59, 0.753),
+            (0.118, 0.433, 0.071),
+            mat("f2faff", glow=1.85),
+            root,
+            0.024,
+            rot=(0, 0, -side * 0.24),
+        )
+        box(
+            "Tail light",
+            point(-2.2, 0.593, 0.77),
+            (0.124, 0.43, 0.096),
+            mat("bc2731", glow=0.68),
+            root,
+            0.021,
+            rot=(0, 0, side * 0.19),
+        )
+        for x in (-1.43, 1.45):
+            cyl(
+                "Wheel well",
+                point(x, 0.882, 0.376),
+                0.398,
+                0.041,
+                trim,
+                root,
+                (pi / 2, 0, 0),
+                edge=0.011,
+            )
+            arch = [
+                point(
+                    x + 0.405 * cos(i * pi / 20),
+                    0.903,
+                    0.376 + 0.405 * sin(i * pi / 20),
+                )
+                for i in range(21)
+            ]
+            for a, b in pairwise(arch):
+                beam("Wheel arch", a, b, 0.022, paint, root, 8)
 
 
 def build(root, obj, sample, fps, length):
@@ -66,6 +227,44 @@ def build(root, obj, sample, fps, length):
                     steel,
                     root,
                 )
+        # Life rings, rubber fenders and mooring bollards.
+        for sign in (-1, 1):
+            for x in (-2.32, 0.87):
+                hoop = ring(
+                    "Life ring",
+                    0,
+                    0.226,
+                    0.082,
+                    0.064,
+                    mat("e96529", rough=0.63),
+                    root,
+                    n=28,
+                )
+                hoop.rotation_euler.z = pi / 2
+                hoop.location = (x, sign * 1.053, 1.5)
+                for a in range(4):
+                    band = box(
+                        "Reflector",
+                        (
+                            x + 0.196 * cos(a * pi / 2),
+                            sign * 1.053,
+                            1.5 + 0.196 * sin(a * pi / 2),
+                        ),
+                        (0.076, 0.091, 0.058),
+                        ivory,
+                        root,
+                        0.008,
+                    )
+                    band.rotation_euler.y = -a * pi / 2
+            for x in (-3, -1.6, 1.5, 3.4):
+                y = sign * 1.48 * (1 - (x / 5.7) ** 2) ** 0.5
+                beam(
+                    "Fender line", (x, y * 0.9, 1.41), (x, y, 0.84), 0.012, rubber, root
+                )
+                cyl("Fender", (x, y, 0.69), 0.096, 0.37, rubber, root, edge=0.037)
+            for x in (-4.42, 4.42):
+                cyl("Post", (x, sign * 0.45, 1.11), 0.077, 0.28, steel, root)
+                cyl("Cleat", (x, sign * 0.45, 1.25), 0.098, 0.05, navy, root)
         # Survey deck, cable drum and stern deployment frame.
         for side in (-1, 1):
             for z in (1.24, 1.44):
@@ -151,30 +350,20 @@ def build(root, obj, sample, fps, length):
         scanner = pivot("Scanner", (-1.93, 0, 3.9), root)
         box("Radar", (0, 0, 0), (0.14, 1.1, 0.19), ivory, scanner, 0.035)
         for f in range(length):
-            scanner.rotation_euler.z = sample("spin", f / fps, (f * 2 / fps, 0, 0))[0]
+            scanner.rotation_euler.z = sample(
+                "spin", f / fps, (2 * (scene["world_start_s"] + f / fps), 0, 0)
+            )[0]
             key(scanner, f, "rotation_euler")
         return (0, 0, 1.3), 21
     truck = kind == "truck"
-    x = 1.57 if truck else -0.19
-    box("Chassis", (0, 0, 0.56), (5.6 if truck else 4.37, 1.78, 0.46), navy, root, 0.14)
-    box("Body", (0, 0, 0.84), (5.66 if truck else 4.48, 1.83, 0.56), paint, root, 0.18)
-    box(
-        "Cab",
-        (x, 0, 1.27),
-        (1.86 if truck else 2.67, 1.64, 0.89 if truck else 0.79),
-        glass,
-        root,
-        0.19,
-    )
-    box(
-        "Canopy",
-        (x, 0, 1.68 if truck else 1.61),
-        (1.88 if truck else 2.46, 1.6, 0.149),
-        paint,
-        root,
-        0.065,
-    )
-    if truck:
+    if not truck:
+        touring_car(root, paint, glass)
+    else:
+        x = 1.57
+        box("Chassis", (0, 0, 0.56), (5.6, 1.78, 0.46), navy, root, 0.14)
+        box("Body", (0, 0, 0.84), (5.66, 1.83, 0.56), paint, root, 0.18)
+        box("Cab", (x, 0, 1.27), (1.86, 1.64, 0.89), glass, root, 0.19)
+        box("Canopy", (x, 0, 1.68), (1.88, 1.6, 0.149), paint, root, 0.065)
         box("Container", (-1.15, 0, 1.77), (3.44, 2, 2.23), paint, root, 0.08)
         for i in range(18):
             box(
@@ -186,17 +375,18 @@ def build(root, obj, sample, fps, length):
                 0.018,
             )
     for side in [-1, 1]:
-        box("Pillar", (x, side * 0.816, 1.29), (0.097, 0.04, 0.64), paint, root)
-        box(
-            "Light",
-            (2.82 if truck else 2.22, side * 0.58, 0.84),
-            (0.073, 0.43, 0.099),
-            amber,
-            root,
-            0.025,
-        )
+        if truck:
+            box("Pillar", (x, side * 0.816, 1.29), (0.097, 0.04, 0.64), paint, root)
+            box(
+                "Light",
+                (2.82, side * 0.58, 0.84),
+                (0.073, 0.43, 0.099),
+                amber,
+                root,
+                0.025,
+            )
         for axis in [-2.14, -1.16, 1.95] if truck else [-1.43, 1.45]:
-            wheel = pivot("Axle", (axis, side * 0.88, 0.374), root)
+            wheel = pivot("Axle", (axis, side * 0.88, 0.376), root)
             for radius, offset, m in [
                 (0.36, 0, rubber),
                 (0.242, 0.052, steel),
@@ -223,7 +413,7 @@ def build(root, obj, sample, fps, length):
                     rot=(0, -a, 0),
                 )
             last = None
-            travel = 0
+            travel = obj.get("travel_m", 0)
             for f in range(length):
                 p = sample("location", f / fps, obj["position"])
                 if last is not None:

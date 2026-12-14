@@ -361,3 +361,26 @@ test("Asset plan, offline discovery and a selective scene render", async ({
   await expect(page.locator(".libraryUsage")).toContainText("cars 2");
   await expect(page.locator(".libraryUsage")).toContainText("Current project");
 });
+
+test("inspect physical assumptions before submitting the crossing", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await button("New prompt").click();
+  await page
+    .getByLabel("Cinematic prompt")
+    .fill(
+      "A research ship travels through rough ocean conditions for 3 seconds.",
+    );
+  await button("Generate Storyboard").click();
+  const panel = page.locator(".beat .simulation");
+  await expect(panel.locator("summary")).toContainText("swell + flotation");
+  await panel.locator("summary").click();
+  await expect(panel).toContainText("1.36 m wave height");
+  await expect(panel).toContainText(
+    "No pressure, drag or stability calculation.",
+  );
+  await expect(button("Generate Preview")).toBeEnabled();
+});

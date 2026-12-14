@@ -151,7 +151,7 @@ def train(root, sample, fps, length, params):
     glass = mat("142f40", 0.43, 0.16)
     lamp = mat("ffe0a9", glow=3)
     cars = params["cars"]
-    start_x = sample("location", 0)[0]
+    start_x = sample("location", 0)[0] - root["travel_m"]
     for k in range(cars):
         body = pivot("Railcar", ((0.5 * (cars - 1) - k) * 11.8, 0, 0), root)
         box("Coach shell", (0, 0, 2.06), (11.38, 2.85, 2.66), white, body, 0.21)

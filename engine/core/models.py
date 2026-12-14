@@ -259,7 +259,45 @@ class Grip(Model):
     rotation: Vec = (0, 0, 0)
 
 
+class Contact(Model):
+    friction: float = Field(0.5, ge=0, le=1)
+    restitution: float = Field(0.81, ge=0, le=1)
+    linear_damping: float = Field(0.04, ge=0, le=1)
+    angular_damping: float = Field(0.1, ge=0, le=1)
+
+
+class Swell(Model):
+    # Metres, seconds, degrees counterclockwise from +X. Fictional design values.
+    height: float = Field(0.48, ge=0.02, le=1.8)
+    direction: float = Field(32, ge=-360, le=360)
+    depth: float = Field(35, ge=4, le=10000)
+    current: tuple[float, float] = (0.18, 0.03)
+    wind: float = Field(6, ge=0, le=30)
+    roughness: float = Field(0.27, ge=0.04, le=1)
+    color: Color = "#19526a"
+
+    @model_validator(mode="after")
+    def bounded(self):
+        if any(abs(v) > 4 for v in self.current):
+            raise ValueError("Water current exceeds the illustrative range of 4 m/s")
+        return self
+
+
+class Simulation(Model):
+    start: float = Field(ge=0, le=1800000)
+    modules: list[ID] = Field(max_length=32)
+    accuracy: Literal["A", "B"]
+    assumptions: list[str]
+    ocean: Swell | None = None
+
+
 class Object(Model):
+    contact_material: Contact | None = Field(None, exclude_if=lambda v: v is None)
+    wave_response: float | None = Field(
+        None, ge=0, le=1, exclude_if=lambda v: v is None
+    )
+    travel_m: float = Field(0, ge=0, exclude_if=lambda v: v == 0)
+
     parameters: dict[ID, int] = Field(default_factory=dict, exclude_if=lambda v: not v)
 
     @model_validator(mode="after")
@@ -522,6 +560,7 @@ class Film(Model):
 
 
 class Scene(Model):
+    simulation: Simulation | None = Field(None, exclude_if=lambda v: v is None)
     film: Film | None = Field(None, exclude_if=lambda x: x is None)
     projection: Projection | None = Field(None, exclude_if=lambda x: x is None)
     scene_id: ID = Field(default_factory=uid)
@@ -579,7 +618,41 @@ class Scene(Model):
 
     @model_validator(mode="after")
     def check(self):
+        if self.simulation:
+            modules = self.simulation.modules
+            if ("gravity" in modules) != any(
+                body.mass_kg is not None for body in self.objects
+            ):
+                raise ValueError("Gravity requires a rigid body on the studio deck")
+            if self.simulation.accuracy == "B" and modules != ["gravity"]:
+                raise ValueError(
+                    "Only the isolated gravity demonstration supports classification B"
+                )
+        if self.simulation and bool(self.simulation.ocean) != (
+            self.environment.preset == "ocean"
+        ):
+            raise ValueError("Ocean simulation requires the ocean set")
         for body in self.objects:
+            if body.contact_material and body.mass_kg is None:
+                raise ValueError("Contact material requires a rigid body")
+            if body.wave_response is not None and (
+                body.asset_id != "ship"
+                or not self.simulation
+                or not self.simulation.ocean
+                or any(
+                    t.target == body.id and t.channel == "rotation" for t in self.tracks
+                )
+                or body.position[2] != 0
+                or any(
+                    k.value[2] != 0
+                    for t in self.tracks
+                    if t.target == body.id and t.channel == "location"
+                    for k in t.keys
+                )
+            ):
+                raise ValueError(
+                    "Wave response owns heave, pitch and roll. Use a survey ship with a level waterline path and no rotation track."
+                )
             if body.mass_kg is not None and (
                 not self.cinematic
                 or self.environment.preset != "studio"

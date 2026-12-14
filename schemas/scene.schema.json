@@ -360,6 +360,47 @@
       "title": "Camera",
       "type": "object"
     },
+    "Contact": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "default": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "friction": {
+          "default": 0.5,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Friction",
+          "type": "number"
+        },
+        "restitution": {
+          "default": 0.81,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Restitution",
+          "type": "number"
+        },
+        "linear_damping": {
+          "default": 0.04,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Linear Damping",
+          "type": "number"
+        },
+        "angular_damping": {
+          "default": 0.1,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Angular Damping",
+          "type": "number"
+        }
+      },
+      "title": "Contact",
+      "type": "object"
+    },
     "Cue": {
       "additionalProperties": false,
       "properties": {
@@ -1198,6 +1239,37 @@
           "title": "Schema Version",
           "type": "string"
         },
+        "contact_material": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Contact"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "wave_response": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Wave Response"
+        },
+        "travel_m": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Travel M",
+          "type": "number"
+        },
         "parameters": {
           "patternProperties": {
             "^[A-Za-z0-9_-]{1,80}$": {
@@ -1470,6 +1542,68 @@
       "title": "Shot",
       "type": "object"
     },
+    "Simulation": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "default": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "start": {
+          "maximum": 1800000,
+          "minimum": 0,
+          "title": "Start",
+          "type": "number"
+        },
+        "modules": {
+          "items": {
+            "maxLength": 200000,
+            "pattern": "^[A-Za-z0-9_-]{1,80}$",
+            "type": "string"
+          },
+          "maxItems": 32,
+          "title": "Modules",
+          "type": "array"
+        },
+        "accuracy": {
+          "enum": [
+            "A",
+            "B"
+          ],
+          "title": "Accuracy",
+          "type": "string"
+        },
+        "assumptions": {
+          "items": {
+            "maxLength": 200000,
+            "type": "string"
+          },
+          "title": "Assumptions",
+          "type": "array"
+        },
+        "ocean": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Swell"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "start",
+        "modules",
+        "accuracy",
+        "assumptions"
+      ],
+      "title": "Simulation",
+      "type": "object"
+    },
     "Surface": {
       "additionalProperties": false,
       "properties": {
@@ -1557,6 +1691,79 @@
         }
       },
       "title": "Surface",
+      "type": "object"
+    },
+    "Swell": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "default": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "height": {
+          "default": 0.48,
+          "maximum": 1.8,
+          "minimum": 0.02,
+          "title": "Height",
+          "type": "number"
+        },
+        "direction": {
+          "default": 32,
+          "maximum": 360,
+          "minimum": -360,
+          "title": "Direction",
+          "type": "number"
+        },
+        "depth": {
+          "default": 35,
+          "maximum": 10000,
+          "minimum": 4,
+          "title": "Depth",
+          "type": "number"
+        },
+        "current": {
+          "default": [
+            0.18,
+            0.03
+          ],
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Current",
+          "type": "array"
+        },
+        "wind": {
+          "default": 6,
+          "maximum": 30,
+          "minimum": 0,
+          "title": "Wind",
+          "type": "number"
+        },
+        "roughness": {
+          "default": 0.27,
+          "maximum": 1,
+          "minimum": 0.04,
+          "title": "Roughness",
+          "type": "number"
+        },
+        "color": {
+          "default": "#19526a",
+          "maxLength": 200000,
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "title": "Color",
+          "type": "string"
+        }
+      },
+      "title": "Swell",
       "type": "object"
     },
     "Track": {
@@ -1654,6 +1861,17 @@
       "default": "1.0",
       "title": "Schema Version",
       "type": "string"
+    },
+    "simulation": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Simulation"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
     },
     "film": {
       "anyOf": [
