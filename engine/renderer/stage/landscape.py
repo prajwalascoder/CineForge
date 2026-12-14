@@ -7,7 +7,7 @@ from kit import add, box, cyl, key, light, mat, mesh, pivot, scene, steel
 
 
 def ridges(rng, extent, full):
-    step = 2 if full else 4
+    step = 1 if full else 3
     stone = [
         mat(c, grain=3)
         for c in ("536457", "586c69", "766e69", "8c8275", "b5b5ab", "ece4d8")
@@ -16,7 +16,7 @@ def ridges(rng, extent, full):
         verts = []
         faces = []
         ids = []
-        rows = 20
+        rows = 40 if full else 20
         for i, x in enumerate(range(-extent - 60, extent + 61, step)):
             for j in range(rows):
                 v = j / (rows - 1)
@@ -26,9 +26,9 @@ def ridges(rng, extent, full):
                     + layer * 13
                     + 5 * sin(0.14 * x + 2 * layer)
                     + 4 * cos(0.24 * x + v * 4)
-                    + 3 * sin(0.52 * x + 0.31 * y)
+                    + 1.4 * sin(0.39 * x + 0.31 * y)
                 )
-                z = layer * 3 + v**1.26 * (crest + rng.uniform(-3.2, 3.2)) - 0.56
+                z = layer * 3 + v**1.26 * (crest + rng.uniform(-.36, .36)) - 0.56
                 verts.append((x, y, z))
                 k = len(verts) - 1
                 if i and j:
@@ -36,42 +36,99 @@ def ridges(rng, extent, full):
                         [(k - rows - 1, k - 1, k), (k - rows - 1, k, k - rows)]
                     )
                     ids.extend([min(5, max(0, int((z + q) / 7.1))) for q in (1, -0.6)])
-        ridge = mesh("Alpine ridge", verts, faces, stone[0])
+        ridge = mesh("Alpine ridge", verts, faces, stone[0], smooth=True)
         for color in stone[1:]:
             ridge.data.materials.append(color)
         for face, index in zip(ridge.data.polygons, ids, strict=True):
             face.material_index = index
 
 
+def evergreen(seed, shrub, full):
+    """Linked branch fans, with drooping tips on spruce and ascending scrub."""
+    rng = Random(seed)
+    verts, faces, colors = [], [], []
+    palette = ("3e4c24", "616936", "86844a") if shrub else ("182f23", "294833", "436448")
+    bark = mat("504332", rough=.89)
+
+    def face(indices, color):
+        faces.append(indices)
+        colors.append(color)
+
+    # Tapered trunk. Each lateral spray joins the stem or a parent bough.
+    for i in range(7):
+        a = tau * i / 7
+        for z, r in ((-.08, .021), (.99, .002)):
+            verts.append((r * cos(a), r * sin(a), z))
+        j = (i + 1) % 7
+        face((2 * i, 2 * j, 2 * j + 1, 2 * i + 1), 0)
+
+    def spray(base, a, radius, rise, width, shade):
+        x, y, z = base
+        c, s = cos(a), sin(a)
+        k = len(verts)
+        for u, side, lift in (
+            (0, 0, 0), (.46, -1, 0), (.55, 0, .71), (.46, 1, -.13),
+            (.87, -.52, .1), (1, 0, .28), (.89, .51, .1),
+        ):
+            verts.append((
+                x + u * radius * c - side * width * s,
+                y + u * radius * s + side * width * c,
+                z + rise * u + lift * width,
+            ))
+        for triangle in ((0, 1, 2), (0, 2, 3), (1, 4, 2), (4, 5, 2), (2, 5, 6), (2, 6, 3)):
+            face(tuple(k + i for i in triangle), shade)
+
+    count = (56 if shrub else 94) if full else (24 if shrub else 34)
+    for i in range(count):
+        u = i / count
+        a = i * 2.399963 + rng.uniform(-.28, .28)
+        z = (.04 + .83 * u) if shrub else (.17 + .82 * u)
+        size = (.81 if shrub else .246) * (1 - u) ** (.43 if shrub else .72)
+        radius = size * rng.uniform(.65, 1.2)
+        rise = (.43 - .24 * u if shrub else -.074 + .09 * u) * rng.uniform(.6, 1.3)
+        tone = 1 + int(rng.random() < .62) + int(u > .4 and rng.random() < .38)
+        spray((0, 0, z), a, radius, rise, .21 * size, tone)
+        if full:
+            for side in (-1, 1):
+                f = rng.uniform(.3, .64)
+                base = (radius * f * cos(a), radius * f * sin(a), z + f * rise + .07 * size)
+                spray(base, a + side * .69, .46 * radius, .44 * rise + .12 * size,
+                      .11 * size, rng.choice((tone, 2, 3)))
+    plant = mesh("Heath" if shrub else "Spruce", verts, faces, bark)
+    for shade in palette:
+        plant.data.materials.append(mat(shade, rough=.84))
+    for poly, index in zip(plant.data.polygons, colors, strict=True):
+        poly.material_index = index
+    return plant
+
+
+def stand(rng, positions, shrub=False, full=False):
+    variants = {}
+    for x, y, height in positions:
+        close = full and y < 16
+        key = close, rng.randrange(5)
+        if key in variants:
+            tree = add("Heath" if shrub else "Spruce", variants[key])
+        else:
+            tree = evergreen(331 + key[1], shrub, close)
+            variants[key] = tree.data
+        tree.location = (x, y, -.055)
+        width = height * rng.uniform(.73, 1.18)
+        tree.scale = (width, width, height)
+        tree.rotation_euler.z = rng.uniform(0, tau)
+        yield tree
+
+
 def forest(rng, extent, full, fps, length):
-    sources = []
-    for shade in ("223e37", "264940", "3e5748", "40523d"):
-        verts = []
-        faces = []
-        for j in range(4):
-            k = len(verts)
-            for i in range(8):
-                a = tau * i / 8
-                r = (0.29 - j * 0.045) * rng.uniform(0.8, 1.16)
-                verts.append(
-                    (r * cos(a), r * sin(a), 0.17 + 0.18 * j + rng.uniform(-0.04, 0.04))
-                )
-                faces.append((k + i, k + (i + 1) % 8, k + 8))
-            verts.append((0, 0, 0.74 + j * 0.135))
-        tree = mesh("Spruce", verts, faces, mat(shade))
-        sources.append(tree)
-    for i in range(min(1000, (8 if full else 4) * extent)):
-        t = sources[i] if i < 4 else add("Spruce", rng.choice(sources).data)
-        x = rng.uniform(-extent, extent)
-        y = rng.uniform(5.5, 24)
-        height = rng.uniform(2.2, 7.5)
-        t.location = (x, y, -0.15)
-        t.scale = (height * 0.76, height * 0.76, height)
-        t.rotation_euler.z = rng.uniform(0, tau)
-        if y < 7:
+    positions = (
+        (rng.uniform(-extent, extent), rng.uniform(5.5, 26), rng.uniform(3.6, 10.2))
+        for _ in range(min(650, (4 if full else 2) * extent))
+    )
+    for t in stand(rng, positions, full=full):
+        if t.location.y < 7:
             for f in range(0, length + 9, 9):
-                t.rotation_euler.x = 0.03 * sin(
-                    (scene["world_start_s"] + f / fps) * 1.85 - x * 0.14
+                t.rotation_euler.x = .012 * sin(
+                    (scene["world_start_s"] + f / fps) * 1.85 - t.location.x * .14
                 )
                 key(t, f, "rotation_euler")
 
@@ -100,7 +157,7 @@ def build(s, fps, length, warm):
             raise ValueError("Split rail journeys into shots shorter than 1 km")
     if s["environment"]["time_of_day"] == "sunrise":
         light("Morning sun", "SUN", (-4.6, 10, 2.4), "ffb16a", 5.5, 0.05)
-    else:
+    elif (s.get("film") or {}).get("rig") != "natural":
         light("Low sun", "SUN", (-9, -5, 4), warm, 3.2, 0.17)
     box(
         "Meadow",

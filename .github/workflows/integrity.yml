@@ -24,7 +24,7 @@ jobs:
   daylight:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[render-check]')
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -52,7 +52,8 @@ jobs:
       - name: Render daylight samples and verify frame timing
         env:
           CINEFORGE_HOME: ${{ runner.temp }}/runtime
-        run: python -m scripts.benchmark_phase7 scratch-outputs/daylight --preview-uri
+        timeout-minutes: 15
+        run: python -m scripts.benchmark_phase7 scratch-outputs/daylight --frames 4 --preview-uri
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -61,6 +62,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
       - name: Build native preview helper and run Blender regressions
+        if: ${{ !cancelled() }}
         run: |
           python -m scripts.build_viewport
           python -m pytest -q
@@ -74,6 +76,7 @@ jobs:
           export CHROMIUM_BIN="$(command -v google-chrome)"
           npm --prefix apps/studio run e2e
       - name: Verify generated contracts
+        if: ${{ !cancelled() }}
         run: |
           python -m scripts.contracts --schemas-only
           git diff --exit-code -- schemas

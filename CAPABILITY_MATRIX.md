@@ -5,7 +5,7 @@ The cinematic director is experimental. Lettered examples in the first table ref
 | Area | Status | Verified scope and boundary |
 | --- | --- | --- |
 | [Photorealistic request](docs/PHASE7.md) | Restricted | Explicit fidelity, per-shot asset checks, source scale and Cycles delivery constraints. Only reviewed studio products can qualify for further human review. Outdoor studies, digital humans and complex interaction remain illustrative. |
-| Daylight and reference QA | Partial | Airport, road and rail planning and local FFmpeg contact sheets. Visual equivalence, motion and exposure need review on new renders. |
+| Daylight and reference QA | Partial | Airfield, road and rail CPU samples and FFmpeg contact sheets were generated. See the [review](docs/PHASE7.md#measured-baseline-for-daylight-studies). Reference matching and long-range motion remain open. |
 | Prompt to MP4 | Available for supported scenes | Generate or Script uses one planner for timed or numbered scenes, validation, preview, playback and production export. Photo screenplay is opt-in. |
 | Atlas | Partial | A and F use multiple actors with individual identities, timed movement, gaze and gestures. The earlier office study retains desk, chair, door and dossier contacts. General multi-person physical handovers remain unavailable. |
 | Road and air | Partial | Touring car, truck and aircraft paths, wheel rotation, steering, suspension approximation, tracked shots and time-based inlet rotation. The passenger flight above clouds uses retracted landing gear and a moving cloud bank. Flat ground and illustrative trajectories. |

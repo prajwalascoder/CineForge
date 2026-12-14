@@ -44,6 +44,18 @@ Inspect the schema diff after regeneration and review browser playback at http:/
 
 Run `python -m scripts.benchmark_phase7 scratch-outputs/daylight` to measure one continuous second per study. Add `--study road` to select one. This uses the original 720p settings with a fresh render around the first cut or midpoint. The output includes the exact request, editable Blender scene, timing report, MP4, review sheet and available stage telemetry. Timing covers rendering and encoding. It excludes planning and decoding for review. Run with an isolated CINEFORGE_HOME and a new output folder for comparable results.
 
-A main-branch push with `[render-check]` in the commit message opts into the daylight GitHub Actions job on the public repository. It uses the three original briefs, an isolated library and the verified Blender 4.5.3 Linux archive. Check the workflow for the seven-day daylight-studies artifact and small JPEG preview pairs in the render log. This opt-in check also builds the native helper, runs Blender tests and exercises Studio in headless Chrome before checking schema regeneration. Keep private reference frames, assets and projects local.
+A main-branch push with `[render-check]` in the commit message opts into the daylight GitHub Actions job on the public repository. It renders four contiguous frames around the first cut or midpoint of each brief using `--frames 4`. This short framing check preserves the original sample count and frame rate. Longer playback is required to assess animation. It uses the three original briefs, an isolated library and the verified Blender 4.5.3 Linux archive. Check the workflow for the seven-day daylight-studies artifact and small JPEG preview pairs in the render log. This opt-in check also builds the native helper, runs Blender tests and exercises Studio in headless Chrome before checking schema regeneration. Keep private reference frames, assets and projects local.
 
 Reimporting an identical legacy model with unchecked UVs reruns inspection and retains the original ID, rights and orientation. The old approval is cleared. Revisit quality review before using it for delivery.
+
+## Measured baseline for daylight studies
+
+[GitHub run 49323828465](https://github.com/prajwalascoder/CineForge/actions/runs/49323828465) at d1f9ff2 used Blender 4.5.3 LTS and FFmpeg 8.0.1 on a four-core Linux runner with 15.6 GiB RAM and no detected GPU. Each clip contains 24 freshly rendered frames, 1280 × 720 at 24 fps with eight Cycles CPU samples. The decoder found no identical consecutive reduced-size frames. All numbers below predate the foliage revision.
+
+| Illustrative study | Inclusive range | Render and encode |
+| --- | --- | --- |
+| Airfield | 60–83 | 419.859 s |
+| Road | 60–83 | 396.488 s |
+| Rail | 36–59 | 433.132 s |
+
+I inspected two decoded frames per sample. The aircraft stays readable through the angle change and the cast shadow is visible. The terminal lacks close-range detail and the range looks angular. The road shoulder has useful depth cues, but the shrubs read as balls and a foreground post partially covers a wheel. The train is legible against the slope, but the trees read as stacked cones. These observations prompted linked branching vegetation, gentler rail ridges and removal of a second sun from daylight valleys. The opt-in CI check uses a shorter four-frame range after this expensive run. Neither sample length establishes motion quality for the complete journey. No reference screenshots were available.

@@ -4,7 +4,7 @@
 
 Read the [production standard](PRODUCTION_QUALITY_STANDARD.md), [pre-change visual audit](docs/PHASE_7_VISUAL_GAP_ANALYSIS.md) and [reproduction guide](docs/PHASE7.md). Production preflight, asset evidence, lens and framing estimates, surface controls, natural daylight, exterior dressing and local reference review extend the existing renderer. The stricter path currently admits a narrow category of reviewed studio assets. The three outdoor briefs are illustrative.
 
-Baseline local regression had 192 passing Python tests. The native helper built and offline daylight plans were exercised during development. The Cloud machine then became unavailable. Changes continued against the same GitHub base. Final Blender rendering, browser playback, schema regeneration and visual acceptance remain unverified locally. No Phase 7 render timing or comparison to the unavailable reference screenshots is claimed.
+Baseline local regression had 192 passing Python tests. The Cloud workspace became unavailable during development. Work continued on GitHub from the matching commit. [Run 49323828465](https://github.com/prajwalascoder/CineForge/actions/runs/49323828465) at d1f9ff2 passed 202 Python tests with Blender, four Vitest tests, 12 Playwright tests, frontend build, integrity and schema regeneration. It rendered three one-second CPU Cycles clips. See the [measurements and visual review](docs/PHASE7.md#measured-baseline-for-daylight-studies). The full six-second exports, reference matching, photorealistic approval, long-form performance and other platforms remain unverified.
 
 ## 14 December 2026 · Phase 6 simulation studies, partial
 

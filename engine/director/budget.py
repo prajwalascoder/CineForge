@@ -74,15 +74,16 @@ def assess(board, needs, settings, project):
         items = [needs[k] for k in b.subjects]
         frames = round(b.duration * settings.fps)
         tri = sum(n.triangles or (50000 if n.kind == "human" else 14000) for n in items)
+        proxy = settings.lod == "proxy" or (settings.lod == "auto" and settings.profile == "Preview")
         tri += {
             "ocean": 45000
             if settings.lod == "proxy"
             or (settings.lod == "auto" and settings.profile == "Preview")
             else 150000,
-            "airport": 68000 if settings.lod == "proxy" else 198000,
-            "road": 52000 if settings.lod == "proxy" else 173000,
-            "valley": 45000,
-            "settlement": 28000,
+            "airport": 110000 if proxy else 250000,
+            "road": 145000 if proxy else 610000,
+            "valley": 155000 if proxy else 860000,
+            "settlement": 59000 if proxy else 250000,
             "underwater": 18000,
             "space": 7200,
         }.get(b.environment, 5000)

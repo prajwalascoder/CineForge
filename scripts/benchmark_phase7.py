@@ -25,7 +25,8 @@ def preview_uri(sheet):
     """Small two-frame comparison for text-only CI reports."""
     with Image.open(sheet) as image:
         pair = Image.new("RGB", (960, 270))
-        for col, row in enumerate((1, 4)):
+        rows = image.height // 312
+        for col, row in enumerate((rows // 4, rows - 1 - rows // 4)):
             top = row * 312 + 4
             pair.paste(image.crop((8, top, 488, top + 270)), (480 * col, 0))
     output = io.BytesIO()
@@ -33,7 +34,7 @@ def preview_uri(sheet):
     return "data:image/jpeg;base64," + base64.b64encode(output.getvalue()).decode("ascii")
 
 
-def benchmark(name, folder, preview=False):
+def benchmark(name, folder, preview=False, frames=None):
     brief = Brief.model_validate_json(
         (config.ROOT / "templates" / "phase7" / f"{name}.json").read_bytes()
     )
@@ -47,8 +48,9 @@ def benchmark(name, folder, preview=False):
     # Surround the first cut with continuous frames, or use the scene midpoint.
     scene = project.scenes[0]
     center = next((s.start for s in scene.shots if s.start > 0), scene.duration_seconds / 2)
-    first = max(0, round((center - .5) * settings.fps))
-    request = Render(project=project, first=first, last=first + settings.fps - 1, refresh=True)
+    count = frames or settings.fps
+    first = max(0, round(center * settings.fps) - count // 2)
+    request = Render(project=project, first=first, last=first + count - 1, refresh=True)
     segments, _ = compile_plan(request)
     cache = config.DATA / "render_cache" / segments[0].plate
     dest = folder / name
@@ -57,7 +59,8 @@ def benchmark(name, folder, preview=False):
     (dest / "request.json").write_text(request.model_dump_json(indent=2), encoding="utf8")
     start = perf_counter()
     try:
-        hits = render(request, movie)
+        print(f"Rendering {name} frames {first}–{request.last}", flush=True)
+        hits = render(request, movie, lambda _, status: print(status, flush=True))
     except Exception:
         log = cache / "blender.log"
         if log.is_file():
@@ -67,7 +70,7 @@ def benchmark(name, folder, preview=False):
     report = review(movie, dest)
     if (
         hits
-        or report["frames"] != settings.fps
+        or report["frames"] != count
         or report["fps"] != settings.fps
         or report["size"] != settings.size
         or report["longest_repeated_pairs"]
@@ -92,6 +95,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", type=Path)
     parser.add_argument("--study", choices=STUDIES)
+    parser.add_argument("--frames", type=int, choices=range(2, 25), help="Contiguous frames per study")
     parser.add_argument("--preview-uri", action="store_true", help="Include small JPEG pairs in stdout")
     args = parser.parse_args()
     if not config.BLENDER:
@@ -100,7 +104,7 @@ if __name__ == "__main__":
     machine = config.capabilities()
     print(json.dumps(machine), flush=True)
     studies = [args.study] if args.study else STUDIES
-    results = [benchmark(name, args.folder, args.preview_uri) for name in studies]
+    results = [benchmark(name, args.folder, args.preview_uri, args.frames) for name in studies]
     (args.folder / "benchmark.json").write_text(
         json.dumps(dict(machine=machine, results=results), indent=2), encoding="utf8"
     )

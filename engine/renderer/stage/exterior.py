@@ -22,6 +22,7 @@ from kit import (
     teal,
 )
 from mathutils import Vector, noise
+from landscape import stand
 
 
 def ridges(desert, lod):
@@ -235,6 +236,7 @@ def build(s, evaluate, fps, length, power, warm, cfg):
         road_rng = random.Random(s["seed"] + 310)
         for side in (-1, 1):
             box("Gravel shoulder", (0, side * 5.16, -.01), (3000, 1.32, .04), mat("878276", 0, .91, 5.3))
+        shrubs = []
         for i in range(-35, 70):
             x = i * 6.4
             box("Roadside post", (x, 5.56, .39), (.13, .12, .8), steel)
@@ -242,10 +244,19 @@ def build(s, evaluate, fps, length, power, warm, cfg):
             box("Reflective stud", (x, 5.37, .64), (.11, .04, .076), ivory)
             if i % 4 == 0:
                 box("Repair seam", (x, 1.89, .017), (.041, 3.67, .002), mat("303435", 0, .8, 4))
-            for _ in range(2 if proxy else 6):
-                h = road_rng.uniform(.48, 1.8)
-                ball("Scrub", (x + road_rng.random() * 6, road_rng.uniform(8, 24), .32 * h),
-                     (.94 * h, .8 * h, .57 * h), mat(road_rng.choice(("536140", "44593c", "687045")), grain=4), n=12)
+            if road_rng.random() < .77:
+                cx, cy = x + road_rng.random() * 6, road_rng.uniform(9, 19)
+                for _ in range(2 if proxy else 5):
+                    shrubs.append((
+                        cx + road_rng.uniform(-3, 3), cy + road_rng.uniform(-2, 2),
+                        road_rng.uniform(.44, 1.62),
+                    ))
+        list(stand(road_rng, shrubs, shrub=True, full=not proxy))
+        pines = (
+            (road_rng.uniform(-220, 440), road_rng.uniform(20, 76), road_rng.uniform(5, 13))
+            for _ in range(110 if proxy else 260)
+        )
+        list(stand(road_rng, pines))
         # Preserve the travel lanes. Fresh snow collects on the shoulders.
         for side in (-1, 1):
             box("Edge stripe", (0, side * 3.93, 0.02), (3000, 0.12, 0.008), ivory)
@@ -264,18 +275,12 @@ def build(s, evaluate, fps, length, power, warm, cfg):
         for j in range(-15, 85):
             box("Lane", (j * 7, 0, 0.02), (3, 0.142, 0.01), ivory)
     if env != "desert":
-        # Repeated stands with shared geometry at the edge of the airfield
-        for j in range(142):
-            x = random.uniform(-550, 1680)
-            y = random.uniform(196, 340)
-            h = random.uniform(5, 12)
-            ball(
-                "Tree line",
-                (x, y, h * 0.4),
-                (h * 0.47, h * 0.43, h * 0.61),
-                mat("304643"),
-                n=10,
-            )
+        line = random.Random(s["seed"] + 487)
+        trees = (
+            (line.uniform(-550, 1680), line.uniform(196, 340), line.uniform(5, 12))
+            for _ in range(260)
+        )
+        list(stand(line, trees))
     if s["environment"]["weather"] == "clouds":
         bank = pivot("Wind drift")
         if any(
