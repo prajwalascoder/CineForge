@@ -66,11 +66,17 @@ def propose(brief: Brief, project_ids=(), notify=None):
             output(brief)
         if brief.quality == "production":
             brief.settings.fidelity = "photorealistic"
-        if brief.mode == "offline":
-            fidelity_words = r"(?i)\b(?:photo[- ]?real(?:istic|ism)?|realistic|production[- ]quality)\b"
-            if re.search(fidelity_words, brief.prompt):
-                brief.settings.fidelity = "photorealistic"
-                brief.prompt = re.sub(fidelity_words, "", brief.prompt).strip()
+        original_prompt = brief.prompt
+        # The legacy expedition screenplay asks for realistic materials on
+        # an illustration. Keep that local art direction distinct from delivery.
+        fidelity_words = re.compile(
+            r"\b(?:photo[- ]?real(?:istic|ism)?|production[- ]quality|"
+            r"realistic(?!\s+materials?\b))\b", re.IGNORECASE
+        )
+        if brief.mode != "structured" and fidelity_words.search(brief.prompt):
+            brief.settings.fidelity = "photorealistic"
+            if brief.mode == "offline":
+                brief.prompt = fidelity_words.sub("", brief.prompt).strip()
                 if not brief.prompt:
                     raise ValueError("Describe the subject and action for photorealistic production.")
         strict = brief.settings.fidelity == "photorealistic"
@@ -375,7 +381,7 @@ def propose(brief: Brief, project_ids=(), notify=None):
                 )
         if any(c.state != "Ready" for c in result.checks):
             return result
-        project.script = brief.prompt
+        project.script = original_prompt
         compile_plan(Render(project=project))
         result.project = project
         result.transitions = changes

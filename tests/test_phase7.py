@@ -65,6 +65,7 @@ def test_daylight_studies(director, name):
 def test_no_silent_illustration(director):
     for args in [
         dict(prompt="A photorealistic car drives along the road in daylight."),
+        dict(prompt="A realistic car drives along the road in daylight."),
         dict(prompt="A car drives along the road in daylight.", quality="production"),
     ]:
         blocked = director(Brief(**args))
