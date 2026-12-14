@@ -20,3 +20,38 @@ jobs:
       - run: npm --prefix apps/studio ci
       - run: npm --prefix apps/studio test
       - run: npm --prefix apps/studio run build
+
+  daylight:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[render-check]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python scripts/check_repository_integrity.py
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg libxi6 libxrender1 libxfixes3 libxkbcommon0 libgl1
+      - run: python -m pip install -r requirements.txt
+      - name: Install verified Blender LTS archive in runner temp
+        working-directory: ${{ runner.temp }}
+        run: |
+          set -euo pipefail
+          release=https://download.blender.org/release/Blender4.5
+          archive=blender-4.5.3-linux-x64.tar.xz
+          curl -fsSL --retry 3 "$release/blender-4.5.3.sha256" -o checksums
+          curl -fsSL --retry 3 "$release/$archive" -o "$archive"
+          sha256sum --check --ignore-missing checksums
+          tar -xf "$archive"
+          echo "BLENDER_BIN=$RUNNER_TEMP/blender-4.5.3-linux-x64/blender" >> "$GITHUB_ENV"
+      - name: Render daylight samples and verify frame timing
+        env:
+          CINEFORGE_HOME: ${{ runner.temp }}/runtime
+        run: python -m scripts.benchmark_phase7 scratch-outputs/daylight
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: daylight-studies
+          path: scratch-outputs/daylight/
+          if-no-files-found: warn
+          retention-days: 7
