@@ -240,11 +240,9 @@ def blender_frames(seg, p, files, indices, tmp, cancel, stage=None):
     log = tmp.parent / "blender.log"
     script = "stage/main.py" if s.cinematic else "blender_scene.py"
     remaining = list(indices)
-    for backend in dict.fromkeys([p.settings.backend, "CPU"]):
+    for backend in [p.settings.backend]:
         if backend == "EEVEE" and not eevee_ready():
-            with log.open("a") as f:
-                print("EEVEE draw test failed. Using Cycles CPU.", file=f)
-            continue
+            raise RuntimeError("Headless EEVEE draw failed. Select Cycles CPU explicitly.")
         attempted = remaining.copy()
         job["frames"] = remaining
         job["settings"]["backend"] = backend

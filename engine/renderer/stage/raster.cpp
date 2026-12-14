@@ -284,7 +284,7 @@ struct Stage {
         for (int i = 2; i < count; i++)
             (mirror ? reflection : screen).raster<true>(dst[0], dst[i - 1], dst[i], t.mat);
     }
-    bool landscape() const { return rig == 1 || rig == 6; }
+    bool landscape() const { return rig == 1 || rig == 6 || rig == 8; }
     float light_at(V p) {
         V s = shadow(p);
         int x = int(s.x), y = int(s.y);
@@ -486,7 +486,7 @@ struct Stage {
             if (rig == 3) return {.002f, .005f, .016f};
             if (rig == 4) return water(ray, 100.f, lerp({.001f, .018f, .035f}, {.02f, .34f, .46f}, sat(.32f + ray.z)));
             float cloud = sin(ray.z * 96 + sin(ray.x * 7 + time * .04f) + sin(ray.x * 15) * .43f);
-            if (cover > 0 && rig == 1) {
+            if (rig == 8 || (cover > 0 && rig == 1)) {
                 float depth = 1.f / max(.055f, ray.z+.065f);
                 float u = ray.x * depth + wind * time / 120.f;
                 float v = ray.y * depth;
@@ -566,7 +566,14 @@ struct Stage {
         if (m.grain > 0) {
             float freq = m.grain;
             float v = sin((p.y * 13 + p.x + p.z) * freq + 1.6f * sin(p.x * freq * 2 + p.y * 4));
-            base = base * (1 + .074f * v);
+            if (rig == 8) {
+                float detail=sat(1-q.z/115.f);
+                float broad=noise(p.x*.13f+p.z*.42f,p.y*.27f+p.z*.11f);
+                float fine=noise(p.x*3.91f+p.z*5.2f,p.y*4.73f);
+                float aggregate=noise(p.x*19.2f,p.y*18.5f);
+                base=base*(.84f+.32f*broad+detail*(.22f*(fine-.5f)+.31f*(aggregate-.5f)));
+                m.rough=sat(m.rough+.16f*(fine-.5f));
+            } else base = base * (1 + .074f * v);
         }
         float diffuse = max(0.f, n.dot(sun));
         float shadow = diffuse > .0f ? light_at(p) : 0;
@@ -589,6 +596,11 @@ struct Stage {
             }
         } else if (rig == 6) {
             lighting = lighting * .83f + V{1,.45f,.14f} * (4.1f * diffuse * shadow);
+        } else if (rig == 8) {
+            float shade = noise(.009f*p.x+wind*time/120.f,.009f*p.y);
+            float direct = (1.f-.68f*cover*shade)*diffuse*shadow;
+            lighting = lighting * 1.16f + V{1,.919f,.816f}*(2.08f*direct)
+                     + V{.13f,.114f,.084f}*sat(-n.z);
         } else if (rig == 1) {
             lighting = lighting + V{.23f, .214f, .218f} * sat(-n.y);
             lighting = lighting + V{1.0f, .686f, .428f} * (2.67f * diffuse * shadow);
@@ -726,6 +738,7 @@ EXPORT void render(int w, int h, int aa, const Matrix *camera, float factor, flo
     st.center = st.eye + st.forward * focus;
     st.zoom = factor * w * aa;
     st.sun = (st.rig == 1 ? V{-5, 4, 2.4f} : V{-3, -6, 3.4f}).unit();
+    if (st.rig == 8) st.sun = V{4,-5,5}.unit();
     if (st.rig == 5) st.sun = V{-.49f,1,.057f}.unit();
     if (st.rig == 6) st.sun = V{-.46f,1,.24f}.unit();
     float scale = 1024.f / (st.landscape() ? 132.f : 16.f);

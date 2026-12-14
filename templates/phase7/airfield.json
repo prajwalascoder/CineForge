@@ -1,0 +1,12 @@
+{
+  "prompt": "A passenger aircraft taxis along the runway in daylight.",
+  "duration": 6,
+  "quality": "cycles",
+  "settings": {
+    "profile": "720p",
+    "fps": 24,
+    "samples": 8,
+    "backend": "CPU",
+    "lod": "full"
+  }
+}

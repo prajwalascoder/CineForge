@@ -123,16 +123,24 @@ class Character(Model):
     badge: bool = True
 
 
+AssetTier = Literal["placeholder", "proxy", "background", "midground", "hero", "closeup", "unrated"]
+
+
 class QualityReview(Model):
+    redistribution: Literal["allowed", "restricted", "unknown"] = "unknown"
+    attribution: str = Field("", max_length=1000)
     approved: bool = False
     period: str = ""
     purpose: str = ""
-    quality: Literal["placeholder", "background", "midground", "hero", "unrated"]
+    quality: AssetTier
     material_quality: Name
     rig_quality: Name
 
 
 class Asset(Model):
+    redistribution: Literal["allowed", "restricted", "unknown"] = "unknown"
+    geometry_issues: list[str] = []
+    uv_status: Literal["unchecked", "valid", "missing", "degenerate"] = "unchecked"
     approved: bool = False
     period: str = ""
     purpose: str = ""
@@ -147,7 +155,7 @@ class Asset(Model):
     quality_score: int = 0
     suggested_quality: str = ""
     processing_seconds: float = 0
-    quality: Literal["placeholder", "background", "midground", "hero", "unrated"] = (
+    quality: AssetTier = (
         "unrated"
     )
     polygons: int = Field(0, ge=0)
@@ -347,6 +355,7 @@ class Object(Model):
 
 
 class Camera(Model):
+    sensor_mm: float = Field(36, ge=8, le=80, exclude_if=lambda v: v == 36)
     lag: float = Field(0, ge=0, le=1, exclude_if=lambda x: x == 0)
     control: Vec | None = Field(None, exclude_if=lambda x: x is None)
     compose: bool = Field(False, exclude_if=lambda x: not x)
@@ -511,14 +520,29 @@ class Projection(Model):
 
 
 class Surface(Model):
+    coat: float = Field(0, ge=0, le=1, exclude_if=lambda v: v == 0)
+    anisotropy: float = Field(0, ge=0, le=1, exclude_if=lambda v: v == 0)
+    subsurface: float = Field(0, ge=0, le=1, exclude_if=lambda v: v == 0)
+    opacity: float = Field(1, ge=0, le=1, exclude_if=lambda v: v == 1)
+    ior: float = Field(1.5, ge=1, le=3, exclude_if=lambda v: v == 1.5)
+    emission: float = Field(0, ge=0, le=1000, exclude_if=lambda v: v == 0)
+    displacement_m: float = Field(0, ge=0, le=0.1, exclude_if=lambda v: v == 0)
     albedo: Color | None = None
     roughness: float | None = Field(None, ge=0, le=1)
     metallic: float | None = Field(None, ge=0, le=1)
     transmission: float = Field(0, ge=0, le=1)
     maps: dict[
-        Literal["albedo", "normal", "roughness", "metallic", "ao", "height"], ID
+        Literal["albedo", "normal", "roughness", "metallic", "ao", "height", "opacity", "emission", "coat", "transmission"], ID
     ] = {}
     tiling: float = Field(1, gt=0, le=1000)
+
+    @model_validator(mode="after")
+    def validate_maps(self):
+        if self.displacement_m and "height" not in self.maps:
+            raise ValueError("Displacement requires a height map")
+        if "emission" in self.maps and not self.emission:
+            raise ValueError("Emission map requires positive emission strength")
+        return self
 
 
 class Film(Model):
@@ -540,6 +564,7 @@ class Film(Model):
         "overcast",
         "city",
         "airfield",
+        "natural",
         "product",
     ]
     exposure: float = Field(0, ge=-5, le=5)
@@ -956,6 +981,9 @@ class Timeline(Model):
 
 
 class Settings(Model):
+    fidelity: Literal["illustrative", "photorealistic"] = Field(
+        "illustrative", exclude_if=lambda v: v == "illustrative"
+    )
     viewport: bool = Field(False, exclude_if=lambda x: not x)
     profile: Literal["Preview", "720p", "1080p", "1440p", "4K"] = "1080p"
     fps: Literal[12, 24, 30] = 24

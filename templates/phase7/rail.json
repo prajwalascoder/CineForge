@@ -1,0 +1,12 @@
+{
+  "prompt": "A train travels through a mountain valley.",
+  "duration": 6,
+  "quality": "cycles",
+  "settings": {
+    "profile": "720p",
+    "fps": 24,
+    "samples": 8,
+    "backend": "CPU",
+    "lod": "full"
+  }
+}

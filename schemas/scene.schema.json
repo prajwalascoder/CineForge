@@ -143,6 +143,13 @@
           "title": "Schema Version",
           "type": "string"
         },
+        "sensor_mm": {
+          "default": 36,
+          "maximum": 80,
+          "minimum": 8,
+          "title": "Sensor Mm",
+          "type": "number"
+        },
         "lag": {
           "default": 0,
           "maximum": 1,
@@ -706,6 +713,7 @@
             "overcast",
             "city",
             "airfield",
+            "natural",
             "product"
           ],
           "title": "Rig",
@@ -1613,6 +1621,55 @@
           "title": "Schema Version",
           "type": "string"
         },
+        "coat": {
+          "default": 0,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Coat",
+          "type": "number"
+        },
+        "anisotropy": {
+          "default": 0,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Anisotropy",
+          "type": "number"
+        },
+        "subsurface": {
+          "default": 0,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Subsurface",
+          "type": "number"
+        },
+        "opacity": {
+          "default": 1,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Opacity",
+          "type": "number"
+        },
+        "ior": {
+          "default": 1.5,
+          "maximum": 3,
+          "minimum": 1,
+          "title": "Ior",
+          "type": "number"
+        },
+        "emission": {
+          "default": 0,
+          "maximum": 1000,
+          "minimum": 0,
+          "title": "Emission",
+          "type": "number"
+        },
+        "displacement_m": {
+          "default": 0,
+          "maximum": 0.1,
+          "minimum": 0,
+          "title": "Displacement M",
+          "type": "number"
+        },
         "albedo": {
           "anyOf": [
             {
@@ -1676,7 +1733,11 @@
               "roughness",
               "metallic",
               "ao",
-              "height"
+              "height",
+              "opacity",
+              "emission",
+              "coat",
+              "transmission"
             ]
           },
           "title": "Maps",

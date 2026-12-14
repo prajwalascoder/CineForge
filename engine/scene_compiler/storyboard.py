@@ -219,6 +219,13 @@ def stage(beat, items, world, after, paths, actions, settings, scene):
         "control_room": "factory",
         "office": "investigation",
     }.get(env, "product")
+    natural = (
+        env in ("airport", "road", "settlement", "valley", "desert")
+        and beat.lighting == "Daylight" and beat.weather == "clear"
+        and beat.time_of_day in ("day", None)
+    )
+    if natural:
+        rig = "natural"
     scene["direction"].graphics = graphics
     return Scene(
         **scene,
@@ -243,7 +250,7 @@ def stage(beat, items, world, after, paths, actions, settings, scene):
             else 0.6
             if beat.weather in ("rain", "snow", "dust")
             else 0,
-            clouds=0.94
+            clouds=0.23 if natural else 0.94
             if beat.lighting == "Overcast" or beat.weather in ("rain", "snow")
             else 0.55
             if beat.weather == "clouds"
@@ -254,7 +261,7 @@ def stage(beat, items, world, after, paths, actions, settings, scene):
             glow=0.09 if env == "space" else 0.03,
             exposure=0.1 if env == "ocean" else 0.36 if env == "settlement" else 0,
             vignette=0.1,
-            haze=0.018
+            haze=0.00082 if natural else 0.018
             if env == "underwater"
             else 0.018
             if beat.weather == "fog"

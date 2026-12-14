@@ -85,6 +85,10 @@ type Proposal = {
   }[];
   resolution_ms?: number;
   complexity?: {
+    framing?: {
+      shot: string; entity: string; target: boolean; tier: string; actual: string;
+      coverage: number | null; fov_long_deg: number; texture_px: number;
+    }[];
     scene: string;
     triangles: number;
     estimated_mib: number;
@@ -327,7 +331,8 @@ export function Director({
             profile: profile || "1080p",
             vertical: aspect === "9:16",
             fps: Number(fps || 24),
-            samples: quality === "cycles" ? 16 : 4,
+            samples: quality === "production" ? 64 : quality === "cycles" ? 16 : 4,
+            lod: quality === "production" ? "full" : "auto",
           },
         },
         setStep,
@@ -367,6 +372,7 @@ export function Director({
       const settings = draft
         ? {
             ...project.settings,
+            fidelity: "illustrative",
             profile: preview === "director" ? "720p" : "Preview",
             fps: preview === "smooth" || preview === "director" ? 24 : 12,
             samples: 2,
@@ -492,11 +498,17 @@ export function Director({
                 ["auto", "Cycles · 4 samples"],
                 ["native", "Native · fast HD"],
                 ["cycles", "Cycles · 16 samples"],
+                ["production", "Photorealistic · reviewed assets · Cycles 64"],
               ]}
               onChange={setQuality}
             />
           </Field>
         </div>
+        <p>
+          {quality === "production"
+            ? "Requires full-detail reviewed models and eligible staging. Final approval requires visual review."
+            : "Illustrative study. Realism requests require a separate production check."}
+        </p>
         <button
           className="primary"
           disabled={busy || !text.trim()}
@@ -827,6 +839,18 @@ export function Director({
                             " local runs"
                           : "Timing available after a comparable render"}
                       </p>
+                      {budget.framing?.length ? (
+                        <details>
+                          <summary>Lens and detail estimates</summary>
+                          {budget.framing.map((f) => (
+                            <p key={f.shot + "/" + f.entity}>
+                              {f.shot} · {f.entity} · {f.fov_long_deg}° field of view ·{" "}
+                              {f.coverage == null ? "check framing" : Math.round(f.coverage * 100) + "% estimated span"} ·{" "}
+                              {f.actual} / {f.tier} needed · {f.texture_px}px map guide
+                            </p>
+                          ))}
+                        </details>
+                      ) : null}
                       {[...budget.changes, ...budget.review].map((v, j) => (
                         <p key={j}>{v}</p>
                       ))}

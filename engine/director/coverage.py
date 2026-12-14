@@ -200,6 +200,22 @@ def coverage(beat, entities, vertical):
                 focal_length_mm=40,
             ),
         ]
+    elif env == "airport":
+        # Stay on the same side of the travel axis through the reveal.
+        ground = subject.position[2] < 10
+        d = 106 if vertical else 62
+        default = [
+            Camera(
+                target=target, preset="Tracking shot", position=(d * .74, -d, 6 if ground else 14),
+                end_position=(d * .36, -d, 2 if ground else 6), offset=(2, 0, 1.2),
+                focal_length_mm=47, lag=.08,
+            ),
+            Camera(
+                target=target, preset="Aerial", position=(-d * .38, -d, 24),
+                end_position=(-d * .55, -d, 34), offset=(2, 0, 1),
+                focal_length_mm=39, lag=.08,
+            ),
+        ]
     elif env == "road":
         d = 16 if vertical else 10
         default = [

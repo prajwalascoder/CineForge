@@ -20,6 +20,12 @@ class Segment:
 
 def renderer_revision(scene: Scene, characters=()):
     """Invalidate affected image caches when the corresponding renderer changes."""
+    if scene.cinematic and (
+        scene.environment.preset in ("road", "airport", "desert", "mountains")
+        or (scene.film and (scene.film.rig == "natural" or scene.film.surfaces))
+        or scene.camera.compose or any(shot.camera.compose for shot in scene.shots)
+    ):
+        return 80
     if scene.environment.preset == "road" or any(
         o.asset_id == "vehicle" for o in scene.objects
     ):

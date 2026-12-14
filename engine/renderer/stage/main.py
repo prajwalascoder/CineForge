@@ -87,6 +87,8 @@ if cfg["backend"] == "GPU":
             break
         except TypeError:
             continue
+    else:
+        raise RuntimeError("No Cycles GPU available. Select CPU explicitly.")
 elif cfg["backend"] == "EEVEE":
     scene.render.engine = "BLENDER_EEVEE_NEXT"
     scene.eevee.taa_render_samples = cfg["samples"]
@@ -162,6 +164,16 @@ elif (
         channels(tree, coord.outputs["Normal"]),
         [(0, "060c22"), (0.43, "253967"), (0.51, "466282"), (1, "151e32")],
     )
+elif film and film["rig"] == "natural" and cfg["backend"] != "EEVEE":
+    # Nishita supplies sky radiance. A separate sun controls direct shadows.
+    dome = tree.nodes.new("ShaderNodeTexSky")
+    dome.sky_type = "NISHITA"
+    dome.sun_disc = False
+    dome.sun_elevation = math.atan2(5, math.hypot(4, 5))
+    dome.sun_rotation = math.atan2(4, -5)
+    dome.altitude = 120
+    dome.dust_density = 1.3
+    sky = dome.outputs["Color"]
 elif preset in ("Daylight", "Overcast"):
     sky = ramp(
         tree,
@@ -459,6 +471,7 @@ for i, (start, c) in enumerate(cuts):
     lens = c["focal_length_mm"]
     data = bpy.data.cameras.new(mode)
     data.lens = lens
+    data.sensor_width = c.get("sensor_mm", 36)
     data.clip_end = 20000
     data.clip_start = 0.025
     cam = add(f"{i + 1:02} {mode}", data)

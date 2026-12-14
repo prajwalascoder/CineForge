@@ -404,6 +404,13 @@
           "title": "Schema Version",
           "type": "string"
         },
+        "sensor_mm": {
+          "default": 36,
+          "maximum": 80,
+          "minimum": 8,
+          "title": "Sensor Mm",
+          "type": "number"
+        },
         "lag": {
           "default": 0,
           "maximum": 1,
@@ -1650,6 +1657,15 @@
           "const": "1.0",
           "default": "1.0",
           "title": "Schema Version",
+          "type": "string"
+        },
+        "fidelity": {
+          "default": "illustrative",
+          "enum": [
+            "illustrative",
+            "photorealistic"
+          ],
+          "title": "Fidelity",
           "type": "string"
         },
         "viewport": {

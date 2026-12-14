@@ -1,5 +1,6 @@
 """Preflight a proposal before it can enter the existing render queue."""
 
+import re
 import shutil
 from functools import lru_cache
 from time import perf_counter
@@ -7,6 +8,7 @@ from typing import get_args
 
 from pydantic import Field
 
+from engine.assets.fidelity import blockers, inspect_shots
 from engine.assets.intelligence import Need, environments, requirement
 from engine.assets.library import records
 from engine.assets.matching import adapt
@@ -62,6 +64,16 @@ def propose(brief: Brief, project_ids=(), notify=None):
         stage("Interpreting prompt")
         if brief.mode != "structured":
             output(brief)
+        if brief.quality == "production":
+            brief.settings.fidelity = "photorealistic"
+        if brief.mode == "offline":
+            fidelity_words = r"(?i)\b(?:photo[- ]?real(?:istic|ism)?|realistic|production[- ]quality)\b"
+            if re.search(fidelity_words, brief.prompt):
+                brief.settings.fidelity = "photorealistic"
+                brief.prompt = re.sub(fidelity_words, "", brief.prompt).strip()
+                if not brief.prompt:
+                    raise ValueError("Describe the subject and action for photorealistic production.")
+        strict = brief.settings.fidelity == "photorealistic"
         stage("Planning scenes")
         board, result.checks = interpret(brief)
         if board is None:
@@ -258,10 +270,11 @@ def propose(brief: Brief, project_ids=(), notify=None):
         started = perf_counter()
         available = list(records())
         stage("Resolving assets")
+        installed = {a.id: a for a in available}
         for entity, spec, operations in pending:
             need = needs[entity.id]
             asset, report = resolve(
-                entity, spec, operations, available, project_ids, need
+                entity, spec, operations, available, project_ids, need, strict=strict
             )
             result.checks.append(report)
             items[entity.id] = asset
@@ -292,6 +305,12 @@ def propose(brief: Brief, project_ids=(), notify=None):
                 for c in result.checks:
                     if c.subject == entity.id and c.state == "Requires asset":
                         c.state = "Ready"
+        if strict:
+            for beat in board.beats:
+                if beat.environment != "studio":
+                    issue(beat.id, f"Photorealistic {beat.environment} set needs review. Select illustration for a study.", "Requires implementation")
+            if brief.quality == "native" or settings.viewport:
+                issue("Renderer", "Choose full-detail Cycles for photorealistic delivery.")
         result.simulations = list(plan(board, issue, items))
         result.resolution_ms = round((perf_counter() - started) * 1000, 3)
         stage("Validating rigs and matching animations")
@@ -335,9 +354,20 @@ def propose(brief: Brief, project_ids=(), notify=None):
         )
         stage("Compiling timeline")
         project, changes = compile_board(board, settings, items, matched)
+        # Restore the reviewed metric size of directed studio imports.
+        if strict:
+            for scene in project.scenes:
+                for obj in scene.objects:
+                    if obj.asset_id in installed and scene.environment.preset == "studio":
+                        obj.scale /= installed[obj.asset_id].scale
+                        if not 0 < obj.scale <= 1000:
+                            raise ValueError("Recheck source units for " + obj.id)
         stage("Checking framing and render budget")
         result.complexity = assess(board, needs, settings, project)
-        for estimate in result.complexity:
+        for message in blockers(project, installed):
+            issue("Production review", message)
+        for estimate, scene in zip(result.complexity, project.scenes):
+            estimate["framing"] = inspect_shots(scene, settings, installed)
             if estimate["memory_blocked"]:
                 issue(
                     estimate["scene"],

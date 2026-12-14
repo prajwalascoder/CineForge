@@ -1,5 +1,7 @@
 # CineForge development
 
+- Read [PRODUCTION_QUALITY_STANDARD.md](PRODUCTION_QUALITY_STANDARD.md) before changing CineForge. Apply its visual, evidence, preflight and delivery requirements to every subject and workflow.
+
 - Before modifying files, run `git rev-parse --show-toplevel`, inspect branch, remotes and status, change to that root and verify `.cineforge-root`. Run `python scripts/check_repository_integrity.py` before and after every phase.
 - Inspect existing behavior and implementations before replacing anything. Extend the canonical application. Preserve working features and all user changes. Never overwrite a working module without reviewing it.
 - Never create a nested CineForge project, run scaffolding that duplicates the application, or duplicate frontend, backend or engine directories. Never initialize another Git repository without explicit authorization.

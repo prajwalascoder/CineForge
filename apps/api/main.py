@@ -519,11 +519,15 @@ def grade_asset(key: ID, review: QualityReview):
     if review.approved and (
         not rights(asset)
         or asset.missing
-        or review.quality not in ("hero", "midground")
+        or review.quality not in ("closeup", "hero", "midground", "background")
     ):
         raise HTTPException(
             422, "Approval requires a reviewed model and confirmed rights"
         )
+    if "redistribution" in review.model_fields_set:
+        asset.redistribution = review.redistribution
+    if "attribution" in review.model_fields_set:
+        asset.attribution = review.attribution
     asset.approved = review.approved
     asset.period = review.period
     asset.purpose = review.purpose

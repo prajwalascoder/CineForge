@@ -28,12 +28,12 @@ def ridges(desert, lod):
     for layer in range(3):
         vs = []
         fs = []
-        n = 110 if lod == "proxy" else 210
-        depth = 27
+        n = 132 if lod == "proxy" else 320
+        depth = 32 if lod == "proxy" else 64
         for j in range(depth):
             for i in range(n):
                 x = (i / (n - 1) - 0.5) * 6400 + 350
-                y = 310 + layer * 750 + j * 42
+                y = 310 + layer * 750 + j * 1092 / (depth - 1)
                 u = j / (depth - 1)
                 a = noise.fractal(
                     Vector((x / 410, y / 510, layer + 0.132)), 0.69, 2.24, 5
@@ -52,7 +52,7 @@ def ridges(desert, lod):
             if not desert
             else ["b67348", "cd936b", "e8b076"][layer]
         )
-        o = mesh("Folded range", vs, fs, mat(col, 0, 0.9, 0.03))
+        o = mesh("Folded range", vs, fs, mat(col, 0, 0.9, 0.03), smooth=True)
         o.data.materials.append(
             mat("e4e8e5" if not desert else "e4b884", 0, 0.83, 0.08)
         )
@@ -64,7 +64,46 @@ def ridges(desert, lod):
                 f.material_index = 1
 
 
-def terminal():
+def boarding_stand(x, facade, index, full):
+    """Fictional apron in metres. Keep service traffic behind the taxi line."""
+    white = mat("ced7d8", .21, .43, .65)
+    safety = mat("e0ab38", 0, .8, 4)
+    joint = mat("505358", 0, .85, 1.4)
+    y = facade - 21
+    box("Bridge gallery", (x, facade - 10, 5.4), (3.35, 21, 2.9), white)
+    box("Bridge roof", (x, facade - 10, 6.96), (3.62, 21, .25), steel)
+    for side in (-1, 1):
+        box("Glazing", (x + 1.7 * side, facade - 10, 5.55), (.09, 20, 1.3), glass)
+        box("Guide", (x + 14 * side, 78, .026), (.15, 18, .012), ivory)
+        if full:
+            for j in range(1, 11):
+                box("Transom", (x + 1.78 * side, facade - j * 2, 5.55), (.1, .11, 1.4), steel)
+    cyl("Rotunda", (x, y, 5.46), 2.25, 3.1, white, n=24)
+    cyl("Turntable", (x, y, 3.84), 2.32, .32, navy, n=24)
+    cyl("Hydraulic column", (x, y, 1.85), .63, 3.7, steel)
+    box("Bridge seal", (x, y - 2.1, 5.42), (3.45, 1, 3.13), navy)
+    box("Stand lead", (x, 56, .027), (.23, 25, .01), safety)
+    for j in range(3):
+        box("Stop mark", (x, 64 + j * 2, .033), (3.5, .19, .01), safety)
+    # Low baggage dollies with a tow tractor. Kit primitives share mesh data.
+    for j in range(4 if full else 2):
+        px, py = x + 9 + j * 3.5, 83 + 4 * (index % 3)
+        box("Dolly deck", (px, py, .51), (2.89, 1.54, .38), safety)
+        if not j:
+            box("Cab", (px - .55, py, 1.25), (1.21, 1.53, 1.22), white)
+            box("Cab window", (px - .55, py, 1.49), (1.25, 1.56, .61), glass)
+            box("Bonnet", (px + .75, py, .86), (1.14, 1.4, .41), white)
+        else:
+            box("Cargo bin", (px, py, 1.29), (2.44, 1.46, 1.2), steel)
+            box("Bin cover", (px, py - .74, 1.31), (2.22, .04, .93), teal)
+        for side in (-1, 1):
+            for dx in (-.91, .91):
+                cyl("Dolly wheel", (px + dx, py + .72 * side, .3), .285, .2, navy, rot=(pi / 2, 0, 0), n=12)
+    for j in range(-6, 7):
+        box("Expansion joint", (x + j * 8, 64, .017), (.038, 78, .003), joint)
+
+
+def terminal(full):
     concrete = mat("879399", 0.18, 0.78, 0.8)
     for x in range(-530, 1450, 105):
         y = random.randrange(119, 170)
@@ -75,6 +114,8 @@ def terminal():
         box("Cornice", (x, y - 18.3, h * 0.9), (87, 0.55, 0.48), teal)
         for i in range(-42, 43, 7):
             box("Mullion", (x + i, y - 18.32, h * 0.6), (0.29, 0.53, h * 0.63), steel)
+        if -360 <= x <= 640:
+            boarding_stand(x, y - 18, x // 105, full)
         for i in (-22, 16):
             box("HVAC", (x + i, y, h + 1), (6, 9, 1.9), steel)
             beam("Apron post", (x + i, 86, 0), (x + i, 86, 17), 0.167, steel)
@@ -91,7 +132,9 @@ def terminal():
 def strip():
     box("Apron", (400, 59, -0.04), (2750, 100, 0.11), mat("777571", 0, 0.74, 0.35))
     box("Runway", (350, 0, -0.08), (2450, 46, 0.21), mat("383f46", 0.07, 0.76, 0.54))
-    paint = mat("f4efdd", 0, 0.72)
+    paint = mat("f4efdd", 0, 0.72, 7.2)
+    for y in range(27, 105, 8):
+        box("Slab joint", (320, y, .017), (2150, .036, .003), mat("505358", 0, .85, 1.4))
     for side in (-1, 1):
         box("Shoulder", (350, 21 * side, 0.034), (2420, 0.34, 0.012), paint)
         for j in range(3):
@@ -176,9 +219,10 @@ def build(s, evaluate, fps, length, power, warm, cfg):
         (13000, 13000, 0.98),
         mat("93825d" if env != "desert" else "c39962", 0, 0.85, 0.21),
     )
-    ridges(env == "desert", cfg["lod"])
+    proxy = cfg["lod"] == "proxy" or (cfg["lod"] == "auto" and cfg["profile"] == "Preview")
+    ridges(env == "desert", "proxy" if proxy else "full")
     if env == "airport":
-        terminal()
+        terminal(cfg["lod"] == "full" or (cfg["lod"] == "auto" and cfg["profile"] != "Preview"))
         strip()
     if env == "road":
         weather = (s.get("film") or {}).get("weather")
@@ -188,6 +232,20 @@ def build(s, evaluate, fps, length, power, warm, cfg):
             mat("202f3b", 0.09, 0.19, 2.13) if wet else mat("455361", 0.05, 0.74, 1.1)
         )
         box("Pavement", (0, 0, -0.03), (3000, 9, 0.092), paving)
+        road_rng = random.Random(s["seed"] + 310)
+        for side in (-1, 1):
+            box("Gravel shoulder", (0, side * 5.16, -.01), (3000, 1.32, .04), mat("878276", 0, .91, 5.3))
+        for i in range(-35, 70):
+            x = i * 6.4
+            box("Roadside post", (x, 5.56, .39), (.13, .12, .8), steel)
+            box("Guard rail", (x + 3.2, 5.46, .64), (6.42, .13, .23), steel)
+            box("Reflective stud", (x, 5.37, .64), (.11, .04, .076), ivory)
+            if i % 4 == 0:
+                box("Repair seam", (x, 1.89, .017), (.041, 3.67, .002), mat("303435", 0, .8, 4))
+            for _ in range(2 if proxy else 6):
+                h = road_rng.uniform(.48, 1.8)
+                ball("Scrub", (x + road_rng.random() * 6, road_rng.uniform(8, 24), .32 * h),
+                     (.94 * h, .8 * h, .57 * h), mat(road_rng.choice(("536140", "44593c", "687045")), grain=4), n=12)
         # Preserve the travel lanes. Fresh snow collects on the shoulders.
         for side in (-1, 1):
             box("Edge stripe", (0, side * 3.93, 0.02), (3000, 0.12, 0.008), ivory)

@@ -73,6 +73,16 @@ def channels(tree, out, axis="Z"):
 
 
 @lru_cache(None)
+def texture_image(filename, data=False):
+    # Colour space belongs to the image datablock, not the texture node.
+    image = bpy.data.images.load(filename, check_existing=False)
+    image.colorspace_settings.name = "Non-Color" if data else "sRGB"
+    if not image.packed_file:
+        image.pack()
+    return image
+
+
+@lru_cache(None)
 def mat(
     color,
     metal=0,
@@ -123,14 +133,13 @@ def mat(
             bump.inputs["Distance"].default_value = 0.07 / max(1, abs(grain))
             t.links.new(noise.outputs[0], bump.inputs["Height"])
             t.links.new(bump.outputs[0], b["Normal"])
-        for filename in [texture, normal]:
+        for filename, is_normal in ((texture, False), (normal, True)):
             if not filename:
                 continue
             img = t.nodes.new("ShaderNodeTexImage")
-            img.image = bpy.data.images.load(filename, check_existing=True)
+            img.image = texture_image(filename, is_normal)
             t.links.new(v.outputs[0], img.inputs[0])
-            if filename == normal:
-                img.image.colorspace_settings.name = "Non-Color"
+            if is_normal:
                 mapping = t.nodes.new("ShaderNodeNormalMap")
                 t.links.new(img.outputs[0], mapping.inputs["Color"])
                 t.links.new(mapping.outputs[0], b["Normal"])

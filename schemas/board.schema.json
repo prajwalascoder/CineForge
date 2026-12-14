@@ -208,6 +208,13 @@
           "title": "Schema Version",
           "type": "string"
         },
+        "sensor_mm": {
+          "default": 36,
+          "maximum": 80,
+          "minimum": 8,
+          "title": "Sensor Mm",
+          "type": "number"
+        },
         "lag": {
           "default": 0,
           "maximum": 1,

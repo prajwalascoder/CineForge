@@ -26,7 +26,7 @@ SOURCES = {
 }
 
 
-def resolve(entity, spec, actions, assets, project_ids=(), need=None):
+def resolve(entity, spec, actions, assets, project_ids=(), need=None, strict=False):
     reasons = []
     choices = []
 
@@ -47,10 +47,17 @@ def resolve(entity, spec, actions, assets, project_ids=(), need=None):
         if (
             a.category != "model"
             or not a.polygons
-            or a.quality not in ("hero", "midground", "background")
+            or a.quality not in ("closeup", "hero", "midground", "background")
         ):
             reject(a, "Review model quality and mesh")
             continue
+        if strict:
+            from engine.assets.fidelity import model_gaps
+
+            gaps = model_gaps(a, "closeup" if need and need.detail == "hero" else "hero", 1024)
+            if gaps:
+                reject(a, ", ".join(gaps))
+                continue
         if not rights(a):
             reject(a, "Confirm source and commercial licence")
             continue
@@ -146,13 +153,15 @@ def resolve(entity, spec, actions, assets, project_ids=(), need=None):
             state="Ready",
             detail=f"{a.name} v{a.version} · {a.source} · {a.license} · {a.checksum}",
         )
-    if entity.geometry or spec.status == "Requires assets" or entity.dependencies:
+    if strict or entity.geometry or spec.status == "Requires assets" or entity.dependencies:
         if need:
             need.offers = providers.discover(entity.subject)
         why = (
             ", ".join(dict.fromkeys(reasons))
             or "Import and tag a compatible licensed asset"
         )
+        if strict:
+            why = "Photorealistic " + entity.subject + " needs reviewed production geometry. " + why
         if entity.kind == "animal":
             why = (
                 f"Missing verified {entity.subject} mesh, {need.rig if need else 'species'} rig and compatible swim cycle. "

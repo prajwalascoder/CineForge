@@ -7,6 +7,36 @@
       "title": "Schema Version",
       "type": "string"
     },
+    "redistribution": {
+      "default": "unknown",
+      "enum": [
+        "allowed",
+        "restricted",
+        "unknown"
+      ],
+      "title": "Redistribution",
+      "type": "string"
+    },
+    "geometry_issues": {
+      "default": [],
+      "items": {
+        "maxLength": 200000,
+        "type": "string"
+      },
+      "title": "Geometry Issues",
+      "type": "array"
+    },
+    "uv_status": {
+      "default": "unchecked",
+      "enum": [
+        "unchecked",
+        "valid",
+        "missing",
+        "degenerate"
+      ],
+      "title": "Uv Status",
+      "type": "string"
+    },
     "approved": {
       "default": false,
       "title": "Approved",
@@ -125,9 +155,11 @@
       "default": "unrated",
       "enum": [
         "placeholder",
+        "proxy",
         "background",
         "midground",
         "hero",
+        "closeup",
         "unrated"
       ],
       "title": "Quality",

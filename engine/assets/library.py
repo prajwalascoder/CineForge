@@ -358,7 +358,7 @@ def dependencies(project):
         if project.settings.profile in ("1080p", "1440p", "4K"):
             for k in [s.asset_id, *(o.asset_id for o in s.objects)]:
                 if k in ("cube", "sphere") or (
-                    k in files and files[k][0].quality == "placeholder"
+                    k in files and files[k][0].quality in ("placeholder", "proxy")
                 ):
                     raise ValueError(
                         f"Replace placeholder {k} with a reviewed asset before production"
@@ -464,4 +464,9 @@ def dependencies(project):
             for o in s.objects
         ):
             raise ValueError("Invalid model")
+    from engine.assets.fidelity import blockers
+
+    issue = next(blockers(project, {k: item[0] for k, item in files.items()}), None)
+    if issue:
+        raise ValueError(issue)
     return files

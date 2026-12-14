@@ -55,14 +55,14 @@ def choose(subject, offset, distance, camera, start, end, identity):
         "Close-up": 1.36,
     }.get(mode, 0.66)
     focal = camera["focal_length_mm"]
-    sensor = (
-        36 * min(scene.render.resolution_y / scene.render.resolution_x, 1)
-        if role == "actor"
-        else 36
-    )
+    long_edge = camera.get("sensor_mm", 36)
+    aspect = scene.render.resolution_x / scene.render.resolution_y
+    width = long_edge * min(1, aspect)
+    height = long_edge * min(1, 1 / aspect)
+    sensor = height if role == "actor" else width
     radius = span * focal / sensor / target_size
     views = []
-    for f in sorted({start, (start + end) // 2, end - 1}):
+    for f in sorted({start + round((end - start - 1) * i / 4) for i in range(5)}):
         scene.frame_set(f)
         views.append((f, subject.matrix_world.translation.copy()))
     direction = (views[-1][1] - views[0][1]).normalized()
@@ -106,12 +106,12 @@ def choose(subject, offset, distance, camera, start, end, identity):
                     / (sensor * (eye - center).length)
                 )
                 top = 0.5 - (probes[2] - eye).dot(up) * focal / (
-                    sensor * (probes[2] - eye).dot(forward)
+                    height * (probes[2] - eye).dot(forward)
                 )
                 if not near and (top < 0.015 or size > 1.16):
                     break
                 x = 0.5 + (center - eye).dot(right) * focal / (
-                    36 * (center - eye).dot(forward)
+                    width * (center - eye).dot(forward)
                 )
                 if not 0.13 < x < 0.87:
                     break

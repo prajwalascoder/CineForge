@@ -22,7 +22,7 @@ class Brief(Model):
     overrides: list[Literal["profile", "vertical", "fps", "style"]] = Field(
         default_factory=list
     )
-    quality: Literal["auto", "native", "cycles"] = "auto"
+    quality: Literal["auto", "native", "cycles", "production"] = "auto"
     settings: Settings = Field(default_factory=lambda: Settings.preset("Preview"))
 
 
@@ -232,6 +232,13 @@ def natural(brief):
                         detail="Choose one sea state per scene.",
                     )
                 )
+        if "aerial" in kinds and has("taxi|taxis|taxiing"):
+            unknown -= {"taxi", "taxiing", "taxis", "runway", "apron"}
+            if has("flies|flying|clouds?|climbs?|landing"):
+                gaps.append(Finding(
+                    subject=bid, state="Requires configuration",
+                    detail="Separate taxi and flight actions and supply a continuous takeoff path.",
+                ))
         if "motor" in kinds and has("explain|operates|works"):
             unknown -= {"explain", "how", "operates", "works"}
         if unknown:
@@ -498,6 +505,9 @@ def natural(brief):
                     height = {"aerial": 790 if has("clouds?") else 60, "rov": 1.72}.get(
                         kind, 0
                     )
+                    if kind == "aerial" and has("taxi|taxis|taxiing"):
+                        height = 3.525
+                        speed = 8
                     distance = duration * speed
                     pos = (-distance / 2, 0, height)
                     start = cursors.get(key, pos)

@@ -10,6 +10,8 @@ export function AssetReview({
   onSave: (a: Asset) => void;
 }) {
   const [quality, grade] = useState(asset.quality || "unrated");
+  const [attribution, credit] = useState(asset.attribution || "");
+  const [redistribution, share] = useState(asset.redistribution || "unknown");
   const [approved, approve] = useState(Boolean(asset.approved));
   const [period, era] = useState(asset.period || "");
   const [purpose, useFor] = useState(asset.purpose || "");
@@ -30,6 +32,9 @@ export function AssetReview({
           </>
         ) : null}
       </p>
+      {asset.category === "model" && (
+        <p>UVs · {asset.uv_status || "unchecked"} {asset.geometry_issues?.join(" · ")}</p>
+      )}
       <div className="directorOptions">
         <Field label="Quality review">
           <Select
@@ -37,12 +42,20 @@ export function AssetReview({
             options={[
               "unrated",
               "placeholder",
+              "proxy",
               "background",
               "midground",
               "hero",
+              "closeup",
             ]}
             onChange={grade}
           />
+        </Field>
+        <Field label="Attribution">
+          <input value={attribution} maxLength={1000} onChange={(e) => credit(e.target.value)} />
+        </Field>
+        <Field label="Redistribution">
+          <Select options={["unknown", "restricted", "allowed"]} value={redistribution} onChange={share} />
         </Field>
         <Field label="Period">
           <input
@@ -65,7 +78,7 @@ export function AssetReview({
           checked={approved}
           onChange={(e) => approve(e.target.checked)}
         />{" "}
-        Approve for production and close-ups
+        Approve at the selected detail tier
       </label>
       <button
         className="secondary"
@@ -78,6 +91,8 @@ export function AssetReview({
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({
                 quality,
+                attribution,
+                redistribution,
                 approved,
                 period,
                 purpose,

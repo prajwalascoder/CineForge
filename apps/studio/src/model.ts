@@ -1,5 +1,6 @@
 import { create } from "zustand";
 export type Settings = {
+  fidelity?: string;
   viewport?: boolean;
   profile: string;
   lod?: string;
@@ -121,6 +122,10 @@ export type Project = {
   }[];
 };
 export type Asset = {
+  geometry_issues?: string[];
+  uv_status?: string;
+  attribution?: string;
+  redistribution?: string;
   approved?: boolean;
   quality?: string;
   skeleton?: string;

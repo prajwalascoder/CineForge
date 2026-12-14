@@ -225,7 +225,7 @@ def rank(a, need, project, *, explicit=False):
         int(a.approved),
         int(a.id in project),
         score,
-        int(a.quality == "hero"),
+        {"closeup": 3, "hero": 2, "midground": 1}.get(a.quality, 0),
         a.version,
         a.id,
     )

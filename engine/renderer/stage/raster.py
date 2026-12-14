@@ -142,7 +142,9 @@ class Viewport:
             rig = 5
         if environment in ("valley", "settlement") and time_of_day == "sunrise":
             rig = 6
-        self.swell = scene.get("swell_wind") is not None or (
+        if film["rig"] == "natural":
+            rig = 8
+        self.swell = rig == 8 or scene.get("swell_wind") is not None or (
             environment == "road" and film.get("weather") in ("rain", "snow")
         )
         if self.swell:
@@ -156,7 +158,7 @@ class Viewport:
         self.motion_blur = motion_blur
         if self.estuary:
             rig = 7
-        self.distance = (4, 66, 7, 15, 8, 21, 66, 90)[rig]
+        self.distance = (4, 66, 7, 15, 8, 21, 66, 90, 66)[rig]
         lib.begin(rig, len(table), table.ctypes.data, len(lamps), lights.ctypes.data)
         if self.estuary:
             if not hasattr(lib, "assign_surface"):

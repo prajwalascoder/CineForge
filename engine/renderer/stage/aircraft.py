@@ -336,7 +336,7 @@ def build(root, sample, fps, length, obj, cfg):
         t = f / fps
         pos = sample("location", t, obj["position"])
         g = sample("gear", t)[0]
-        if last is not None and g < 0.05 and pos[2] <= 3.52 * obj["scale"]:
+        if last is not None and g < 0.05 and pos[2] <= 3.54 * obj["scale"]:
             angle += math.hypot(pos[0] - last[0], pos[1] - last[1]) / (
                 0.5 * obj["scale"]
             )

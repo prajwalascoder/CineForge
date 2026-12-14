@@ -69,6 +69,9 @@ def import_scene(path, holder, axis, imported=None):
     materials = set()
     for o in imported:
         if o.type == "MESH":
+            for source in o.data.materials:
+                if source:
+                    source["cineforge_source_material"] = True
             if not o.data.materials:
                 o.data.materials.append(mat("a6b2b7", 0.32, 0.42))
             materials.update(m.name for m in o.data.materials if m)
@@ -113,6 +116,32 @@ def inspect(input_path, out, thumb, axis):
         raise ValueError(
             "Remove external libraries, embedded scripts and drivers before importing"
         )
+    # Preserve source evidence before import_scene inserts preview materials.
+    meshes = {o.data for o in objs if o.type == "MESH" and o.data.polygons}
+    geometry_issues = []
+    uv_state = "valid" if meshes else "unchecked"
+    for data in sorted(meshes, key=lambda m: m.name):
+        if not data.materials or any(not m for m in data.materials):
+            geometry_issues.append(f"{data.name}: unassigned source material")
+        if any(p.area <= 1e-14 for p in data.polygons):
+            geometry_issues.append(f"{data.name}: zero-area faces")
+        if not data.uv_layers.active:
+            uv_state = "missing"
+        elif uv_state == "valid":
+            import numpy as np
+
+            uv = np.empty(len(data.loops) * 2, dtype=np.float32)
+            data.uv_layers.active.data.foreach_get("uv", uv)
+            data.calc_loop_triangles()
+            indices = np.empty(3 * len(data.loop_triangles), dtype=np.int32)
+            data.loop_triangles.foreach_get("loops", indices)
+            tri = uv.reshape(-1, 2)[indices.reshape(-1, 3)]
+            u = tri[:, 1] - tri[:, 0]
+            v = tri[:, 2] - tri[:, 0]
+            if not np.isfinite(uv).all() or (
+                abs(u[:, 0] * v[:, 1] - u[:, 1] * v[:, 0]) < 1e-12
+            ).any():
+                uv_state = "degenerate"
     skeleton_only = not any(o.type == "MESH" and o.data.vertices for o in objs)
     if skeleton_only:
         if not any(o.type == "ARMATURE" for o in objs) or not bpy.data.actions:
@@ -186,12 +215,14 @@ def inspect(input_path, out, thumb, axis):
             if m.node_tree
             for n in m.node_tree.nodes
         ),
+        "geometry_issues": geometry_issues[:50],
+        "uv_status": uv_state,
         "polygons": count,
         "texture_sizes": {
             im.name: list(im.size) for im in bpy.data.images if im.name in textures
         },
         "quality": "placeholder" if 0 < count <= 12 else "unrated",
-        "material_quality": "mapped"
+        "material_quality": "bare" if any("unassigned" in i for i in geometry_issues) else "mapped"
         if textures
         else "assigned"
         if materials

@@ -19,6 +19,7 @@ from kit import (
     ramp,
     scene,
     steel,
+    texture_image,
 )
 
 
@@ -165,6 +166,7 @@ def illuminate(cfg, power, env, fast):
             )
     else:
         pos, color, angle, energy, ambient = {
+            "natural": ((4, -5, 5), "fff4df", 0.018, 4.6, 0.32),
             "airfield": ((-5, 4, 2.4), "ffca94", 0.075, 5.3, 0.68),
             "sunset": ((-6, 4, 1.3), "ffb375", 0.054, 4, 0.55),
             "overcast": ((0, -1, 5), "e6eeff", 1.12, 1.6, 0.78),
@@ -339,7 +341,7 @@ def dress(env, fps, length):
 def finish_materials(cfg, job, roots):
     # Physical response in the opt-in branch. No ambient self-illumination.
     for m in list(bpy.data.materials):
-        if not m.use_nodes:
+        if m.get("cineforge_source_material") or not m.use_nodes:
             continue
         t = m.node_tree
         bs = t.nodes.get("Principled BSDF")
@@ -354,7 +356,7 @@ def finish_materials(cfg, job, roots):
             b["Coat Weight"].default_value = 0.7
             b["Metallic"].default_value = 0.19
             b["Transmission Weight"].default_value = 0.18
-        if b["Metallic"].default_value > 0.45:
+        if b["Metallic"].default_value > 0.45 and not b["Roughness"].is_linked:
             noise = t.nodes.new("ShaderNodeTexNoise")
             noise.inputs["Scale"].default_value = 120
             noise.inputs["Detail"].default_value = 2
@@ -406,6 +408,17 @@ def surface(spec, files):
     b = t.nodes["Principled BSDF"].inputs
     b["Emission Strength"].default_value = 0
     b["Transmission Weight"].default_value = spec["transmission"]
+    for k, label, default in (
+        ("ior", "IOR", 1.5),
+        ("opacity", "Alpha", 1),
+        ("anisotropy", "Anisotropic IOR Level", 0),
+        ("coat", "Coat Weight", 0),
+        ("subsurface", "Subsurface Weight", 0),
+        ("emission", "Emission Strength", 0),
+    ):
+        b[label].default_value = spec.get(k, default)
+    if spec.get("emission"):
+        m.cycles.emission_sampling = "AUTO"
     uv = t.nodes.new("ShaderNodeTexCoord")
     scale = t.nodes.new("ShaderNodeVectorMath")
     scale.operation = "SCALE"
@@ -414,17 +427,17 @@ def surface(spec, files):
     maps = {}
     for k, asset in spec["maps"].items():
         tex = t.nodes.new("ShaderNodeTexImage")
-        tex.image = bpy.data.images.load(files[asset], check_existing=True)
-        if k != "albedo":
-            tex.image.colorspace_settings.name = "Non-Color"
-        if not tex.image.packed_file:
-            tex.image.pack()
+        tex.image = texture_image(files[asset], k not in ("albedo", "emission"))
         t.links.new(scale.outputs[0], tex.inputs[0])
         maps[k] = tex.outputs[0]
     for k, label in [
         ("metallic", "Metallic"),
         ("roughness", "Roughness"),
         ("albedo", "Base Color"),
+        ("opacity", "Alpha"),
+        ("emission", "Emission Color"),
+        ("coat", "Coat Weight"),
+        ("transmission", "Transmission Weight"),
     ]:
         if k in maps:
             t.links.new(maps[k], b[label])
@@ -442,7 +455,13 @@ def surface(spec, files):
         nm = t.nodes.new("ShaderNodeNormalMap")
         t.links.new(maps["normal"], nm.inputs["Color"])
         normal = nm.outputs[0]
-    if "height" in maps:
+    if spec.get("displacement_m"):
+        displacement = t.nodes.new("ShaderNodeDisplacement")
+        displacement.inputs["Scale"].default_value = spec["displacement_m"]
+        t.links.new(maps["height"], displacement.inputs["Height"])
+        t.links.new(displacement.outputs[0], t.nodes["Material Output"].inputs["Displacement"])
+        m.displacement_method = "BOTH"
+    elif "height" in maps:
         bump = t.nodes.new("ShaderNodeBump")
         bump.inputs["Distance"].default_value = 0.005
         t.links.new(maps["height"], bump.inputs["Height"])
