@@ -280,6 +280,22 @@ def _register(stream, filename, license, source, tags, commercial_use, axis):
                     path.replace(existing)
                 else:
                     path.unlink()
+                if other.category == "model" and other.uv_status == "unchecked":
+                    # Refresh missing evidence without creating a second asset or
+                    # letting a duplicate upload change its rights or identity.
+                    validate_container(existing)
+                    thumb = LIB / (key + ".thumb.jpg")
+                    try:
+                        evidence = inspect_model(existing, thumb, other.up_axis)
+                    finally:
+                        thumb.unlink(missing_ok=True)
+                    other = Asset.model_validate({
+                        **other.model_dump(),
+                        "uv_status": evidence["uv_status"],
+                        "geometry_issues": evidence["geometry_issues"],
+                        "approved": False,
+                    })
+                    save(other)
                 return other
         a = inspect(
             path, key, Path(filename).stem, license, source, tags, commercial_use, axis

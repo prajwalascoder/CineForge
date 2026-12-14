@@ -43,3 +43,7 @@ Inspect the schema diff after regeneration and review browser playback at http:/
 ## Short CPU benchmark
 
 Run `python -m scripts.benchmark_phase7 scratch-outputs/daylight` to measure one continuous second per study. Add `--study road` to select one. This uses the original 720p settings with a fresh render around the first cut or midpoint. The output includes the exact request, editable Blender scene, timing report, MP4, review sheet and available stage telemetry. Timing covers rendering and encoding. It excludes planning and decoding for review. Run with an isolated CINEFORGE_HOME and a new output folder for comparable results.
+
+A main-branch push with `[render-check]` in the commit message opts into the daylight GitHub Actions job on the public repository. It uses the three original briefs, an isolated library and the verified Blender 4.5.3 Linux archive. Check the workflow for the seven-day daylight-studies artifact and small JPEG preview pairs in the render log. This opt-in check also builds the native helper, runs Blender tests and exercises Studio in headless Chrome before checking schema regeneration. Keep private reference frames, assets and projects local.
+
+Reimporting an identical legacy model with unchecked UVs reruns inspection and retains the original ID, rights and orientation. The old approval is cleared. Revisit quality review before using it for delivery.

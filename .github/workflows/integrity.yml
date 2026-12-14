@@ -31,7 +31,12 @@ jobs:
         with:
           python-version: '3.12'
       - run: python scripts/check_repository_integrity.py
-      - run: sudo apt-get update && sudo apt-get install -y ffmpeg libxi6 libxrender1 libxfixes3 libxkbcommon0 libgl1
+      - name: Check media dependencies
+        run: |
+          if ! command -v ffmpeg || ! command -v ffprobe; then
+            sudo apt-get update
+            sudo apt-get install -y ffmpeg
+          fi
       - run: python -m pip install -r requirements.txt
       - name: Install verified Blender LTS archive in runner temp
         working-directory: ${{ runner.temp }}
@@ -47,7 +52,7 @@ jobs:
       - name: Render daylight samples and verify frame timing
         env:
           CINEFORGE_HOME: ${{ runner.temp }}/runtime
-        run: python -m scripts.benchmark_phase7 scratch-outputs/daylight
+        run: python -m scripts.benchmark_phase7 scratch-outputs/daylight --preview-uri
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -55,3 +60,20 @@ jobs:
           path: scratch-outputs/daylight/
           if-no-files-found: warn
           retention-days: 7
+      - name: Build native preview helper and run Blender regressions
+        run: |
+          python -m scripts.build_viewport
+          python -m pytest -q
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Exercise the local Studio with headless Chrome
+        run: |
+          npm --prefix apps/studio ci
+          npm --prefix apps/studio run build
+          export CHROMIUM_BIN="$(command -v google-chrome)"
+          npm --prefix apps/studio run e2e
+      - name: Verify generated contracts
+        run: |
+          python -m scripts.contracts --schemas-only
+          git diff --exit-code -- schemas

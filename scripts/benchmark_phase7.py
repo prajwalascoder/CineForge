@@ -1,10 +1,14 @@
 """Measure continuous full-detail daylight samples through the regular director."""
 
 import argparse
+import base64
+import io
 import json
 import shutil
 from pathlib import Path
 from time import perf_counter
+
+from PIL import Image
 
 from engine.assets.library import seed
 from engine.compositor.movie import render
@@ -17,7 +21,19 @@ from scripts.verify_phase7 import review
 STUDIES = ("airfield", "road", "rail")
 
 
-def benchmark(name, folder):
+def preview_uri(sheet):
+    """Small two-frame comparison for text-only CI reports."""
+    with Image.open(sheet) as image:
+        pair = Image.new("RGB", (960, 270))
+        for col, row in enumerate((1, 4)):
+            top = row * 312 + 4
+            pair.paste(image.crop((8, top, 488, top + 270)), (480 * col, 0))
+    output = io.BytesIO()
+    pair.save(output, format="JPEG", quality=78, optimize=True)
+    return "data:image/jpeg;base64," + base64.b64encode(output.getvalue()).decode("ascii")
+
+
+def benchmark(name, folder, preview=False):
     brief = Brief.model_validate_json(
         (config.ROOT / "templates" / "phase7" / f"{name}.json").read_bytes()
     )
@@ -66,6 +82,8 @@ def benchmark(name, folder):
         backend=settings.backend, render_and_encode_seconds=round(elapsed, 3),
         cached_frames=hits, fidelity=settings.fidelity,
     )
+    if preview:
+        print("Study preview", name, preview_uri(dest / "review.jpg"), flush=True)
     print(json.dumps(result), flush=True)
     return result
 
@@ -74,6 +92,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", type=Path)
     parser.add_argument("--study", choices=STUDIES)
+    parser.add_argument("--preview-uri", action="store_true", help="Include small JPEG pairs in stdout")
     args = parser.parse_args()
     if not config.BLENDER:
         parser.error("Install Blender 4.5 LTS or set BLENDER_BIN.")
@@ -81,7 +100,7 @@ if __name__ == "__main__":
     machine = config.capabilities()
     print(json.dumps(machine), flush=True)
     studies = [args.study] if args.study else STUDIES
-    results = [benchmark(name, args.folder) for name in studies]
+    results = [benchmark(name, args.folder, args.preview_uri) for name in studies]
     (args.folder / "benchmark.json").write_text(
         json.dumps(dict(machine=machine, results=results), indent=2), encoding="utf8"
     )
