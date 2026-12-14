@@ -59,3 +59,9 @@ Reimporting an identical legacy model with unchecked UVs reruns inspection and r
 | Rail | 36–59 | 433.132 s |
 
 I inspected two decoded frames per sample. The aircraft stays readable through the angle change and the cast shadow is visible. The terminal lacks close-range detail and the range looks angular. The road shoulder has useful depth cues, but the shrubs read as balls and a foreground post partially covers a wheel. The train is legible against the slope, but the trees read as stacked cones. These observations prompted linked branching vegetation, gentler rail ridges and removal of a second sun from daylight valleys. The opt-in CI check uses a shorter four-frame range after this expensive run. Neither sample length establishes motion quality for the complete journey. No reference screenshots were available.
+
+### Foliage review
+
+[Run 49329385680](https://github.com/prajwalascoder/CineForge/actions/runs/49329385680) at 54f71a7 passed 202 Python, four Studio and 12 browser tests, builds and contracts. The four-frame Cycles ranges took 98.147 s for airfield, 91.509 s for road and 97.508 s for rail, including encoding and cold setup. These timings cannot be compared directly to the 24-frame totals.
+
+The new rail silhouettes break up the straight treeline and the scrub reads as foliage. The road's sparse distant spruce variant still appeared prominently against the sky. Full detail now extends across that visible belt. The procedurally shaded terrain, windows and terminal remain simplified. Continue to treat these as illustrative test scenes.

@@ -82,8 +82,8 @@ def evergreen(seed, shrub, full):
     for i in range(count):
         u = i / count
         a = i * 2.399963 + rng.uniform(-.28, .28)
-        z = (.04 + .83 * u) if shrub else (.17 + .82 * u)
-        size = (.81 if shrub else .246) * (1 - u) ** (.43 if shrub else .72)
+        z = (.04 + .83 * u) if shrub else (.12 + .87 * u)
+        size = (.81 if shrub else .271) * (1 - u) ** (.43 if shrub else .72)
         radius = size * rng.uniform(.65, 1.2)
         rise = (.43 - .24 * u if shrub else -.074 + .09 * u) * rng.uniform(.6, 1.3)
         tone = 1 + int(rng.random() < .62) + int(u > .4 and rng.random() < .38)
@@ -102,10 +102,10 @@ def evergreen(seed, shrub, full):
     return plant
 
 
-def stand(rng, positions, shrub=False, full=False):
+def stand(rng, positions, shrub=False, full=False, detail_depth=16):
     variants = {}
     for x, y, height in positions:
-        close = full and y < 16
+        close = full and y < detail_depth
         key = close, rng.randrange(5)
         if key in variants:
             tree = add("Heath" if shrub else "Spruce", variants[key])

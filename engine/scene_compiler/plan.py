@@ -25,7 +25,7 @@ def renderer_revision(scene: Scene, characters=()):
         or (scene.film and (scene.film.rig == "natural" or scene.film.surfaces))
         or scene.camera.compose or any(shot.camera.compose for shot in scene.shots)
     ):
-        return 81
+        return 82
     if scene.environment.preset == "road" or any(
         o.asset_id == "vehicle" for o in scene.objects
     ):

@@ -81,7 +81,7 @@ def assess(board, needs, settings, project):
             or (settings.lod == "auto" and settings.profile == "Preview")
             else 150000,
             "airport": 110000 if proxy else 250000,
-            "road": 145000 if proxy else 610000,
+            "road": 145000 if proxy else 995000,
             "valley": 155000 if proxy else 860000,
             "settlement": 59000 if proxy else 250000,
             "underwater": 18000,

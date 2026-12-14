@@ -256,7 +256,9 @@ def build(s, evaluate, fps, length, power, warm, cfg):
             (road_rng.uniform(-220, 440), road_rng.uniform(20, 76), road_rng.uniform(5, 13))
             for _ in range(110 if proxy else 260)
         )
-        list(stand(road_rng, pines))
+        # The low tracking lens sees the whole belt against the sky. Even at
+        # 76 m the tallest trees project to more than 200 pixels at 720p.
+        list(stand(road_rng, pines, full=not proxy, detail_depth=80))
         # Preserve the travel lanes. Fresh snow collects on the shoulders.
         for side in (-1, 1):
             box("Edge stripe", (0, side * 3.93, 0.02), (3000, 0.12, 0.008), ivory)
