@@ -127,6 +127,7 @@ type Request = {
     vertical: boolean;
     fps: number;
     samples: number;
+    lod?: "auto" | "proxy" | "full";
   };
   overrides: string[];
 };

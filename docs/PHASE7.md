@@ -39,3 +39,7 @@ python -m uvicorn apps.api.main:app --host 127.0.0.1 --port 3000
 ```
 
 Inspect the schema diff after regeneration and review browser playback at http://127.0.0.1:3000. Blender runs in the background.
+
+## Short CPU benchmark
+
+Run `python -m scripts.benchmark_phase7 scratch-outputs/daylight` to measure one continuous second per study. Add `--study road` to select one. This uses the original 720p settings with a fresh render around the first cut or midpoint. The output includes the exact request, editable Blender scene, timing report, MP4, review sheet and available stage telemetry. Timing covers rendering and encoding. It excludes planning and decoding for review. Run with an isolated CINEFORGE_HOME and a new output folder for comparable results.
