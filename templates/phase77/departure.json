@@ -1,0 +1,4 @@
+{
+ "prompt": "0–10 seconds — Aerial airport establishing shot with apron traffic.\n10–20 seconds — Passenger aircraft taxis in daylight.\n20–30 seconds — Baggage handling worker guides bags on a conveyor.\n30–42 seconds — 4 passengers walk through boarding with wheeled luggage.\n42–52 seconds — Passengers seated in an aircraft cabin.\n52–60 seconds — Flat route map from London to Rome.",
+ "duration":60,"preview_denoise":false,"quality":"cycles","settings":{"profile":"Preview","fps":12,"backend":"CPU","samples":2}
+}

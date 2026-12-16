@@ -232,6 +232,25 @@ class World(Model):
                         p[2] for p in left
                     ):
                         continue
+                    # The swept paths of a queue can overlap without two travellers
+                    # occupying the same point. A leading +X walker starts no later,
+                    # finishes together and covers at least as much distance. Reserve
+                    # another stride for nonlinear footfall timing.
+                    if len(left) == len(right) == 2 and e.action == other.action in (
+                        "walk",
+                        "drive",
+                    ):
+                        if (
+                            left[0][1:] == left[1][1:]
+                            and right[0][1:] == right[1][1:]
+                            and e.start >= other.start
+                            and e.end == other.end
+                            and 0 < left[1][0] - left[0][0] <= right[1][0] - right[0][0]
+                            and right[0][0] - left[0][0]
+                            >= clearance + (1 if e.action == "walk" else 5)
+                            and (e.action == "walk" or not e.start)
+                        ):
+                            continue
                     if (
                         LineString([p[:2] for p in left]).distance(
                             LineString([p[:2] for p in right])

@@ -16,6 +16,7 @@ from engine.director.screenplay import layout
 
 
 class Brief(Model):
+    preview_denoise: bool = True
     world: WorldRequest | None = Field(None, exclude_if=lambda v: v is None)
     mode: Literal["offline", "structured", "provider"] = "offline"
     prompt: str = Field(min_length=1, max_length=100000)
@@ -842,5 +843,7 @@ def interpret(brief):
         return from_provider(brief.prompt), []
     from engine.assets.modelling import world_board
 
-    board = world_board(brief)
+    from engine.director.transit import travel_board
+
+    board = travel_board(brief) or world_board(brief)
     return (board, []) if board else natural(brief)

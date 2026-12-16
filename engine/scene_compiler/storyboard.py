@@ -97,6 +97,20 @@ def stage(beat, items, world, after, paths, actions, settings, scene):
             contact_material=actor.physics.contact_material,
             mass_kg=actor.physics.mass if actor.physics.mode == "rigid" else None,
         )
+        if actor.kind == "human":
+            obj.interaction = {
+                "concourse": "roller",
+                "sorting": "guide",
+                "cabin": "seated",
+            }.get(beat.environment)
+            if obj.interaction == "seated":
+                seat = beat.subjects.index(actor.id)
+                obj.position = (-(seat // 2) * 1.04, 0.69 * (-1) ** seat, 0)
+        if obj.asset_id == "cf_route_line":
+            scene["route"] = beat.route
+            if not all(actor.metadata.get(k) for k in ("from", "to")):
+                raise ValueError("Label both endpoints of the route.")
+            scene["labels"] = [actor.metadata["from"], actor.metadata["to"]]
         objects.append(obj)
         if fitted:
             # Immersion keys the root and hand in the same water-space frame.
@@ -237,6 +251,8 @@ def stage(beat, items, world, after, paths, actions, settings, scene):
         and beat.weather == "clear"
         and beat.time_of_day in ("day", None)
     )
+    if env == "boulevard":
+        natural = True
     if natural:
         rig = "natural"
     scene["direction"].graphics = graphics
@@ -315,6 +331,27 @@ def compile_board(board, settings, assets, matched=None, model_plan=None):
                 char.persona.trousers = "#50382c"
                 char.persona.accessories = []
                 char.coat = ("#80402b", "#34534b", "#856538")[index % 3]
+            if e.subject == "baggage handler":
+                char.persona.collection = "industrial"
+                char.persona.accessories = ["badge", "helmet"]
+                char.coat = "#d48330"
+                char.height = 1.8
+            if e.subject == "boarding traveller":
+                char.coat = (
+                    "#15736d",
+                    "#c6884a",
+                    "#384763",
+                    "#8e4557",
+                    "#69573b",
+                    "#515c43",
+                    "#465867",
+                    "#754950",
+                )[index % 8]
+                char.persona.accessories = ["watch"]
+                char.height = 1.67 + 0.035 * (index % 6)
+                char.persona.collection = ("casual", "jacket", "business", "formal")[
+                    index % 4
+                ]
             actors.append(char)
             assets[e.id] = char.id
     ocean = Swell()

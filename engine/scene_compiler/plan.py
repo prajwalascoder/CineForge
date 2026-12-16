@@ -20,6 +20,18 @@ class Segment:
 
 def renderer_revision(scene: Scene, characters=()):
     """Invalidate affected image caches when the corresponding renderer changes."""
+    if any(o.interaction == "roller" for o in scene.objects):
+        return 91
+    if scene.environment.preset in (
+        "sorting",
+        "concourse",
+        "cabin",
+        "chartroom",
+        "boulevard",
+    ):
+        return 90
+    if any(o.asset_id == "aircraft" and o.travel_m for o in scene.objects):
+        return 89
     if any(o.performance == "lift" or o.staged_case is not None for o in scene.objects):
         return 88
     if scene.environment.preset == "cave":
@@ -140,6 +152,7 @@ def compile_plan(request: Render):
                 data = s.model_dump(
                     mode="json",
                     exclude={
+                        "decisions",
                         "voice",
                         "trim",
                         "sources",
@@ -149,7 +162,7 @@ def compile_plan(request: Render):
                         "scene_id",
                     },
                 )
-                if s.template != "chart":
+                if s.template != "chart" and s.environment.preset != "chartroom":
                     for key in ("chart", "values", "labels"):
                         data.pop(key)
                 if not p.settings.subtitles:

@@ -1,0 +1,36 @@
+{
+  "schema_version": "1.0",
+  "project": "Departure",
+  "classification": "Illustrative, fictional operation",
+  "historical_sources": [],
+  "external_motion_capture": [],
+  "third_party_models": [],
+  "assets": [
+    {
+      "ids": ["cf_belt", "concourse", "sorting", "cabin", "boulevard", "carry-on", "checked baggage", "cf_route_line"],
+      "source": ["engine/renderer/stage/transit.py", "engine/renderer/stage/structures.py", "engine/director/transit.py"],
+      "licence": "Original CineForge geometry and animation. Project owner controls distribution.",
+      "commercial_use": "No third-party model restrictions identified"
+    },
+    {
+      "ids": ["atlas", "aircraft", "vehicle", "airport"],
+      "source": ["engine/renderer/stage/atlas.py", "engine/renderer/stage/human.py", "engine/renderer/stage/aircraft.py", "engine/renderer/stage/ground.py", "assets/phase4-licences.json"],
+      "licence": "Existing CineForge procedural studies. Project owner controls distribution.",
+      "commercial_use": "No third-party model restrictions identified"
+    },
+    {
+      "ids": ["land"],
+      "source": ["assets/builtin/land.geojson", "https://github.com/nvkelso/natural-earth-vector/releases/tag/v5.1.2"],
+      "licence": "Public domain",
+      "commercial_use": "allowed",
+      "redistribution": "allowed",
+      "attribution": "Made with Natural Earth. 1:110m land, generalized coastlines. Terrain tint and city-to-city curve are illustrative."
+    },
+    {
+      "ids": ["editorial lettering"],
+      "source": ["assets/DejaVu-LICENSE"],
+      "licence": "DejaVu Fonts. Retain bundled notices for font redistribution.",
+      "commercial_use": "allowed"
+    }
+  ]
+}

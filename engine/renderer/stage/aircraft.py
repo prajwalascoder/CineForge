@@ -330,7 +330,7 @@ def build(root, sample, fps, length, obj, cfg):
         )
     ball("Beacon", (-0.3, 0, 1.986), (0.122, 0.13, 0.098), amber, root)
     gears = [bogie(root, x, y) for x, y in [(11.32, 0), (-2.49, 2.68), (-2.49, -2.68)]]
-    angle = 0.0
+    angle = obj.get("travel_m", 0) / (0.5 * obj["scale"])
     last = None
     for f in range(length):
         t = f / fps

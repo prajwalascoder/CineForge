@@ -1,5 +1,17 @@
 # CineForge capabilities
 
+## 7.7 · limited to illustrative studies
+
+| Capability | Working path | Boundary |
+| --- | --- | --- |
+| Directed travel | Timed natural-language cues, multiple metric sets, street traffic, flat route | Controlled vocabulary and eight city names. No surveyed airport, real operations or historical reconstruction. |
+| Performance | Calibrated belt inspection, rolling cases, ordered walkers and seated head gestures | Existing faceless Atlas rig. No new mocap or facial system. No arbitrary crossing crowds. |
+| Continuity and edit | Linked boundary checks, clock, cut markers, reference pins, review decisions and range regeneration | A scene edit invalidates its cache. Changed environments and offscreen interactions need review. |
+| Evidence | Blender readback, decoded video checks, bounded framing and noise retry | Proxy measurements cannot establish realism or guarantee absence of intersections. |
+| Handoff | Local BLEND, JPEG-derived PNG and ProRes, linear Blender EXR, H.264, CSV and JSON | No native Resolve timeline or automatic source-footage camera solve. |
+
+[Commands and limitations](docs/PHASE77.md) · [Measured evidence](docs/PHASE77_RESULTS.md)
+
 ## 7.6 corrective work · pending owner review
 
 | Area | Working scope | Remaining acceptance work |

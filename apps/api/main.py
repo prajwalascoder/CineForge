@@ -221,6 +221,17 @@ def screen_test(req: ScreenTest):
 
 @app.get("/api/studies/{key}")
 def study(key: ID):
+    if key == "departure":
+        result = propose(
+            Brief.model_validate_json(
+                (ROOT / "templates/phase77/departure.json").read_bytes()
+            )
+        )
+        if result.project is None:
+            raise ValueError(
+                "Departure requires Cycles and the installed study assets. Check director readiness."
+            )
+        return result.project
     if key == "file07":
         project = case()
         project.settings.viewport = (
@@ -363,6 +374,8 @@ def plan_story(story: Story):
 
 @app.post("/api/review")
 def review(project: Project):
+    from engine.director.cuts import manifest
+
     # Return small manifests, keeping all encoded frames on disk.
     samples = 3 if any(s.environment.preset == "cave" for s in project.scenes) else 2
     project.settings = project.settings.model_copy(update={
@@ -371,8 +384,10 @@ def review(project: Project):
         "fidelity": "illustrative",
     })
     notes = continuity(project)
+    segments = compile_plan(Render(project=project))[0]
+    evidence = manifest(project, segments)
     rows = []
-    for seg in compile_plan(Render(project=project))[0]:
+    for seg in segments:
         path = DATA / "render_cache" / seg.key
         complete = path.is_dir() and all(
             (path / f"{i:07}.jpg").is_file() for i in range(seg.length)
@@ -391,7 +406,9 @@ def review(project: Project):
                 "key": seg.key if complete else None,
                 "frames": seg.length,
                 "eye": eyes,
-                "warnings": notes[seg.scene.scene_id],
+                "warnings": notes[seg.scene.scene_id]
+                + evidence[seg.scene.scene_id]["warnings"],
+                "cuts": evidence[seg.scene.scene_id]["cuts"],
             }
         )
     return rows

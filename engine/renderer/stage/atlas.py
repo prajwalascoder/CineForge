@@ -321,7 +321,7 @@ def file_pose(document, t, f, root, pelvis, weight, lift, read):
     return loc, document.rotation_euler.to_matrix()
 
 
-def solve(side, shoulder, elbow, wrist, hand, target, amount, typing):
+def solve(side, shoulder, elbow, wrist, hand, target, amount, typing, *, pole_hint=None):
     """Wrist blending followed by a two-link solve with a low, lateral elbow pole."""
     a, b = 0.319, 0.279
     q = hand.to_quaternion()
@@ -335,8 +335,11 @@ def solve(side, shoulder, elbow, wrist, hand, target, amount, typing):
     dist = min(0.5975, max(0.085, delta.length))
     wrist = shoulder + axis * dist
     x = (a * a - b * b + dist * dist) / (2 * dist)
-    pole = (
-        (elbow - shoulder).normalized().lerp(Vector((-0.48, side * 0.45, -0.9)), amount)
+    # Pulling a suitcase puts the forearm almost parallel to the downward
+    # reach pole. A rearward pole keeps the elbow on the same side as the
+    # shoulder passes over the grip. Other actions retain their original pole.
+    pole = (elbow - shoulder).normalized().lerp(
+        Vector(pole_hint if pole_hint is not None else (-0.48, side * 0.45, -0.9)), amount
     )
     elbow = (
         shoulder

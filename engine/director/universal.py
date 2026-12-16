@@ -100,7 +100,16 @@ def propose(brief: Brief, project_ids=(), notify=None):
         result.world = modelling.prepare(brief, board)
         models = {o.id: o for o in result.world.objects} if result.world else {}
         cave = any(b.environment == "cave" for b in board.beats)
-        if cave:
+        travel = any(
+            b.environment in ("concourse", "cabin", "sorting", "chartroom", "boulevard")
+            for b in board.beats
+        )
+        if travel and brief.settings.backend == "EEVEE":
+            issue(
+                "Renderer",
+                "Choose Cycles for travel interiors, streets and route charts.",
+            )
+        if cave or travel:
             result.native = False
         if cave and (brief.quality == "native" or brief.settings.backend == "EEVEE"):
             issue("Renderer", "Choose Cycles for the underwater passage.")
@@ -387,6 +396,10 @@ def propose(brief: Brief, project_ids=(), notify=None):
         )
         stage("Compiling timeline")
         project, changes = compile_board(board, settings, items, matched, result.world)
+        if settings.profile == "Preview" and not brief.preview_denoise:
+            for scene in project.scenes:
+                if scene.film:
+                    scene.film.denoise = False
         # Restore the reviewed metric size of directed studio imports.
         if strict:
             for scene in project.scenes:

@@ -13,6 +13,8 @@ from engine.renderer.stage.recipes import RECIPES, parameters
 
 PROCEDURAL = frozenset(RECIPES) | frozenset(
     {
+        "cf_belt",
+        "cf_route_line",
         "cf_planet",
         "cf_star",
         "cf_moon",

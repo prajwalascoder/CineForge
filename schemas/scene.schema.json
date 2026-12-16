@@ -460,6 +460,59 @@
       "title": "Cue",
       "type": "object"
     },
+    "CutDecision": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "default": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "reference_time": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Reference Time",
+          "type": "number"
+        },
+        "digest": {
+          "maxLength": 200000,
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Digest",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "Draft",
+            "Needs improvement",
+            "Approved",
+            "Final rendered"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "reference": {
+          "anyOf": [
+            {
+              "maxLength": 200000,
+              "pattern": "^[A-Za-z0-9_-]{1,80}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reference"
+        }
+      },
+      "required": [
+        "digest",
+        "status"
+      ],
+      "title": "CutDecision",
+      "type": "object"
+    },
     "Direction": {
       "additionalProperties": false,
       "properties": {
@@ -612,6 +665,11 @@
         "preset": {
           "default": "mountains",
           "enum": [
+            "concourse",
+            "sorting",
+            "cabin",
+            "chartroom",
+            "boulevard",
             "cave",
             "district",
             "exhibit",
@@ -1621,6 +1679,23 @@
           "title": "Schema Version",
           "type": "string"
         },
+        "interaction": {
+          "anyOf": [
+            {
+              "enum": [
+                "roller",
+                "guide",
+                "seated"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Interaction"
+        },
         "staged_case": {
           "anyOf": [
             {
@@ -2521,6 +2596,19 @@
       "default": "1.0",
       "title": "Schema Version",
       "type": "string"
+    },
+    "decisions": {
+      "maxProperties": 2000,
+      "patternProperties": {
+        "^[A-Za-z0-9_-]{1,80}$": {
+          "$ref": "#/$defs/CutDecision"
+        }
+      },
+      "propertyNames": {
+        "maxLength": 200000
+      },
+      "title": "Decisions",
+      "type": "object"
     },
     "world": {
       "anyOf": [

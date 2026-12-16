@@ -1,3 +1,4 @@
+import { FrameStudy } from "./FrameStudy";
 import { Cast } from "./Cast";
 import { useEffect, useState } from "react";
 import {
@@ -16,10 +17,22 @@ import {
   show,
   useStore,
   type Project,
+  type Decision,
+  type Camera,
 } from "./model";
 import { Select } from "./ui";
 
+type Cut = Decision & {
+  id: string;
+  first: number;
+  stop: number;
+  index: number;
+  clock: number;
+  camera: Camera;
+  actions: string[];
+};
 type Row = {
+  cuts: Cut[];
   id: string;
   key: string | null;
   frames: number;
@@ -68,6 +81,40 @@ export function Review() {
   );
   const row = rows.find((r) => r.id === s.scene_id);
   const total = row?.frames || 1;
+  const cut = row?.cuts?.find((c) => c.first <= frame && frame < c.stop);
+  const reference = assets.find((a) => a.id === cut?.reference);
+  function decide(
+    c: Cut,
+    status: string,
+    key = c.reference,
+    time = key === c.reference ? c.reference_time : 0,
+  ) {
+    patch({
+      decisions: {
+        ...s.decisions,
+        [c.id]: {
+          status,
+          reference: key,
+          reference_time: time,
+          digest: c.digest,
+        },
+      },
+      direction: s.direction,
+    });
+  }
+  function adjust(c: Cut, camera: Camera) {
+    if (c.index < 0) patch({ camera });
+    else
+      patch({
+        shots: s.shots.map((a, i) => (i === c.index ? { ...a, camera } : a)),
+      });
+  }
+  function duplicate(c: Cut) {
+    const start = Math.floor((c.first + c.stop) / 2) / 12;
+    const shots = s.shots.slice();
+    shots.splice(c.index + 1, 0, { start, camera: { ...c.camera } });
+    patch({ shots });
+  }
   useEffect(() => {
     let active = true;
     const tid = setTimeout(
@@ -98,7 +145,7 @@ export function Review() {
     const timer = setInterval(() => seek((f) => (f + 1) % total), 1000 / 12);
     return () => clearInterval(timer);
   }, [playing, total]);
-  async function render(refresh: boolean) {
+  async function render(refresh: boolean, range?: Cut) {
     try {
       await flush();
       await api("jobs", {
@@ -113,18 +160,19 @@ export function Review() {
         },
         scene_id: s.scene_id,
         refresh,
+        ...(range && { first: range.first, last: range.stop - 1 }),
       });
       page("Renders");
     } catch (e) {
       notify(e);
     }
   }
-  async function load(file?: File) {
+  async function load(file?: File, study = "northwell") {
     try {
       await flush();
       const project = file
         ? await api<Project>("story", JSON.parse(await file.text()))
-        : await api<Project>("studies/northwell");
+        : await api<Project>("studies/" + study);
       loadProject(await api("projects", { ...project, id: id(), revision: 0 }));
       page("Review");
     } catch (e) {
@@ -140,6 +188,12 @@ export function Review() {
         </button>
         <button className="secondary" onClick={() => load()}>
           Open Northwell rescue
+        </button>
+        <button
+          className="secondary"
+          onClick={() => load(undefined, "departure")}
+        >
+          Open Departure study
         </button>
         <label className="secondary">
           Plan story JSON
@@ -199,19 +253,57 @@ export function Review() {
         <div className="stack">
           <small>{s.chapter || "SHOT " + (i + 1)}</small>
           <h2>{s.purpose || s.title}</h2>
-          <div className="screening">
-            {row?.key ? (
-              <img
-                alt="Shot preview"
-                src={
-                  "/api/frames/" + row.key + "/" + Math.min(frame, total - 1)
-                }
+          {s.cinematic && (
+            <div
+              className="row"
+              style={{ overflowX: "auto" }}
+              aria-label="Camera timeline"
+            >
+              {row?.cuts?.map((c, k) => (
+                <button
+                  key={c.id}
+                  className={c === cut ? "primary" : "secondary"}
+                  style={{ flexGrow: c.stop - c.first, whiteSpace: "nowrap" }}
+                  onClick={() => {
+                    run(false);
+                    seek(c.first);
+                  }}
+                >
+                  {k + 1} · {c.camera.preset} ·{" "}
+                  {((c.stop - c.first) / 12).toFixed(1)} s
+                </button>
+              ))}
+            </div>
+          )}
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: reference ? "1fr 1fr" : "1fr",
+              gap: 8,
+            }}
+          >
+            {reference && cut && (
+              <FrameStudy
+                key={s.scene_id + ":" + cut.id + ":" + reference.id}
+                asset={reference}
+                at={cut.reference_time || 0}
+                onPin={(t) => decide(cut, "Draft", reference.id, t)}
               />
-            ) : (
-              <button className="primary" onClick={() => render(false)}>
-                Render shot preview
-              </button>
             )}
+            <div className="screening">
+              {row?.key ? (
+                <img
+                  alt="Shot preview"
+                  src={
+                    "/api/frames/" + row.key + "/" + Math.min(frame, total - 1)
+                  }
+                />
+              ) : (
+                <button className="primary" onClick={() => render(false)}>
+                  Render shot preview
+                </button>
+              )}
+            </div>
           </div>
           <div className="row">
             <button
@@ -287,10 +379,87 @@ export function Review() {
               </small>
             </>
           )}
+          {s.cinematic && cut && (
+            <>
+              <b>Camera cut · {cut.status}</b>
+              <small>
+                World {cut.clock.toFixed(2)} s · Preview frames {cut.first}–
+                {cut.stop - 1}
+              </small>
+              <small>{cut.actions.join(" / ") || dir?.action}</small>
+              <Select
+                label="Cut decision"
+                value={cut.status}
+                options={[
+                  "Draft",
+                  "Needs improvement",
+                  "Approved",
+                  "Final rendered",
+                ]}
+                onChange={(v) => decide(cut, v)}
+              />
+              <select
+                className="textinput"
+                aria-label="Cut reference"
+                value={cut.reference || ""}
+                onChange={(e) => decide(cut, "Draft", e.target.value || null)}
+              >
+                <option value="">Compare with local media</option>
+                {assets
+                  .filter((a) => ["photo", "video"].includes(a.category))
+                  .map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {a.name}
+                    </option>
+                  ))}
+              </select>
+              <label>
+                Lens · {cut.camera.focal_length_mm} mm
+                <input
+                  type="range"
+                  min="18"
+                  max="120"
+                  aria-label="Cut lens"
+                  value={cut.camera.focal_length_mm}
+                  onChange={(e) =>
+                    adjust(cut, {
+                      ...cut.camera,
+                      focal_length_mm: Number(e.target.value),
+                    })
+                  }
+                />
+              </label>
+              {cut.camera.position && cut.camera.end_position && (
+                <button
+                  className="secondary"
+                  onClick={() =>
+                    adjust(cut, {
+                      ...cut.camera,
+                      end_position: cut.camera.end_position!.map(
+                        (v, k) => (v + cut.camera.position![k]) / 2,
+                      ),
+                    })
+                  }
+                >
+                  Halve camera travel
+                </button>
+              )}
+              <button
+                className="secondary"
+                onClick={() => duplicate(cut)}
+                disabled={cut.stop - cut.first < 2}
+              >
+                Split with same camera
+              </button>
+              <button className="secondary" onClick={() => render(true, cut)}>
+                Regenerate cut
+              </button>
+            </>
+          )}
           <b>Camera and light</b>
           <small>
-            {s.camera.preset} · {s.camera.focal_length_mm} mm ·{" "}
-            {s.lighting.preset}
+            {(cut?.camera || s.camera).preset} ·{" "}
+            {(cut?.camera || s.camera).focal_length_mm} mm · {s.lighting.preset}
           </small>
           {row?.eye.length ? (
             <>

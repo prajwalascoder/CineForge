@@ -1,5 +1,7 @@
 # CineForge Studio
 
+**Phase 7.7 is an illustrative animation study.** Open Review → Open Departure study to plan a one-minute airport sequence. See [workflow and commands](docs/PHASE77.md), [audit](docs/PHASE77_AUDIT.md) and [benchmark results](docs/PHASE77_RESULTS.md). Production approval and Phase 8 remain on hold.
+
 **Phase 7.6 remains under visual review.** The owner rejected the previous character and environment results. See the [quality recovery report and startup steps](docs/PHASE76.md), [benchmark evidence](docs/PHASE76_TESTS.md), [asset review and production gates](docs/PHASE76_GATES.md) and [offline material guide](docs/PHASE76_MATERIALS.md). The supplied work is illustrative. Phase 8 remains on hold.
 
 CineForge is an offline-first documentary editor and render engine. This version is an early working release for a single editor on a trusted machine. It can turn a script and assets into a playable MP4. The Meridian studies include a rigged investigator, a passenger aircraft and an exploded fan assembly. See [verified progress and limits](DEVELOPMENT_STATUS.md) and [the cinematic renderer guide](docs/PHASE2.md).

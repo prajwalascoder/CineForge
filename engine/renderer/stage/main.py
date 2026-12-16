@@ -247,7 +247,19 @@ warm = {
     "Volumetric": "d3e3ff",
 }.get(preset, "eff8ff")
 stage("Preparing materials")
-if env == "cave":
+if env in ("concourse", "sorting", "cabin", "chartroom", "boulevard"):
+    import transit
+
+    if env == "cabin":
+        transit.cabin()
+    elif env == "boulevard":
+        transit.street(s["seed"])
+    elif env != "chartroom":
+        transit.station(env)
+    if env != "boulevard":
+        transit.set_lighting(env, power, cfg["profile"] == "Preview")
+        scene.cycles.use_denoising = film["denoise"] if film else not fast
+elif env == "cave":
     import karst
 
     if fast and cfg["samples"] >= 3:
@@ -346,7 +358,16 @@ if film:
                 mat("413b32"),
             )
         box("Record tab", (0.737, -0.167, 0.828), (0.009, 0.072, 0.002), mat("b85c39"))
-    if env not in ("estuary", "cave", "district", "exhibit"):
+    if env not in (
+        "estuary",
+        "cave",
+        "district",
+        "exhibit",
+        "concourse",
+        "sorting",
+        "cabin",
+        "chartroom",
+    ):
         optics.illuminate(film, power, env, fast)
     stage("Preparing simulations")
     optics.particles(film, fps, length, cfg["world_start"], s, evaluate)
@@ -381,7 +402,11 @@ for obj in s["objects"]:
                 attr = "location" if channel == "location" else "rotation_euler"
                 setattr(root, attr, sample(channel, f / fps))
                 key(root, f, attr)
-    if obj.get("performance"):
+    if asset == "cf_belt":
+        defaults[oid] = transit.belt(root, fps, length)
+    elif asset == "cf_route_line":
+        defaults[oid] = transit.chart(root, s, length)
+    elif obj.get("performance"):
         import performance
 
         defaults[oid] = performance.build(
@@ -419,6 +444,8 @@ for obj in s["objects"]:
         import human
 
         defaults[oid] = human.build(root, obj, job, sample, fps, length, evaluate)
+        if obj.get("interaction") == "roller":
+            transit.roller(root, obj, sample, fps, length)
     elif asset in job["models"]:
         import imports
 

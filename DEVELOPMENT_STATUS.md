@@ -1,5 +1,13 @@
 # CineForge Studio development status
 
+## 16 December 2026 · Phase 7.7 animation and continuity study, incomplete
+
+The [intake audit](docs/PHASE77_AUDIT.md) separates the combined Phase 7.5 and 7.6 baseline on main from this work. The offline director, world compiler, Atlas rigs, Cycles stage, Studio review and FFmpeg path now support the [Departure study](docs/PHASE77.md). Use Review → Open Departure study. A camera interval can be split, reviewed, compared with a pinned local frame and regenerated. Editing the scene invalidates its previous cut receipts. The handoff includes editable scenes, local time ranges, contact and motion reports, markers and provenance.
+
+The [render record](docs/PHASE77_RESULTS.md) covers a 60-second fictional airport preview with six cuts, 720 frames at 640 × 360 and 12 fps, plus five one-second cross-genre probes. This was an offline CPU render. A baggage framing retry and a separate rolling-luggage elbow correction are documented. The review included sampled frames, decoded video and measurements from the animated Blender files. No studio-quality sign-off has been given.
+
+**Phase 8 stays on hold.** Detailed licensed hero assets, natural motion and crowd choreography, complete interactions across sets, robust reference matching, general shot continuity, high-quality environmental detail, production renders and human approval remain open. Do not use the illustrative airport study as archival or production evidence.
+
 ## 15 December 2026 · Phase 7.6 quality recovery, incomplete
 
 **The owner rejected the Phase 7.5 visuals. Phase 8 is on hold.** The [picture and motion review](docs/PHASE76.md) distinguishes the saved 20-second edit from the shorter benchmarks. The original diver had no deforming skeleton. The vegetation relied on one repeated plant design and the scene lacked image maps. The original unoccupied flood surface matched all four samples in the revised environment checks.

@@ -64,7 +64,14 @@ export type Direction = {
   links: string[];
   graphics: { text: string; start: number; end: number }[];
 };
+export type Decision = {
+  digest: string;
+  status: string;
+  reference?: string | null;
+  reference_time?: number;
+};
 export type Scene = {
+  decisions?: Record<string, Decision>;
   world?: unknown;
   film?: { surfaces?: Record<string, unknown> } | null;
   direction?: Direction | null;
@@ -105,7 +112,12 @@ export type Scene = {
   transition: string;
   overlay: string;
   objects: Thing[];
-  shots: { duration?: number | null; start: number; camera: Camera }[];
+  shots: {
+    id?: string;
+    duration?: number | null;
+    start: number;
+    camera: Camera;
+  }[];
   route: number[][];
   theme: string;
   values: number[];
@@ -283,8 +295,18 @@ export const sizes: Record<string, string> = {
   "4K": "3840 × 2160",
 };
 export const needsCycles = (p: Project) =>
-  p.scenes.some((s) => s.environment.preset === "cave");
-export const previewSamples = (p: Project) => (needsCycles(p) ? 3 : 2);
+  p.scenes.some((s) =>
+    [
+      "cave",
+      "sorting",
+      "concourse",
+      "cabin",
+      "chartroom",
+      "boulevard",
+    ].includes(s.environment.preset),
+  );
+export const previewSamples = (p: Project) =>
+  p.scenes.some((s) => s.environment.preset === "cave") ? 3 : 2;
 export function previewDefaults(p: Project): Partial<Settings> {
   return {
     samples: previewSamples(p),
@@ -591,6 +613,7 @@ export function patch(change: Partial<Scene>, index = sceneIndex()) {
         return notify("Allow at least one frame per camera cut.");
       change.shots = shots.map((sh, i) => ({
         ...sh,
+        id: sh.id || id(),
         duration: (shots[i + 1]?.start ?? duration) - sh.start,
       }));
     }

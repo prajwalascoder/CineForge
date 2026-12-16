@@ -836,6 +836,11 @@
         "preset": {
           "default": "mountains",
           "enum": [
+            "concourse",
+            "sorting",
+            "cabin",
+            "chartroom",
+            "boulevard",
             "cave",
             "district",
             "exhibit",
@@ -1392,6 +1397,23 @@
           "default": "1.0",
           "title": "Schema Version",
           "type": "string"
+        },
+        "interaction": {
+          "anyOf": [
+            {
+              "enum": [
+                "roller",
+                "guide",
+                "seated"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Interaction"
         },
         "staged_case": {
           "anyOf": [

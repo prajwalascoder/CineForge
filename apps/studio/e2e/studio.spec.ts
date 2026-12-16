@@ -282,7 +282,10 @@ test("Preview and export a silent MP4 within Generate", async ({ page }) => {
 test("Cancel an active Blender render and resume completed frames", async ({
   page,
 }) => {
-  test.setTimeout(140000);
+  // CPU workers can spend over a minute finishing and encoding all 60
+  // frames. Keep the cancellation, resumption and reuse assertions intact.
+  const renderBudget = process.env.CINEFORGE_SLOW_CPU === "1" ? 180000 : 65000;
+  test.setTimeout(75000 + renderBudget);
   await page.goto("/");
   const button = (name: string) =>
     page.getByRole("button", { name, exact: true });
@@ -301,7 +304,7 @@ test("Cancel an active Blender render and resume completed frames", async ({
   });
   await button("Resume").click();
   await expect(page.getByLabel("Generated video")).toBeVisible({
-    timeout: 65000,
+    timeout: renderBudget,
   });
   await expect(page.locator(".job")).toContainText(/[1-9]\d* reused/);
 });

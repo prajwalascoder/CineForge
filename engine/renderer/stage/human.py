@@ -608,6 +608,15 @@ def build(root, obj, job, sample, fps, length, evaluate=None):
             if k == "wave":
                 wave = weight
         # Shift into the work station after clearing the chair.
+        activity = obj.get("interaction")
+        if activity == "seated":
+            seated = 1.0
+            phase_offset = obj["position"][0] * 3 + obj["position"][1] * 2
+            gaze += 0.28 * sin(t * 0.87 + phase_offset)
+            lean += 0.065 + 0.043 * sin(1.3 * t + phase_offset)
+        if activity == "guide":
+            gaze = -0.32 + 0.49 * smooth(t * fps / length)
+            lean = 0.19 * reach
         side_step = sample("location", t, origin)
         # The feet take alternating lateral steps when an actor moves across the set.
         for tr in job["scene"]["tracks"]:
@@ -823,7 +832,25 @@ def build(root, obj, job, sample, fps, length, evaluate=None):
                 lower = upper @ rotation("X", wave * (2.18 + 0.29 * sin(t * 6)))
             wrist = elbow + lower @ Vector((0, 0, -0.279))
             hand = lower @ rotation("Y", 0.16 * seated)
-            if profile and (grasp or typing):
+            contact_grip = 0
+            if side == -1 and activity in ("roller", "guide"):
+                if activity == "roller":
+                    local = Vector((-0.079, -0.45, 0.945))
+                    contact_grip = 1
+                else:
+                    from transit import transport
+
+                    u = f / length
+                    contact_grip = smooth((u - 0.265) / 0.115) * smooth(
+                        (0.705 - u) / 0.115
+                    )
+                    local = Vector((0.38, transport(t, length / fps) - 0.07, 0.986))
+                if contact_grip:
+                    elbow, wrist, upper, lower, hand = atlas.solve(
+                        side, shoulder, elbow, wrist, hand, local, contact_grip, 0,
+                        pole_hint=(-1, -0.46, -0.11) if activity == "roller" else None,
+                    )
+            elif profile and (grasp or typing):
                 if typing:
                     target = Vector(
                         (0.841, side * 0.109, 0.847 + 0.009 * sin(18 * t + side))
@@ -861,7 +888,7 @@ def build(root, obj, job, sample, fps, length, evaluate=None):
             ]:
                 deforms[k + tag] = pose(h, r, bones[k + tag][0])
             if profile:
-                atlas.extra(deforms, bones, tag, side, grasp, t)
+                atlas.extra(deforms, bones, tag, side, max(grasp, contact_grip), t)
         for name, (_, _, parent) in bones.items():
             pb = rig.pose.bones[name]
             parent_matrix = deforms[parent].inverted() if parent else Matrix.Identity(4)

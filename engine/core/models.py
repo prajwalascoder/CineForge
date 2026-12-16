@@ -353,6 +353,9 @@ class Simulation(Model):
 
 
 class Object(Model):
+    interaction: Literal["roller", "guide", "seated"] | None = Field(
+        None, exclude_if=lambda v: v is None
+    )
     staged_case: Vec | None = Field(None, exclude_if=lambda v: v is None)
     performance: Literal["inspect", "stride", "lift", "swim"] | None = Field(
         None, exclude_if=lambda v: v is None
@@ -455,6 +458,11 @@ class Environment(Model):
     water_entry: WaterEntry | None = Field(None, exclude_if=lambda v: v is None)
 
     preset: Literal[
+        "concourse",
+        "sorting",
+        "cabin",
+        "chartroom",
+        "boulevard",
         "cave",
         "district",
         "exhibit",
@@ -646,7 +654,17 @@ class Film(Model):
     surfaces: dict[ID, Surface] = {}
 
 
+class CutDecision(Model):
+    reference_time: float = Field(0, ge=0, exclude_if=lambda v: v == 0)
+    digest: str = Field(pattern=r"^[a-f0-9]{64}$")
+    status: Literal["Draft", "Needs improvement", "Approved", "Final rendered"]
+    reference: ID | None = None
+
+
 class Scene(Model):
+    decisions: dict[ID, CutDecision] = Field(
+        default_factory=dict, max_length=2000, exclude_if=lambda v: not v
+    )
     world: WorldPlan | None = Field(None, exclude_if=lambda v: v is None)
     simulation: Simulation | None = Field(None, exclude_if=lambda v: v is None)
     film: Film | None = Field(None, exclude_if=lambda x: x is None)
@@ -778,6 +796,55 @@ class Scene(Model):
                         raise ValueError(
                             "A replacement must pin the reviewed library model."
                         )
+        for obj in self.objects:
+            if obj.interaction == "roller" and not any(
+                a.target == obj.id and a.kind == "walk" and a.distance > 0
+                for a in self.actions
+            ):
+                raise ValueError("Wheeled baggage needs a walking action.")
+            if obj.interaction == "guide" and (
+                obj.position != (0, 0, 0)
+                or any(obj.rotation)
+                or obj.scale != 1
+                or not any(
+                    b.asset_id == "cf_belt"
+                    and b.position == (0.52, 0, 0.63)
+                    and not any(b.rotation)
+                    and b.scale == 1
+                    for b in self.objects
+                )
+                or not any(
+                    a.target == obj.id and a.kind == "reach" for a in self.actions
+                )
+            ):
+                raise ValueError(
+                    "Replan the handler and belt together for calibrated contact."
+                )
+            required_set = {"cf_belt": "sorting", "cf_route_line": "chartroom"}.get(
+                obj.asset_id
+            )
+            if required_set and (
+                not self.cinematic or self.environment.preset != required_set
+            ):
+                raise ValueError("Specialist geometry needs its matching stage")
+            if obj.asset_id == "cf_route_line" and (
+                len(self.route) != 2
+                or len(self.labels) != 2
+                or self.route[0] == self.route[1]
+                or any(abs(x) > 180 or abs(y) > 85 for x, y in self.route)
+            ):
+                raise ValueError("Provide two valid named route points")
+            if obj.interaction and (
+                not self.film
+                or obj.clip_id
+                or self.environment.preset
+                != {"roller": "concourse", "guide": "sorting", "seated": "cabin"}[
+                    obj.interaction
+                ]
+            ):
+                raise ValueError(
+                    "The selected interaction needs its calibrated stage and Atlas controls"
+                )
         if self.simulation:
             modules = self.simulation.modules
             if ("gravity" in modules) != any(
@@ -1218,6 +1285,12 @@ class Project(Model):
         ]:
             if len(keys) != len(set(keys)):
                 raise ValueError("IDs must be unique")
+        if any(
+            s.environment.preset
+            in ("concourse", "cabin", "sorting", "chartroom", "boulevard")
+            for s in self.scenes
+        ) and (self.settings.viewport or self.settings.backend == "EEVEE"):
+            raise ValueError("Travel environments require Cycles.")
         if any(s.environment.preset == "cave" for s in self.scenes) and (
             self.settings.viewport or self.settings.backend == "EEVEE"
         ):
@@ -1254,6 +1327,10 @@ class Project(Model):
                     if o.asset_id in {"character", *[c.id for c in self.characters]}
                 }
                 for o in scene.objects:
+                    if o.interaction and not any(
+                        c.id == o.asset_id and c.persona for c in self.characters
+                    ):
+                        raise ValueError("The interaction requires an Atlas actor")
                     if o.motion and not o.clip_id:
                         raise ValueError("Motion options need an animation asset")
                     advanced = any(g.target == o.id for g in scene.gestures) or any(

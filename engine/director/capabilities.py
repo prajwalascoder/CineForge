@@ -83,7 +83,7 @@ def register(key, kind, names, verbs, asset, limits, status="Experimental", **kw
 register(
     "atlas",
     "human",
-    "human|engineer|scientist|person|inhabitant|villager",
+    "human|engineer|scientist|person|inhabitant|villager|boarding traveller|baggage handler",
     "walk run stand point look nod look_down wave listen sit rise reach pickup read carry type turn",
     "atlas",
     "Stylized Atlas adults. Seated contacts and pickup need the calibrated office.",
@@ -298,4 +298,23 @@ register(
     "",
     "cf_survey",
     "Invisible camera anchor for a flooded karst survey.",
+)
+
+register(
+    "luggage_belt",
+    "machine",
+    "luggage conveyor",
+    "convey",
+    "cf_belt",
+    "Straight conveyor with a matched right-hand contact window.",
+    "Partial",
+)
+register(
+    "cartography",
+    "object",
+    "route line",
+    "trace",
+    "cf_route_line",
+    "Animated Natural Earth vector land and illustrative city link.",
+    "Partial",
 )
