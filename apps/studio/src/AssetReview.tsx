@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { api, set, notify, type Asset } from "./model";
+import { api, set, notify, productionLabels, type Asset } from "./model";
 import { Field, Select } from "./ui";
 
 export function AssetReview({
@@ -7,7 +7,7 @@ export function AssetReview({
   onSave,
 }: {
   asset: Asset;
-  onSave: (a: Asset) => void;
+  onSave?: (a: Asset) => void;
 }) {
   const [quality, grade] = useState(asset.quality || "unrated");
   const [attribution, credit] = useState(asset.attribution || "");
@@ -16,6 +16,12 @@ export function AssetReview({
   const [period, era] = useState(asset.period || "");
   const [purpose, useFor] = useState(asset.purpose || "");
   const [busy, save] = useState(false);
+  const [status, classify] = useState(asset.production_class || "preview");
+  const [origin, setOrigin] = useState(asset.origin || "local");
+  const [note, record] = useState(asset.production_note || "");
+  const [inspected, confirm] = useState(false);
+  const blocked = ["placeholder", "rejected"].includes(status);
+  const proxy = asset.generation?.parameters.detail === 0;
   return (
     <div className="stack">
       <p>
@@ -32,30 +38,141 @@ export function AssetReview({
           </>
         ) : null}
       </p>
+      {asset.skin_audit?.status && (
+        <details className="generatedDetails">
+          <summary>
+            Skin check · {asset.skin_audit.status} · {asset.bones?.length} bones
+          </summary>
+          <p>
+            {Object.entries(asset.skin_audit)
+              .filter(([key]) => key !== "status")
+              .map(([key, value]) => key.replaceAll("_", " ") + " " + value)
+              .join(" · ")}
+          </p>
+          <p>Shape keys · {asset.shape_keys?.join(", ") || "None reported"}</p>
+          <p>
+            Inspect joints, face, fingers, clothing and ground contact in motion
+            before approving.
+          </p>
+        </details>
+      )}
       {asset.category === "model" && (
-        <p>UVs · {asset.uv_status || "unchecked"} {asset.geometry_issues?.join(" · ")}</p>
+        <p>
+          Dimensions ·{" "}
+          {asset.dimensions.map((d) => Number(d.toPrecision(5))).join(" × ")}{" "}
+          {asset.generation ? "m" : "source units"}
+          <br />
+          UVs · {asset.uv_status || "unchecked"}{" "}
+          {asset.geometry_issues?.join(" · ")}
+        </p>
+      )}
+      {asset.generation && (
+        <details className="generatedDetails">
+          <summary>Generation record · {asset.generation.generator}</summary>
+          <p>
+            Model v{asset.version} · recipe v{asset.generation.version} ·{" "}
+            {asset.generation.attempts} build attempts ·{" "}
+            {asset.processing_seconds} s
+          </p>
+          <p>
+            {asset.generation.open_edges} open edges · {asset.generation.color}{" "}
+            · {asset.generation.references.length} linked studies
+          </p>
+          {asset.generation.repairs.map((item, i) => (
+            <p key={i}>{item}</p>
+          ))}
+          {asset.generation.provenance.map((item, i) => (
+            <p key={i}>{item}</p>
+          ))}
+          <p>
+            {Object.entries(asset.generation.parameters)
+              .map(([key, v]) => key + " " + v)
+              .join(" · ")}
+          </p>
+          {asset.generation.previous && (
+            <p>Previous model · {asset.generation.previous}</p>
+          )}
+          {asset.generation.references.map((id) => (
+            <p key={id}>Reference · {id}</p>
+          ))}
+          {asset.generation.warnings.map((w, i) => (
+            <p key={i} className="requirement unresolved">
+              {w}
+            </p>
+          ))}
+          <p>
+            Approval permits reuse at the chosen tier. Review rights, scale,
+            surfaces and silhouette. Production and historical sign-off require
+            further review.
+          </p>
+        </details>
+      )}
+      {proxy && (
+        <p className="requirement unresolved">
+          Proxy model. Regenerate at full detail before approving for reuse.
+        </p>
       )}
       <div className="directorOptions">
+        <Field label="Production class">
+          <Select
+            value={status}
+            options={Object.entries(productionLabels).filter(
+              ([key]) =>
+                !asset.generation || !["candidate", "approved"].includes(key),
+            )}
+            onChange={(value) => {
+              classify(value);
+              confirm(false);
+              if (["placeholder", "rejected"].includes(value)) approve(false);
+            }}
+          />
+        </Field>
+        {!asset.generation && (
+          <Field label="Asset origin">
+            <Select
+              value={origin}
+              options={[
+                ["local", "Local original"],
+                ["licensed", "Licensed external"],
+                ["scan", "Scan / photogrammetry"],
+                ["reconstruction", "Reference reconstruction"],
+              ]}
+              onChange={setOrigin}
+            />
+          </Field>
+        )}
         <Field label="Quality review">
           <Select
             value={quality}
-            options={[
-              "unrated",
-              "placeholder",
-              "proxy",
-              "background",
-              "midground",
-              "hero",
-              "closeup",
-            ]}
+            options={
+              proxy
+                ? ["unrated", "proxy"]
+                : [
+                    "unrated",
+                    "placeholder",
+                    "proxy",
+                    "background",
+                    "midground",
+                    "hero",
+                    "closeup",
+                  ]
+            }
             onChange={grade}
           />
         </Field>
         <Field label="Attribution">
-          <input value={attribution} maxLength={1000} onChange={(e) => credit(e.target.value)} />
+          <input
+            value={attribution}
+            maxLength={1000}
+            onChange={(e) => credit(e.target.value)}
+          />
         </Field>
         <Field label="Redistribution">
-          <Select options={["unknown", "restricted", "allowed"]} value={redistribution} onChange={share} />
+          <Select
+            options={["unknown", "restricted", "allowed"]}
+            value={redistribution}
+            onChange={share}
+          />
         </Field>
         <Field label="Period">
           <input
@@ -75,14 +192,37 @@ export function AssetReview({
       <label>
         <input
           type="checkbox"
+          disabled={proxy || blocked}
           checked={approved}
           onChange={(e) => approve(e.target.checked)}
         />{" "}
         Approve at the selected detail tier
       </label>
+      <Field label="Human inspection notes">
+        <textarea
+          maxLength={2000}
+          value={note}
+          placeholder="Record review evidence, defects or replacement needs."
+          onChange={(e) => record(e.target.value)}
+        />
+      </Field>
+      {status === "approved" && (
+        <label>
+          <input
+            type="checkbox"
+            checked={inspected}
+            onChange={(e) => confirm(e.target.checked)}
+          />{" "}
+          I inspected this exact file and approve it for production at this
+          tier. Shot review remains pending.
+        </label>
+      )}
       <button
         className="secondary"
-        disabled={busy}
+        disabled={
+          busy ||
+          (status === "approved" && (!approved || !inspected || !note.trim()))
+        }
         onClick={async () => {
           save(true);
           try {
@@ -90,6 +230,10 @@ export function AssetReview({
               method: "PUT",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({
+                production_class: status,
+                production_note: note,
+                origin,
+                inspected_checksum: inspected ? asset.checksum : "",
                 quality,
                 attribution,
                 redistribution,
@@ -103,7 +247,9 @@ export function AssetReview({
             const a = await r.json();
             if (!r.ok) throw Error(a.detail);
             set({ assets: await api("assets") });
-            onSave(a);
+            classify(a.production_class);
+            confirm(false);
+            onSave?.(a);
             notify("Asset review saved");
           } catch (e) {
             notify(e);

@@ -307,7 +307,8 @@ def test_explicit_identity_and_nested_dependencies(tmp_path, monkeypatch):
             checksum=library.sha(file),
             location=file.name,
             dimensions=[1, 1, 1],
-            polygons=10,
+            # Exercise nested rights, independently of tiny-mesh rejection.
+            polygons=1000 if i == 0 else 0,
             dependencies=chain[i + 1 : i + 2],
         )
         library.save(item)

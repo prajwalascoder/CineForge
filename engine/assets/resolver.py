@@ -1,7 +1,13 @@
 """Rank compatible installed objects. Explicit selections fail closed."""
 
 from engine.assets import library, providers
-from engine.assets.intelligence import rank, relevance, rights
+from engine.assets.intelligence import (
+    classification,
+    rank,
+    relevance,
+    rights,
+    source_priority,
+)
 from engine.core.semantic import Finding
 from engine.renderer.stage.recipes import RECIPES, parameters
 
@@ -17,6 +23,8 @@ PROCEDURAL = frozenset(RECIPES) | frozenset(
         "cf_wreck",
         "cf_sculpture",
         "cf_bearing",
+        "cf_diver",
+        "cf_survey",
     }
 )
 SOURCES = {
@@ -43,6 +51,9 @@ def resolve(entity, spec, actions, assets, project_ids=(), need=None, strict=Fal
             continue
         if not entity.geometry and relevance(a, entity.subject) < 90:
             reject(a, "Tag the exact subject before automatic use")
+            continue
+        if classification(a) in ("rejected", "placeholder"):
+            reject(a, f"Replace {classification(a)} asset")
             continue
         if (
             a.category != "model"
@@ -93,7 +104,7 @@ def resolve(entity, spec, actions, assets, project_ids=(), need=None, strict=Fal
         priority = (
             rank(a, need, project_ids, explicit=bool(entity.geometry))
             if need
-            else (a.approved, a.id in project_ids, a.quality == "hero", a.version, a.id)
+            else (a.approved, source_priority(a), a.id in project_ids, a.quality == "hero", a.version, a.id)
         )
         if not priority:
             reject(a, "Rig, physical dimensions or period mismatch")
@@ -115,6 +126,10 @@ def resolve(entity, spec, actions, assets, project_ids=(), need=None, strict=Fal
                 pending.extend(item.dependencies)
                 if not rights(item):
                     raise ValueError("Unconfirmed dependency rights " + key)
+                if classification(item) in ("rejected", "placeholder"):
+                    raise ValueError("Replace unsuitable dependency " + key)
+                if strict and item.category in ("model", "animation") and classification(item) != "approved":
+                    raise ValueError("Review production dependency " + key)
             if need:
                 need.alternatives.append(
                     {
@@ -122,6 +137,7 @@ def resolve(entity, spec, actions, assets, project_ids=(), need=None, strict=Fal
                         "name": a.name,
                         "approved": a.approved,
                         "quality": a.quality,
+                        "production_class": classification(a),
                         "score": score[2],
                         "project": a.id in project_ids,
                     }
@@ -135,6 +151,10 @@ def resolve(entity, spec, actions, assets, project_ids=(), need=None, strict=Fal
     if selected:
         a = selected
         if need:
+            need.production_class = classification(a)
+            need.origin = "generated" if a.generation else a.origin
+            need.commercial_use = a.commercial_use
+            need.redistribution = a.redistribution
             need.source, need.licence, need.checksum, need.attribution = (
                 a.source,
                 a.license,
@@ -146,7 +166,7 @@ def resolve(entity, spec, actions, assets, project_ids=(), need=None, strict=Fal
             need.evidence.append(
                 "Validated the explicitly selected model"
                 if entity.geometry
-                else "Ranked by production approval, project reuse, semantic fit, detail and version"
+                else "Ranked by review, provenance, semantic fit, project reuse, detail and version"
             )
         return a.id, Finding(
             subject=entity.id,
@@ -170,6 +190,8 @@ def resolve(entity, spec, actions, assets, project_ids=(), need=None, strict=Fal
         return None, Finding(subject=entity.id, state="Requires asset", detail=why)
     asset = spec.assets[0]
     if need:
+        need.production_class = "preview"
+        need.origin = "procedural"
         if asset in RECIPES:
             recipe = RECIPES[asset]
             need.parameters = parameters(asset, entity.metadata)
@@ -185,7 +207,7 @@ def resolve(entity, spec, actions, assets, project_ids=(), need=None, strict=Fal
     return asset, Finding(
         subject=entity.id,
         state="Ready",
-        detail=f"CineForge procedural · {asset} v1"
+        detail=f"CineForge procedural · {asset} v{RECIPES[asset].version if asset in RECIPES else 1}"
         + (
             " · skipped local match: " + ", ".join(dict.fromkeys(reasons))
             if reasons

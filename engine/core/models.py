@@ -3,6 +3,8 @@ from uuid import uuid4
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from engine.core.modelling import WorldPlan
+
 ID = Annotated[str, Field(pattern=r"^[A-Za-z0-9_-]{1,80}$")]
 Name = Annotated[str, Field(min_length=1, max_length=120)]
 Vec = tuple[float, float, float]
@@ -89,9 +91,8 @@ class Persona(Model):
     licence: Name = "Original project geometry"
 
 
-class MotionOptions(Model):
+class ClipPlayback(Model):
     action: Name | None = None
-    category: Literal["locomotion", "gesture", "performance", "idle"] = "performance"
     start: float = Field(0, ge=0)
     stop: float | None = Field(None, gt=0)
     speed: float = Field(1, ge=0.1, le=4)
@@ -109,6 +110,29 @@ class MotionOptions(Model):
         return self
 
 
+class MotionLayer(ClipPlayback):
+    """A full-body handoff or a bounded upper-body override. Time is in seconds."""
+    clip_id: ID
+    at: float = Field(ge=0, lt=1800)
+    body: Literal["full", "upper"] = "full"
+    duration: float | None = Field(None, gt=0, le=1800)
+    fade: float = Field(0.15, ge=0, le=3)
+
+    @model_validator(mode="after")
+    def valid_layer(self):
+        if self.body == "upper":
+            if self.duration is None or self.duration < 2 * self.fade:
+                raise ValueError("Allow time for both upper-body fades inside its duration.")
+        elif self.duration is not None or self.at <= 0:
+            raise ValueError("A full-body handoff starts after time zero and runs until the next handoff or shot end.")
+        return self
+
+
+class MotionOptions(ClipPlayback):
+    category: Literal["locomotion", "gesture", "performance", "idle"] = "performance"
+    layers: list[MotionLayer] = Field(default_factory=list, max_length=8, exclude_if=lambda x: not x)
+
+
 class Character(Model):
     persona: Persona | None = Field(None, exclude_if=lambda v: v is None)
     id: ID = Field(default_factory=uid)
@@ -124,6 +148,8 @@ class Character(Model):
 
 
 AssetTier = Literal["placeholder", "proxy", "background", "midground", "hero", "closeup", "unrated"]
+ProductionClass = Literal["placeholder", "preview", "candidate", "approved", "rejected"]
+AssetOrigin = Literal["local", "licensed", "scan", "reconstruction"]
 
 
 class QualityReview(Model):
@@ -137,7 +163,34 @@ class QualityReview(Model):
     rig_quality: Name
 
 
+class Generation(Model):
+    """A baked static instance, distinct from the recipe and from approval."""
+
+    generator: ID
+    version: int = Field(ge=1)
+    parameters: dict[ID, int]
+    color: Color
+    references: list[ID] = Field(max_length=12)
+    provenance: list[str]
+    attempts: int = Field(ge=1, le=2)
+    warnings: list[str]
+    repairs: list[str]
+    open_edges: int = Field(ge=0)
+    previous: ID | None = None
+    lineage: ID
+
+
 class Asset(Model):
+    # Tier approval permits illustrative reuse. Production review is separate.
+    production_class: ProductionClass = "preview"
+    origin: AssetOrigin = "local"
+    production_note: str = Field("", max_length=2000)
+    reviewed_checksum: str = ""
+    skin_audit: dict[str, int | float | str | bool] = Field(
+        default_factory=dict, exclude_if=lambda x: not x
+    )
+    shape_keys: list[str] = Field(default_factory=list, exclude_if=lambda x: not x)
+    generation: Generation | None = Field(None, exclude_if=lambda v: v is None)
     redistribution: Literal["allowed", "restricted", "unknown"] = "unknown"
     geometry_issues: list[str] = []
     uv_status: Literal["unchecked", "valid", "missing", "degenerate"] = "unchecked"
@@ -300,6 +353,10 @@ class Simulation(Model):
 
 
 class Object(Model):
+    staged_case: Vec | None = Field(None, exclude_if=lambda v: v is None)
+    performance: Literal["inspect", "stride", "lift", "swim"] | None = Field(
+        None, exclude_if=lambda v: v is None
+    )
     contact_material: Contact | None = Field(None, exclude_if=lambda v: v is None)
     wave_response: float | None = Field(
         None, ge=0, le=1, exclude_if=lambda v: v is None
@@ -312,6 +369,8 @@ class Object(Model):
     def check_generator(self):
         from engine.renderer.stage.recipes import RECIPES
 
+        if self.staged_case is not None and self.performance != "stride":
+            raise ValueError("A staged case requires a fitted approach.")
         if self.parameters:
             if self.asset_id not in RECIPES:
                 raise ValueError("Unsupported generator")
@@ -396,6 +455,9 @@ class Environment(Model):
     water_entry: WaterEntry | None = Field(None, exclude_if=lambda v: v is None)
 
     preset: Literal[
+        "cave",
+        "district",
+        "exhibit",
         "space",
         "underwater",
         "laboratory",
@@ -585,6 +647,7 @@ class Film(Model):
 
 
 class Scene(Model):
+    world: WorldPlan | None = Field(None, exclude_if=lambda v: v is None)
     simulation: Simulation | None = Field(None, exclude_if=lambda v: v is None)
     film: Film | None = Field(None, exclude_if=lambda x: x is None)
     projection: Projection | None = Field(None, exclude_if=lambda x: x is None)
@@ -643,6 +706,78 @@ class Scene(Model):
 
     @model_validator(mode="after")
     def check(self):
+        if self.environment.preset in ("cave", "district", "exhibit"):
+            if not self.world or self.classification != "Illustrative":
+                raise ValueError(
+                    "World generators require an illustrative modelling snapshot."
+                )
+            records = {o.id: o for o in self.world.objects}
+            if set(records) != {o.id for o in self.objects} or not records:
+                raise ValueError("World and scene must contain the same subjects.")
+            for obj in self.objects:
+                spec = records[obj.id]
+                if obj.asset_id != spec.asset_id:
+                    raise ValueError("Replan after changing a world asset.")
+                if self.environment.preset == "cave":
+                    if obj.performance:
+                        if (
+                            obj.performance not in ("swim", "stride", "lift")
+                            or spec.kind != "human" or spec.editable
+                            or spec.method not in ("local", "licensed")
+                            or not spec.checksum
+                        ):
+                            raise ValueError("Pin a fitted human model for passage motion.")
+                    elif obj.asset_id not in {"cf_survey", "cf_diver"}:
+                        raise ValueError("Unsupported passage subject.")
+                elif not spec.dimensions or not spec.editable:
+                    raise ValueError(
+                        "Metric staging requires a known structural envelope."
+                    )
+                else:
+                    from math import degrees, isclose
+
+                    from engine.renderer.stage.recipes import (
+                        FINISHES,
+                        RECIPES,
+                        STRUCTURES,
+                    )
+
+                    if (
+                        obj.scale != 1
+                        or obj.position != spec.position
+                        or any(obj.rotation[:2])
+                        or not isclose(degrees(obj.rotation[2]), spec.yaw, abs_tol=1e-6)
+                        or obj.color != spec.color
+                        or max(spec.dimensions) > 150
+                    ):
+                        raise ValueError(
+                            "Replan metric dimensions, transform or surface before rendering."
+                        )
+                    if obj.asset_id in STRUCTURES:
+                        recipe = RECIPES[obj.asset_id]
+                        if spec.generator_version != recipe.version:
+                            raise ValueError(
+                                "Generator version changed. Review the asset before replanning."
+                            )
+                        values = recipe.validate(obj.parameters)
+                        if (
+                            tuple(
+                                values[k + "_cm"] / 100
+                                for k in ("width", "depth", "height")
+                            )
+                            != spec.dimensions
+                            or FINISHES[values["finish"]] != spec.material
+                            or values["seed"] != self.world.seed
+                        ):
+                            raise ValueError("World envelope and recipe disagree.")
+                    elif (
+                        not spec.checksum
+                        or spec.generator_version
+                        or spec.method not in ("local", "licensed")
+                    ):
+                        raise ValueError(
+                            "A replacement must pin the reviewed library model."
+                        )
         if self.simulation:
             modules = self.simulation.modules
             if ("gravity" in modules) != any(
@@ -692,7 +827,18 @@ class Scene(Model):
                 )
         if self.film and not self.cinematic:
             raise ValueError("Film requires a Blender stage")
-        if self.film and set(self.film.surfaces) - {o.id for o in self.objects}:
+        materials = {o.id for o in self.objects}
+        if self.environment.preset == "cave":
+            materials.update(("rock", "mud"))
+            if self.film:
+                for role in ("rock", "mud"):
+                    surface = self.film.surfaces.get(role)
+                    if surface and (
+                        set(surface.maps) - {"albedo", "height", "roughness"}
+                        or surface != Surface(maps=surface.maps)
+                    ):
+                        raise ValueError("Cave rock and mud accept only albedo, height and roughness maps.")
+        if self.film and set(self.film.surfaces) - materials:
             raise ValueError("Material override requires an object ID")
         if self.projection and (
             not self.cinematic
@@ -805,6 +951,21 @@ class Scene(Model):
                 )
         if any(o.grip for o in self.objects) and not self.cinematic:
             raise ValueError("Attachments require a 3D scene")
+        for obj in self.objects:
+            if not obj.performance:
+                continue
+            swimming = obj.performance == "swim"
+            if (not self.cinematic or obj.scale != 1 or obj.clip_id or obj.grip
+                or obj.follow_path or obj.animation != "static"
+                or any(t.target == obj.id for t in self.tracks)
+                or (not swimming and (self.environment.preset not in ("studio","cave") or any(obj.rotation[:2])))
+                or (swimming and (
+                    self.environment.preset != "cave" or not self.world
+                    or any(obj.position) or any(obj.rotation)
+                ))
+                or any(action.target == obj.id for action in self.actions)
+                or (self.film and obj.id in self.film.surfaces)):
+                raise ValueError("Fitted performance owns its metric motion, appearance and pose. Swimming needs a flooded route.")
         if any(o.clip_id for o in self.objects) and not self.cinematic:
             raise ValueError("skeletal clips require cinematic mode")
         if self.cinematic and (
@@ -981,6 +1142,9 @@ class Timeline(Model):
 
 
 class Settings(Model):
+    delivery: Literal["preview", "study", "production"] | None = Field(
+        None, exclude_if=lambda x: x is None
+    )
     fidelity: Literal["illustrative", "photorealistic"] = Field(
         "illustrative", exclude_if=lambda v: v == "illustrative"
     )
@@ -993,6 +1157,19 @@ class Settings(Model):
     subtitles: bool = False
     motion_blur: bool = False
     lod: Literal["auto", "proxy", "full"] = "auto"
+
+    @property
+    def production(self):
+        return self.delivery == "production" or self.fidelity == "photorealistic"
+
+    @model_validator(mode="after")
+    def production_intent(self):
+        # Older clients express production through fidelity alone. When intent
+        # conflicts, require the stronger checks instead of silently relabelling.
+        if self.production:
+            self.delivery = "production"
+            self.fidelity = "photorealistic"
+        return self
 
     @classmethod
     def preset(cls, profile, **overrides):
@@ -1041,6 +1218,12 @@ class Project(Model):
         ]:
             if len(keys) != len(set(keys)):
                 raise ValueError("IDs must be unique")
+        if any(s.environment.preset == "cave" for s in self.scenes) and (
+            self.settings.viewport or self.settings.backend == "EEVEE"
+        ):
+            raise ValueError(
+                "The flooded cave requires Cycles for underwater lighting."
+            )
         if self.settings.viewport and (
             self.settings.backend != "CPU"
             or any(
@@ -1113,7 +1296,7 @@ class Project(Model):
                 if any(
                     o.clip_id
                     and (
-                        o.id not in actors
+                        (o.id not in actors and (o.motion is None or o.asset_id.startswith("cf_")))
                         or any(a.target == o.id for a in scene.actions)
                     )
                     for o in scene.objects

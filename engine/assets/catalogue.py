@@ -60,7 +60,8 @@ def catalogue(revisions):
                     generated.setdefault(key, {**r, "projects": set()})["projects"].add(
                         row["id"]
                     )
-                for k in [asset, obj.get("clip_id")]:
+                layers = (obj.get("motion") or {}).get("layers", [])
+                for k in [asset, obj.get("clip_id"), *(layer["clip_id"] for layer in layers)]:
                     if k in assets:
                         assets[k]["projects"].add(row["id"])
             surface_maps = [

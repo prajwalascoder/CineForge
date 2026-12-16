@@ -80,3 +80,66 @@ def parameters(asset, metadata):
     return RECIPES[asset].validate(
         {k[4:]: v for k, v in metadata.items() if k.startswith("gen_")}
     )
+
+
+# Local modelling uses centimetres for immutable generator keys and metres on stage.
+FINISHES = ("stone", "timber", "concrete", "metal", "glass")
+# subject, x/y/z bounds in cm (nominal, min, max), finish, tint, estimated triangles
+STRUCTURES = {
+    "cf_arcade": (
+        "arcade",
+        ((1550, 600, 4500), (500, 250, 1200), (670, 350, 1500)),
+        0,
+        "#caa16f",
+        60000,
+    ),
+    "cf_tower": (
+        "tower",
+        ((1400, 500, 4000), (1100, 500, 4000), (3400, 600, 10000)),
+        4,
+        "#497c92",
+        50000,
+    ),
+    "cf_bridge": (
+        "bridge",
+        ((2400, 800, 6500), (650, 300, 1600), (520, 270, 1100)),
+        2,
+        "#b0a895",
+        36000,
+    ),
+    "cf_suite": (
+        "connected rooms",
+        ((1000, 800, 1500), (1200, 1000, 1800), (360, 300, 500)),
+        2,
+        "#dbceb2",
+        45000,
+    ),
+    "cf_bench": (
+        "bench",
+        ((165, 90, 310), (60, 40, 95), (88, 60, 130)),
+        1,
+        "#92522b",
+        6000,
+    ),
+    "cf_helix": (
+        "DNA double helix",
+        ((220, 100, 500), (220, 100, 500), (670, 350, 1500)),
+        3,
+        "#29b3cf",
+        48000,
+    ),
+}
+for asset, (subject, limits, finish, tint, estimate) in STRUCTURES.items():
+    RECIPES[asset] = Recipe(
+        subject,
+        FINISHES[finish],
+        (),
+        {
+            **dict(zip(("width_cm", "depth_cm", "height_cm"), limits)),
+            "finish": (finish, 0, 4),
+            "seed": (42, 0, 2147483647),
+            "detail": (1, 0, 1),
+        },
+        estimate,
+        version=2 if asset in ("cf_arcade", "cf_bridge") else 1,
+    )

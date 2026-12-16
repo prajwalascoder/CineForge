@@ -77,11 +77,19 @@ def stage(beat, items, world, after, paths, actions, settings, scene):
         items_for_actor = sorted(
             (e for e in beat.events if e.actor == actor.id), key=lambda e: e.start
         )
+        fitted = (
+            beat.environment == "cave"
+            and actor.subject in ("diver", "cave diver")
+            and items[actor.id] != "cf_diver"
+        )
+        if fitted and (actor.scale != 1 or any(actor.rotation) or items_for_actor):
+            raise ValueError("The fitted swim owns its scale, orientation and action.")
         obj = Object(
             id=actor.id,
             asset_id=items[actor.id],
             parameters=parameters(items[actor.id], actor.metadata),
-            position=actor.position,
+            position=(0, 0, 0) if fitted else actor.position,
+            performance="swim" if fitted else None,
             rotation=actor.rotation,
             scale=actor.scale,
             color=actor.material,
@@ -90,6 +98,10 @@ def stage(beat, items, world, after, paths, actions, settings, scene):
             mass_kg=actor.physics.mass if actor.physics.mode == "rigid" else None,
         )
         objects.append(obj)
+        if fitted:
+            # Immersion keys the root and hand in the same water-space frame.
+            # The old linear traverse would double the displacement.
+            continue
         tracks.extend(actor.tracks)
         for authored in actor.tracks:
             if authored.channel in ("location", "rotation"):
@@ -220,8 +232,9 @@ def stage(beat, items, world, after, paths, actions, settings, scene):
         "office": "investigation",
     }.get(env, "product")
     natural = (
-        env in ("airport", "road", "settlement", "valley", "desert")
-        and beat.lighting == "Daylight" and beat.weather == "clear"
+        env in ("airport", "road", "settlement", "valley", "desert", "district")
+        and beat.lighting == "Daylight"
+        and beat.weather == "clear"
         and beat.time_of_day in ("day", None)
     )
     if natural:
@@ -278,7 +291,7 @@ def stage(beat, items, world, after, paths, actions, settings, scene):
     )
 
 
-def compile_board(board, settings, assets, matched=None):
+def compile_board(board, settings, assets, matched=None, model_plan=None):
     world = World(entities={e.id: e for e in board.entities})
     scenes = []
     changes = []
@@ -326,6 +339,13 @@ def compile_board(board, settings, assets, matched=None):
             links=links,
         )
         scene = {
+            "world": model_plan.model_copy(
+                update={
+                    "objects": [o for o in model_plan.objects if o.id in beat.subjects]
+                }
+            )
+            if model_plan
+            else None,
             "scene_id": beat.id,
             "chapter": beat.chapter,
             "title": beat.purpose,

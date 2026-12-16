@@ -1,3 +1,4 @@
+import { ImportedModels } from "./Production";
 import { useState, useRef, useEffect, type ReactNode } from "react";
 import {
   ChartColumn,
@@ -24,6 +25,7 @@ import {
 } from "lucide-react";
 import {
   api,
+  previewDefaults,
   set,
   useStore,
   length,
@@ -312,7 +314,11 @@ export function Inspector() {
       await api("jobs", {
         project: {
           ...p,
-          settings: { ...p.settings, profile: "Preview", samples: 2 },
+          settings: {
+            ...p.settings,
+            profile: "Preview",
+            ...previewDefaults(p),
+          },
         },
         scene_id: s.scene_id,
         first: frame,
@@ -463,7 +469,8 @@ export function Inspector() {
                 Enable cinematic 3D
               </button>
             )}
-            {s.cinematic && s.template === "vehicle" && (
+            {s.cinematic && <ImportedModels scene={s} />}
+            {s.cinematic && !s.world && s.template === "vehicle" && (
               <Field label="Vehicle">
                 <Select
                   label="Vehicle"
@@ -705,7 +712,8 @@ export function Inspector() {
                     />
                   </Field>
                 ))
-              : !obj?.clip_id && (
+              : !obj?.clip_id &&
+                !obj?.performance && (
                   <Field label="Action">
                     <Select
                       value={

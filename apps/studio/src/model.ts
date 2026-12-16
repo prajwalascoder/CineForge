@@ -1,5 +1,7 @@
 import { create } from "zustand";
+export type Delivery = "preview" | "study" | "production";
 export type Settings = {
+  delivery?: Delivery;
   fidelity?: string;
   viewport?: boolean;
   profile: string;
@@ -19,10 +21,33 @@ export type Camera = {
   position?: number[] | null;
   end_position?: number[] | null;
 };
+export type MotionLayer = {
+  clip_id: string;
+  at: number;
+  body: "upper" | "full";
+  action?: string;
+  start?: number;
+  stop?: number | null;
+  duration?: number | null;
+  fade: number;
+  loop?: boolean;
+  speed?: number;
+};
 export type Thing = {
   id: string;
   asset_id: string;
   clip_id?: string;
+  performance?: "inspect" | "stride" | "lift" | "swim";
+  motion?: {
+    layers?: MotionLayer[];
+    category: string;
+    action?: string;
+    speed?: number;
+    loop?: boolean;
+    start?: number;
+    stop?: number | null;
+    blend?: number;
+  } | null;
   animation: string;
   position: number[];
   color?: string;
@@ -40,6 +65,7 @@ export type Direction = {
   graphics: { text: string; start: number; end: number }[];
 };
 export type Scene = {
+  world?: unknown;
   film?: { surfaces?: Record<string, unknown> } | null;
   direction?: Direction | null;
   projection?: Record<string, unknown> | null;
@@ -121,7 +147,35 @@ export type Project = {
     verified: boolean;
   }[];
 };
+export const productionLabels: Record<string, string> = {
+  placeholder: "Placeholder",
+  preview: "Preview quality",
+  candidate: "Production candidate",
+  approved: "Production approved",
+  rejected: "Rejected",
+};
 export type Asset = {
+  production_class?: string;
+  origin?: string;
+  production_note?: string;
+  reviewed_checksum?: string;
+  skin_audit?: Record<string, string | number | boolean>;
+  shape_keys?: string[];
+  version?: number;
+  processing_seconds?: number;
+  generation?: {
+    version: number;
+    color: string;
+    provenance: string[];
+    repairs: string[];
+    open_edges: number;
+    generator: string;
+    parameters: Record<string, number>;
+    references: string[];
+    attempts: number;
+    warnings: string[];
+    previous?: string | null;
+  } | null;
   geometry_issues?: string[];
   uv_status?: string;
   attribution?: string;
@@ -146,6 +200,7 @@ export type Asset = {
   commercial_use?: string;
   textures?: string[];
   animations?: string[];
+  clip_seconds?: Record<string, number>;
   bones?: string[];
   duration: number;
   peaks: number[];
@@ -154,6 +209,8 @@ export type Asset = {
   checksum: string;
 };
 export type Job = {
+  kind?: string;
+  asset_id?: string | null;
   started?: number;
   has_frame?: boolean;
   id: string;
@@ -182,6 +239,7 @@ export type Modal =
   | "Scenes"
   | "Inspector"
   | "References"
+  | "Model references"
   | "Render still"
   | "";
 export const id = () =>
@@ -224,6 +282,47 @@ export const sizes: Record<string, string> = {
   "1440p": "2560 × 1440",
   "4K": "3840 × 2160",
 };
+export const needsCycles = (p: Project) =>
+  p.scenes.some((s) => s.environment.preset === "cave");
+export const previewSamples = (p: Project) => (needsCycles(p) ? 3 : 2);
+export function previewDefaults(p: Project): Partial<Settings> {
+  return {
+    samples: previewSamples(p),
+    delivery: p.settings.delivery ? "preview" : undefined,
+    fidelity: "illustrative",
+  };
+}
+export function deliveryFor(s: Settings): Delivery {
+  if (s.fidelity === "photorealistic") return "production";
+  return s.delivery || (s.profile === "Preview" ? "preview" : "study");
+}
+export function applyDelivery(
+  p: Project,
+  s: Settings,
+  intent: Delivery,
+): Settings {
+  if (intent === "preview")
+    return {
+      ...s,
+      ...previewDefaults(p),
+      delivery: intent,
+      profile: "Preview",
+      fps: 12,
+    };
+  if (intent === "production")
+    return {
+      ...s,
+      delivery: intent,
+      fidelity: "photorealistic",
+      viewport: false,
+      lod: "full",
+      profile: ["Preview", "720p"].includes(s.profile) ? "1080p" : s.profile,
+      fps: Math.max(s.fps, 24),
+      samples: Math.max(s.samples, s.profile === "4K" ? 64 : 32),
+      backend: s.backend === "EEVEE" ? "CPU" : s.backend,
+    };
+  return { ...s, delivery: intent, fidelity: "illustrative" };
+}
 export const dimensions = (s: Settings) =>
   s.vertical
     ? sizes[s.profile].split(" × ").reverse().join(" × ")

@@ -190,6 +190,8 @@ def blender_frames(seg, p, files, indices, tmp, cancel, stage=None):
             ).model_dump()
         ]
     model_ids = {o["asset_id"] for o in data["objects"]}
+    clip_ids = {o.clip_id for o in s.objects if o.clip_id}
+    clip_ids.update(layer.clip_id for o in s.objects if o.motion for layer in o.motion.layers)
     job = {
         "scene": data,
         "maps": {
@@ -205,7 +207,7 @@ def blender_frames(seg, p, files, indices, tmp, cancel, stage=None):
             k: [str(path), a.up_axis]
             for k, (a, path) in files.items()
             if a.category in ("animation", "model")
-            and any(o.clip_id == k for o in s.objects)
+            and k in clip_ids
         },
         "models": {
             k: str(path)

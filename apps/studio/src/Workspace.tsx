@@ -1,3 +1,4 @@
+import { ProductionCheck } from "./Production";
 import { useState, useEffect, useRef, type ReactNode } from "react";
 import {
   X,
@@ -29,6 +30,11 @@ import {
   set,
   state,
   api,
+  previewSamples,
+  deliveryFor,
+  applyDelivery,
+  productionLabels,
+  type Delivery,
   notify,
   edit,
   flush,
@@ -57,6 +63,7 @@ import {
 } from "./model";
 import { Icon, Field, Input, CheckBox, Select, Thumb } from "./ui";
 import { AssetReview, LibraryUsage } from "./AssetReview";
+import { ModelReferences } from "./ModelReferences";
 import { Director } from "./Director";
 import { Review } from "./Review";
 import { Scenes, Inspector, Audio } from "./Panels";
@@ -323,7 +330,9 @@ function Library({ action }: { action?: "New scene" | "Replace visual" }) {
   const list = (matches ?? assets).filter(
     (a) =>
       (!action || visual.includes(a.category)) &&
-      (type === "All media" || type === a.category),
+      (type === "All media" ||
+        type === a.category ||
+        (type === "Generated models" && a.generation)),
   );
   return (
     <div className="stack">
@@ -385,6 +394,7 @@ function Library({ action }: { action?: "New scene" | "Replace visual" }) {
           value={type}
           options={[
             "All media",
+            ...(!action ? ["Generated models"] : []),
             ...(action ? visual : [...new Set(assets.map((a) => a.category))]),
           ]}
           onChange={T}
@@ -393,6 +403,18 @@ function Library({ action }: { action?: "New scene" | "Replace visual" }) {
           <Upload /> Import
         </button>
       </div>
+      {!action && (
+        <div className="row flex-wrap">
+          <button className="filelink" onClick={() => show("Model references")}>
+            <BookOpen />
+            Model references
+          </button>
+          <button className="filelink" onClick={() => T("Generated models")}>
+            <Box />
+            Generated models
+          </button>
+        </div>
+      )}
       {!action && <LibraryUsage search={search} current={p.id} />}
       <div className="assetgrid">
         {list.map((a) => (
@@ -413,8 +435,18 @@ function Library({ action }: { action?: "New scene" | "Replace visual" }) {
             <b className="crop">{a.name}</b>
             <small>
               {a.category}{" "}
-              {a.duration ? short(a.duration) : a.dimensions.join(" × ")}
+              {a.duration
+                ? short(a.duration)
+                : a.dimensions.map((d) => Number(d.toPrecision(5))).join(" × ")}
             </small>
+            {["model", "animation"].includes(a.category) && (
+              <small>{productionLabels[a.production_class || "preview"]}</small>
+            )}
+            {a.generation && (
+              <small>
+                {a.approved ? "Approved · " + a.quality : "Awaiting review"}
+              </small>
+            )}
           </button>
         ))}
       </div>
@@ -429,6 +461,13 @@ function Library({ action }: { action?: "New scene" | "Replace visual" }) {
           </div>
           {selected.category === "audio" && (
             <audio controls src={media(selected.id)} />
+          )}
+          {selected.category === "model" && selected.thumbnail && (
+            <img
+              className="liveFrame"
+              src={media(selected.id, true)}
+              alt={selected.name}
+            />
           )}
           <p>
             {selected.source} · {selected.license} · Commercial use{" "}
@@ -676,7 +715,10 @@ function Record() {
 function Output({ exporting }: { exporting: boolean }) {
   const { p, t } = useStore(),
     scene = p.scenes[locate(p, t)];
-  const [cfg, C] = useState(p.settings),
+  const [cfg, C] = useState({
+      ...p.settings,
+      delivery: deliveryFor(p.settings),
+    } as Preferences),
     [scope, S] = useState("Entire project"),
     [range, R] = useState(false),
     [first, F] = useState(0),
@@ -689,6 +731,7 @@ function Output({ exporting }: { exporting: boolean }) {
   const change = (v: Partial<Preferences>) => {
     const next = { ...cfg, ...v };
     next.viewport =
+      next.delivery !== "production" &&
       p.settings.viewport &&
       (next.profile === "Preview" || p.settings.profile !== "Preview") &&
       next.backend === "CPU";
@@ -747,6 +790,18 @@ function Output({ exporting }: { exporting: boolean }) {
       ) : (
         <b>Project defaults</b>
       )}
+      <Field label="Delivery intent">
+        <Select
+          label="Delivery intent"
+          value={deliveryFor(cfg)}
+          options={[
+            ["preview", "Preview · layout and motion"],
+            ["study", "Illustrative study · unapproved"],
+            ["production", "Production · strict checks"],
+          ]}
+          onChange={(v) => C(applyDelivery(p, cfg, v as Delivery))}
+        />
+      </Field>
       <Field label="Resolution">
         <Select
           label="Resolution"
@@ -757,9 +812,13 @@ function Output({ exporting }: { exporting: boolean }) {
               profile,
               fps: profile === "Preview" ? 12 : 24,
               samples:
-                { Preview: 2, "720p": 8, "1080p": 32, "1440p": 48, "4K": 64 }[
-                  profile
-                ] || 8,
+                {
+                  Preview: previewSamples(p),
+                  "720p": 8,
+                  "1080p": 32,
+                  "1440p": 48,
+                  "4K": 64,
+                }[profile] || 8,
             })
           }
         />
@@ -878,6 +937,11 @@ function Output({ exporting }: { exporting: boolean }) {
           </button>
         </>
       )}
+      <ProductionCheck
+        project={{ ...p, settings: cfg }}
+        disabled={busy}
+        sceneId={scope === "Entire project" ? undefined : scene.scene_id}
+      />
       <button
         className="primary"
         disabled={busy}
@@ -888,8 +952,41 @@ function Output({ exporting }: { exporting: boolean }) {
     </div>
   );
 }
+function ModelResult({ assetId }: { assetId: string }) {
+  const asset = useStore((s) => s.assets.find((a) => a.id === assetId));
+  if (!asset) return <p>Model unavailable in library · {assetId}</p>;
+  return (
+    <div className="stack">
+      <img
+        className="liveFrame"
+        src={media(asset.id, true)}
+        alt={"Model preview · " + asset.name}
+      />
+      <details className="generatedDetails">
+        <summary>
+          Inspect model ·{" "}
+          {asset.approved ? "Approved for " + asset.quality : "Awaiting review"}
+        </summary>
+        <p>
+          {asset.source} · {asset.license} · Commercial use{" "}
+          {asset.commercial_use}
+        </p>
+        <AssetReview key={asset.id} asset={asset} />
+      </details>
+      <a
+        className="filelink"
+        href={media(asset.id) + "?download=true"}
+        download
+      >
+        <Download />
+        Download model
+      </a>
+    </div>
+  );
+}
 function RenderCard({ j, inline = false }: { j: Job; inline?: boolean }) {
   const [now, tick] = useState(Date.now);
+  const model = j.kind === "model";
   useEffect(() => {
     if (j.state !== "running") return;
     const timer = setInterval(() => tick(Date.now()), 1000);
@@ -899,7 +996,7 @@ function RenderCard({ j, inline = false }: { j: Job; inline?: boolean }) {
     <div className={inline ? "job board inlineJob" : "job board"} key={j.id}>
       <div className="row">
         <b className="grow" title={j.name}>
-          {inline
+          {inline && !model
             ? j.name.split(" · ").at(-1) === "Preview"
               ? "Animated preview"
               : "Video · " + j.name.split(" · ").at(-1)
@@ -951,7 +1048,10 @@ function RenderCard({ j, inline = false }: { j: Job; inline?: boolean }) {
       ) : (
         <>
           <p className="break-all">{j.detail}</p>
-          {inline && j.state === "complete" && (
+          {model && j.state === "complete" && j.asset_id && (
+            <ModelResult assetId={j.asset_id} />
+          )}
+          {!model && inline && j.state === "complete" && (
             <video
               controls
               playsInline
@@ -961,7 +1061,7 @@ function RenderCard({ j, inline = false }: { j: Job; inline?: boolean }) {
             />
           )}
           <div className="row flex-wrap">
-            {j.state === "complete" && (
+            {!model && j.state === "complete" && (
               <>
                 {!inline && (
                   <button
@@ -994,7 +1094,11 @@ function RenderCard({ j, inline = false }: { j: Job; inline?: boolean }) {
               onClick={() => api("jobs/" + j.id + "/retry", {}).catch(notify)}
             >
               <RotateCcw />
-              {j.state === "complete" ? "Render again" : "Resume"}
+              {j.state === "complete"
+                ? model
+                  ? "Build again"
+                  : "Render again"
+                : "Resume"}
             </button>
           </div>
         </>
@@ -1025,7 +1129,12 @@ function Renders() {
 export function Workspace() {
   const { page: tab, p } = useStore();
   const [archive, toggle] = useState(false);
-  const job = useStore((s) => s.jobs.find((j) => j.project === p.id));
+  const job = useStore((s) =>
+    s.jobs.find((j) => j.project === p.id && j.kind !== "model"),
+  );
+  const model = useStore((s) =>
+    s.jobs.find((j) => j.project === p.id && j.kind === "model"),
+  );
   useEffect(() => toggle(false), [tab]);
   return (
     <main className="workspace">
@@ -1058,6 +1167,7 @@ export function Workspace() {
           <Script />
         ) : tab === "Script" || tab === "Generate" ? (
           <Director key={p.id} job={job}>
+            {model && <RenderCard inline key={model.id} j={model} />}
             {job && <RenderCard inline key={job.id} j={job} />}
           </Director>
         ) : tab === "Assets" ? (
@@ -1388,6 +1498,9 @@ export function Dialog() {
     case "References":
       content = <References />;
       break;
+    case "Model references":
+      content = <ModelReferences upload={upload} />;
+      break;
     case "New scene":
     case "Replace visual":
       content = <Library action={modal} />;
@@ -1431,6 +1544,7 @@ export function Dialog() {
       content = <ProjectDialog />;
   }
   const wide = [
+    "Model references",
     "New scene",
     "Replace visual",
     "Instructions",

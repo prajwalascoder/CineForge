@@ -73,7 +73,15 @@ def save(p):
 
 def history():
     return rows(
-        sql.select(*(c for c in jobs.c if c.name != "spec"))
+        sql.select(
+            *(c for c in jobs.c if c.name != "spec"),
+            sql.case(
+                (
+                    jobs.c.id.startswith("model_"),
+                    sql.func.json_extract(jobs.c.spec, "$.asset_id"),
+                ),
+            ).label("asset_id"),
+        )
         .order_by(jobs.c.created.desc())
         .limit(100)
     )

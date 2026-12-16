@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 import {
   api,
+  previewDefaults,
   notify,
   page,
   useStore,
@@ -271,7 +272,12 @@ function BlenderPreview({ p, s, at }: { p: Project; s: Scene; at: number }) {
   const request = {
     project: {
       ...p,
-      settings: { ...p.settings, profile: "Preview", fps: 12, samples: 2 },
+      settings: {
+        ...p.settings,
+        profile: "Preview",
+        fps: 12,
+        ...previewDefaults(p),
+      },
     },
     scene_id: s.scene_id,
   };

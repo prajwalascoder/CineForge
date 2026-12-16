@@ -1,0 +1,7 @@
+{
+  "prompt": "An adult diver swims along a guide line through a flooded limestone cave in Chiang Rai, Thailand, inspired by the 2018 Tham Luang rescue. Show the mountain entrance, the partially submerged chamber and the narrow underwater passage.",
+  "quality": "cycles",
+  "duration": 9,
+  "world": {"period": "2018", "place": "Chiang Rai, Thailand", "seed": 37, "water_level": 1.35, "detail": "full"},
+  "settings": {"profile":"Preview","fps":12,"samples":4,"backend":"CPU"}
+}

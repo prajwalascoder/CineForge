@@ -1,0 +1,15 @@
+{
+  "prompt": "A historical stone arcade and in front of it a timber bench",
+  "duration": 2,
+  "quality": "cycles",
+  "world": {
+    "seed": 47,
+    "detail": "full"
+  },
+  "settings": {
+    "profile": "Preview",
+    "fps": 12,
+    "samples": 4,
+    "backend": "CPU"
+  }
+}

@@ -1108,6 +1108,146 @@
       "title": "Physics",
       "type": "object"
     },
+    "Revision": {
+      "additionalProperties": false,
+      "properties": {
+        "dimensions": {
+          "anyOf": [
+            {
+              "maxItems": 3,
+              "minItems": 3,
+              "prefixItems": [
+                {
+                  "exclusiveMinimum": 0,
+                  "maximum": 100000,
+                  "type": "number"
+                },
+                {
+                  "exclusiveMinimum": 0,
+                  "maximum": 100000,
+                  "type": "number"
+                },
+                {
+                  "exclusiveMinimum": 0,
+                  "maximum": 100000,
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Dimensions"
+        },
+        "position": {
+          "anyOf": [
+            {
+              "maxItems": 3,
+              "minItems": 3,
+              "prefixItems": [
+                {
+                  "maximum": 100000,
+                  "minimum": -100000,
+                  "type": "number"
+                },
+                {
+                  "maximum": 100000,
+                  "minimum": -100000,
+                  "type": "number"
+                },
+                {
+                  "maximum": 100000,
+                  "minimum": -100000,
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Position"
+        },
+        "yaw": {
+          "anyOf": [
+            {
+              "maximum": 360,
+              "minimum": -360,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Yaw"
+        },
+        "material": {
+          "anyOf": [
+            {
+              "enum": [
+                "stone",
+                "timber",
+                "concrete",
+                "metal",
+                "glass"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Material"
+        },
+        "color": {
+          "anyOf": [
+            {
+              "maxLength": 400,
+              "pattern": "^#[0-9a-fA-F]{6}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Color"
+        },
+        "asset_id": {
+          "anyOf": [
+            {
+              "maxLength": 400,
+              "pattern": "^[a-zA-Z0-9_-]{1,80}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Asset Id"
+        },
+        "references": {
+          "items": {
+            "maxLength": 400,
+            "pattern": "^[a-zA-Z0-9_-]{1,80}$",
+            "type": "string"
+          },
+          "maxItems": 12,
+          "title": "References",
+          "type": "array"
+        }
+      },
+      "title": "Revision",
+      "type": "object"
+    },
     "Source": {
       "additionalProperties": false,
       "properties": {
@@ -1306,6 +1446,94 @@
       ],
       "title": "WaterEntry",
       "type": "object"
+    },
+    "WorldRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "shore": {
+          "anyOf": [
+            {
+              "enum": [
+                "river",
+                "lake",
+                "coast"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Shore"
+        },
+        "vista": {
+          "default": false,
+          "title": "Vista",
+          "type": "boolean"
+        },
+        "seed": {
+          "default": 42,
+          "maximum": 2147483647,
+          "minimum": 0,
+          "title": "Seed",
+          "type": "integer"
+        },
+        "period": {
+          "default": "",
+          "maxLength": 100,
+          "title": "Period",
+          "type": "string"
+        },
+        "place": {
+          "default": "",
+          "maxLength": 100,
+          "title": "Place",
+          "type": "string"
+        },
+        "water_level": {
+          "default": 1.35,
+          "maximum": 1.5,
+          "minimum": 1.15,
+          "title": "Water Level",
+          "type": "number"
+        },
+        "detail": {
+          "default": "auto",
+          "enum": [
+            "auto",
+            "full",
+            "proxy"
+          ],
+          "title": "Detail",
+          "type": "string"
+        },
+        "references": {
+          "items": {
+            "maxLength": 400,
+            "pattern": "^[a-zA-Z0-9_-]{1,80}$",
+            "type": "string"
+          },
+          "maxItems": 12,
+          "title": "References",
+          "type": "array"
+        },
+        "edits": {
+          "maxProperties": 64,
+          "patternProperties": {
+            "^[a-zA-Z0-9_-]{1,80}$": {
+              "$ref": "#/$defs/Revision"
+            }
+          },
+          "propertyNames": {
+            "maxLength": 400
+          },
+          "title": "Edits",
+          "type": "object"
+        }
+      },
+      "title": "WorldRequest",
+      "type": "object"
     }
   },
   "additionalProperties": false,
@@ -1315,6 +1543,17 @@
       "default": "1.0",
       "title": "Schema Version",
       "type": "string"
+    },
+    "world": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/WorldRequest"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
     },
     "objective": {
       "maxLength": 120,

@@ -31,6 +31,17 @@ RIGS = {
     "beetle": "insect",
 }
 CONTEXT = {
+    "cave": (
+        "karst chambers",
+        "wet limestone, silt, suspended sediment",
+        "continuous flooded passage, bank and entrance",
+    ),
+    "district": (
+        "graded ground",
+        "paving and structural materials",
+        "connected public space",
+    ),
+    "exhibit": ("exhibit", "molecular colour key", "illustrative molecular structure"),
     "underwater": ("seabed", "rock, silt, water", "suspended particles"),
     "estuary": (
         "mapped shoreline",
@@ -70,6 +81,10 @@ class Need(Model):
     length_m: float | None = None
     capability: str = ""
     selected: str | None = None
+    production_class: str = ""
+    origin: str = ""
+    commercial_use: str = ""
+    redistribution: str = ""
     source: str = ""
     licence: str = ""
     attribution: str = ""
@@ -95,9 +110,33 @@ def synonyms(subject):
 
 def rights(a):
     return a.commercial_use == "allowed" and all(
-        x.casefold() not in ("unknown", "unspecified", "none")
+        x.strip().casefold() not in ("", "unknown", "unspecified", "none")
         for x in [a.license, a.source]
     )
+
+
+def classification(a):
+    """Resolve stored human decisions against current evidence, never promote."""
+    if a.production_class == "rejected":
+        return "rejected"
+    if a.quality == "placeholder" or (a.category == "model" and a.polygons <= 12):
+        return "placeholder"
+    if a.production_class == "approved" and (
+        not a.approved or not a.production_note.strip() or not a.reviewed_checksum
+        or a.reviewed_checksum != a.checksum or not rights(a)
+        or a.quality in ("proxy", "unrated") or a.generation
+    ):
+        return "candidate"
+    return a.production_class
+
+
+def source_priority(a):
+    """Prefer checked existing geometry to a procedural cache hit."""
+    level = classification(a)
+    if level in ("rejected", "placeholder"):
+        return -1
+    origin = {"local": 4, "licensed": 3, "scan": 2, "reconstruction": 1}
+    return (10 if level == "approved" else 0) + (0 if a.generation else origin[a.origin])
 
 
 def assess(a):
@@ -203,7 +242,7 @@ def relevance(a, subject):
 def rank(a, need, project, *, explicit=False):
     # A user-selected ID supplies identity even if the filename has no subject tag.
     score = 100 if explicit else relevance(a, need.subject)
-    if not score:
+    if not score or source_priority(a) < 0:
         return None
     if need.period and need.period.casefold() != a.period.casefold():
         return None
@@ -223,8 +262,9 @@ def rank(a, need, project, *, explicit=False):
     score += assess(a)[0] // 5
     return (
         int(a.approved),
-        int(a.id in project),
+        source_priority(a),
         score,
+        int(a.id in project),
         {"closeup": 3, "hero": 2, "midground": 1}.get(a.quality, 0),
         a.version,
         a.id,

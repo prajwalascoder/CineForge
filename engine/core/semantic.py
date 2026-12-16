@@ -4,6 +4,7 @@ from typing import Literal
 
 from pydantic import Field, model_validator
 
+from engine.core.modelling import WorldRequest
 from engine.core.models import (
     ID,
     Camera,
@@ -180,6 +181,7 @@ class Beat(Model):
 
 
 class Board(Model):
+    world: WorldRequest | None = Field(None, exclude_if=lambda v: v is None)
     objective: Name
     entities: list[Entity] = Field(min_length=1, max_length=1000)
     beats: list[Beat] = Field(min_length=1, max_length=1000)

@@ -1,7 +1,11 @@
+import { ProductionCheck } from "./Production";
 import { useEffect, useState, type ReactNode } from "react";
 import { ArrowRight, Clapperboard, FileJson, Play, Film } from "lucide-react";
 import {
   api,
+  needsCycles,
+  previewDefaults,
+  productionLabels,
   flush,
   loadProject,
   page,
@@ -17,6 +21,13 @@ import {
 } from "./model";
 import { AssetReview } from "./AssetReview";
 import { Select, Field } from "./ui";
+import { useReferences } from "./ModelReferences";
+import {
+  WorldInspector,
+  WorldSettings,
+  type WorldPlan,
+  type WorldRequest,
+} from "./World";
 
 type Offer = {
   provider: string;
@@ -29,6 +40,10 @@ type Offer = {
   enabled: boolean;
 };
 type Requirement = {
+  production_class?: string;
+  origin?: string;
+  commercial_use?: string;
+  redistribution?: string;
   entity: string;
   subject: string;
   role: string;
@@ -49,6 +64,7 @@ type Requirement = {
   alternatives: { name: string; id: string; quality: string }[];
 };
 type Proposal = {
+  world?: WorldPlan | null;
   simulations?: {
     scene: string;
     start: number;
@@ -86,8 +102,14 @@ type Proposal = {
   resolution_ms?: number;
   complexity?: {
     framing?: {
-      shot: string; entity: string; target: boolean; tier: string; actual: string;
-      coverage: number | null; fov_long_deg: number; texture_px: number;
+      shot: string;
+      entity: string;
+      target: boolean;
+      tier: string;
+      actual: string;
+      coverage: number | null;
+      fov_long_deg: number;
+      texture_px: number;
     }[];
     scene: string;
     triangles: number;
@@ -117,12 +139,14 @@ type Proposal = {
   native: boolean;
 };
 type Request = {
+  world?: WorldRequest;
   mode: string;
   prompt: string;
   duration: number | null;
   style: string;
   quality: string;
   settings: {
+    delivery?: string;
     profile: string;
     vertical: boolean;
     fps: number;
@@ -185,6 +209,10 @@ async function stream<T>(
 
 const options: [string, string] = ["", "From prompt"];
 const examples = [
+  "A diver swims through a flooded limestone cave.",
+  "A modern tower beside a bridge.",
+  "A historical stone arcade.",
+  "A DNA double helix.",
   "A research vessel sails across an ocean at sunset.",
   "A train with 3 cars travels through a mountain valley at sunrise.",
   "A planet orbits a star while a moon orbits the planet.",
@@ -231,9 +259,13 @@ export function Director({
   const [busy, setBusy] = useState(current.category === "Cinematic study");
   const [step, setStep] = useState("");
   const [result, setResult] = useState<Proposal>();
+  const [world, setWorld] = useState<WorldRequest>();
+  const [dirty, markDirty] = useState(false);
+  const { list: references } = useReferences(!!world);
   const [error, setError] = useState("");
   const [submitted, submit] = useState("");
   const project = result?.project;
+  const native = project && result?.native && !needsCycles(project);
   const rendering =
     job?.state === "running" ||
     job?.state === "queued" ||
@@ -251,6 +283,7 @@ export function Director({
       setFps(b.fps);
       setAspect(b.aspect);
       setQuality(b.quality);
+      setWorld(b.world);
       setBusy(false);
       return;
     }
@@ -274,6 +307,7 @@ export function Director({
         );
         setProfile(b.overrides.includes("profile") ? b.settings.profile : "");
         setQuality(b.quality);
+        setWorld(b.world ?? (doc.result.world ? {} : undefined));
         if (current.revision === 1)
           setResult({ ...doc.result, project: current });
         else
@@ -291,6 +325,7 @@ export function Director({
     if (job?.id === submitted) submit("");
   }, [job?.id, submitted]);
   function clear() {
+    markDirty(false);
     sessionStorage.removeItem(draftKey);
     review(undefined);
     setResult(undefined);
@@ -299,6 +334,7 @@ export function Director({
   }
   function resetPrompt() {
     clear();
+    setWorld(undefined);
     setMode("offline");
     setText("");
     setStyle("");
@@ -311,7 +347,8 @@ export function Director({
   }
   async function plan() {
     setBusy(true);
-    clear();
+    if (!dirty) clear();
+    else setError("");
     try {
       const overrides = [
         profile && "profile",
@@ -323,16 +360,19 @@ export function Director({
         current.id,
         {
           mode,
+          world: mode === "offline" ? world : undefined,
           prompt: text,
           duration: mode === "offline" && seconds ? Number(seconds) : null,
           style: style || "Investigative",
           quality,
           overrides,
           settings: {
+            delivery: quality === "production" ? "production" : "study",
             profile: profile || "1080p",
             vertical: aspect === "9:16",
             fps: Number(fps || 24),
-            samples: quality === "production" ? 64 : quality === "cycles" ? 16 : 4,
+            samples:
+              quality === "production" ? 64 : quality === "cycles" ? 16 : 4,
             lod: quality === "production" ? "full" : "auto",
           },
         },
@@ -343,6 +383,15 @@ export function Director({
         const saved = await api<Project>("projects", next.project);
         if (state().p.id === current.id) loadProject(saved, state().page);
       } else {
+        if (dirty && project) {
+          setError(
+            next.checks
+              .filter((c) => c.state !== "Ready")
+              .map((c) => c.subject + " · " + c.detail)
+              .join("\n") || "Check the world settings before regenerating.",
+          );
+          return;
+        }
         setResult(next);
         sessionStorage.setItem(
           draftKey,
@@ -355,6 +404,7 @@ export function Director({
             fps,
             aspect,
             quality,
+            world,
           }),
         );
       }
@@ -366,20 +416,19 @@ export function Director({
     }
   }
   async function render(draft: boolean, sceneId?: string) {
-    if (!project || rendering || !result) return;
+    if (!project || dirty || rendering || !result) return;
     setBusy(true);
     setError("");
     try {
       const settings = draft
         ? {
             ...project.settings,
-            fidelity: "illustrative",
             profile: preview === "director" ? "720p" : "Preview",
             fps: preview === "smooth" || preview === "director" ? 24 : 12,
-            samples: 2,
-            lod: preview === "fast" ? "proxy" : "auto",
+            ...previewDefaults(project),
+            lod: world?.detail ?? (preview === "fast" ? "proxy" : "auto"),
             viewport:
-              result.native &&
+              native &&
               preview !== "cycles" &&
               project.scenes.some((s) => s.cinematic),
           }
@@ -397,6 +446,11 @@ export function Director({
     }
   }
   let cursor = 0;
+  function changeWorld(next?: WorldRequest) {
+    setWorld(next);
+    markDirty(!!result?.project);
+    setError("");
+  }
   return (
     <div className="writer director">
       <fieldset className="stack" disabled={busy} onChange={clear}>
@@ -410,7 +464,10 @@ export function Director({
           <Select
             label="Planning mode"
             value={mode}
-            onChange={setMode}
+            onChange={(value) => {
+              setMode(value);
+              setWorld(undefined);
+            }}
             options={[
               ["offline", "Offline director"],
               ["provider", "Configured language model"],
@@ -422,7 +479,11 @@ export function Director({
           className="script"
           aria-label="Cinematic prompt"
           value={text}
-          onChange={(e) => setText(e.target.value)}
+          onChange={(e) => {
+            setText(e.target.value);
+            // Stable entity IDs can refer to different subjects in a new brief.
+            if (world?.edits) setWorld({ ...world, edits: undefined });
+          }}
           placeholder={
             mode === "structured"
               ? "Paste a Board JSON document"
@@ -510,6 +571,14 @@ export function Director({
             ? "Requires full-detail reviewed models and eligible staging. Final approval requires visual review."
             : "Illustrative study. Realism requests require a separate production check."}
         </p>
+        {mode === "offline" && (
+          <WorldSettings
+            request={world}
+            world={result?.world}
+            references={references}
+            change={changeWorld}
+          />
+        )}
         <button
           className="primary"
           disabled={busy || !text.trim()}
@@ -569,7 +638,8 @@ export function Director({
               {project && (
                 <>
                   <div className="mono">
-                    {project.scenes.length} scenes ·{" "}
+                    {project.scenes.length}{" "}
+                    {project.scenes.length === 1 ? "scene" : "scenes"} ·{" "}
                     {Number(
                       project.scenes
                         .reduce((s, b) => s + b.duration_seconds, 0)
@@ -598,11 +668,11 @@ export function Director({
                       options={[
                         [
                           "fast",
-                          result.native
+                          native
                             ? "Fast · 360p / 12 fps"
                             : "Cycles · 360p / 12 fps",
                         ],
-                        ...(result.native
+                        ...(native
                           ? [
                               ["director", "Director · 720p / 24 fps"] as [
                                 string,
@@ -621,11 +691,18 @@ export function Director({
                       ]}
                     />
                   </Field>
+                  {dirty && (
+                    <p className="requirement unresolved">
+                      World changes pending. Regenerate before rendering or
+                      building assets.
+                    </p>
+                  )}
+                  <ProductionCheck project={project} disabled={dirty || busy} />
                   <div className="renderActions">
                     <button
                       className="secondary"
                       onClick={() => render(true)}
-                      disabled={busy || rendering}
+                      disabled={dirty || busy || rendering}
                     >
                       <Play />
                       Generate Preview
@@ -633,7 +710,7 @@ export function Director({
                     <button
                       className="primary"
                       onClick={() => render(false)}
-                      disabled={busy || rendering}
+                      disabled={dirty || busy || rendering}
                     >
                       <Film />
                       Render Final Video
@@ -643,6 +720,19 @@ export function Director({
               )}
             </div>
             {project && children}
+            {mode === "offline" && world && result.world && project && (
+              <fieldset className="worldPanel" disabled={busy}>
+                <WorldInspector
+                  world={result.world}
+                  project={project}
+                  request={world}
+                  references={references}
+                  dirty={dirty}
+                  set={changeWorld}
+                  regenerate={plan}
+                />
+              </fieldset>
+            )}
             {Boolean(result.requirements?.length) && (
               <div className="board manifest">
                 <div className="row">
@@ -669,6 +759,15 @@ export function Director({
                       <br />
                       {n.material} {n.rig && " · " + n.rig}
                     </p>
+                    {n.selected && n.production_class && (
+                      <p>
+                        {productionLabels[n.production_class]} · {n.origin}
+                        {n.commercial_use &&
+                          " · Commercial use " + n.commercial_use}
+                        {n.redistribution &&
+                          " · Redistribution " + n.redistribution}
+                      </p>
+                    )}
                     {Object.keys(n.parameters).length > 0 && (
                       <p>
                         {Object.entries(n.parameters)
@@ -845,9 +944,14 @@ export function Director({
                           <summary>Lens and detail estimates</summary>
                           {budget.framing.map((f) => (
                             <p key={f.shot + "/" + f.entity}>
-                              {f.shot} · {f.entity} · {f.fov_long_deg}° field of view ·{" "}
-                              {f.coverage == null ? "check framing" : Math.round(f.coverage * 100) + "% estimated span"} ·{" "}
-                              {f.actual} / {f.tier} needed · {f.texture_px}px map guide
+                              {f.shot} · {f.entity} · {f.fov_long_deg}° field of
+                              view ·{" "}
+                              {f.coverage == null
+                                ? "check framing"
+                                : Math.round(f.coverage * 100) +
+                                  "% estimated span"}{" "}
+                              · {f.actual} / {f.tier} needed · {f.texture_px}px
+                              map guide
                             </p>
                           ))}
                         </details>
@@ -860,7 +964,7 @@ export function Director({
                   {scene && (
                     <button
                       className="secondary"
-                      disabled={busy || rendering}
+                      disabled={dirty || busy || rendering}
                       onClick={() => render(true, b.id)}
                     >
                       Regenerate scene {i + 1} preview
@@ -892,6 +996,7 @@ export function Director({
                   className="secondary"
                   onClick={() => {
                     setText(JSON.stringify(result.board, null, 2));
+                    setWorld(undefined);
                     setMode("structured");
                     clear();
                   }}

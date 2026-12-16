@@ -35,6 +35,7 @@ import {
   play,
   seek,
   dimensions,
+  type Job,
 } from "./model";
 import { Scenes, Inspector } from "./Panels";
 import { Monitor, useClock } from "./Monitor";
@@ -121,7 +122,25 @@ function App() {
     }
     init().catch(notify);
     const events = new EventSource("/api/events");
-    events.onmessage = (e) => set({ jobs: JSON.parse(e.data) });
+    events.onmessage = (e) => {
+      const jobs: Job[] = JSON.parse(e.data);
+      const previous = state().jobs;
+      set({ jobs });
+      if (
+        jobs.some(
+          (j) =>
+            j.kind === "model" &&
+            j.state === "complete" &&
+            !previous.some(
+              (old) => old.id === j.id && old.state === "complete",
+            ),
+        )
+      ) {
+        api("assets")
+          .then((assets) => set({ assets }))
+          .catch(notify);
+      }
+    };
     const key = (e: KeyboardEvent) => {
       const { p, t, modal, page: tab } = state();
       if (e.key === "Escape") {

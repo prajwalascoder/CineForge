@@ -265,3 +265,37 @@ register(
     "cf_settlement",
     "Illustrative masonry, pitched roofs and wood framing. No surveyed dimensions.",
 )
+
+for key, names in (
+    ("arcade", "arcade|colonnade|cloister"),
+    ("tower", "tower|skyscraper|office block"),
+    ("bridge", "bridge|viaduct"),
+    ("bench", "bench"),
+    ("suite", "connected rooms|room suite|apartment suite"),
+    ("helix", "dna double helix|double helix|dna"),
+):
+    register(
+        key,
+        "scientific" if key == "helix" else "object",
+        names,
+        "rotate" if key == "helix" else "",
+        "cf_" + key,
+        "Illustrative metric model. Review evidence, dimensions, materials and placement.",
+        parameters=("width_cm", "depth_cm", "height_cm", "seed", "finish", "detail"),
+    )
+register(
+    "diver",
+    "object",
+    "diver|cave diver",
+    "",
+    "cf_diver",
+    "Articulated adult swimmer on a flooded guide route. Illustrative motion only.",
+)
+register(
+    "survey",
+    "object",
+    "cavern survey",
+    "",
+    "cf_survey",
+    "Invisible camera anchor for a flooded karst survey.",
+)

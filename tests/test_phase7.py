@@ -33,6 +33,7 @@ def test_quality_requires_review_beyond_geometry():
     a = Asset(
         id="sample", name="Fixture", license="Own", source="Local", category="model",
         checksum="example", location="fixture.glb", polygons=750000, approved=True,
+        production_class="approved", reviewed_checksum="example", production_note="Synthetic fixture",
         quality="hero", materials=["paint"], material_quality="mapped",
         dimensions=[3, 1, 1], attribution="Fixture", commercial_use="allowed",
         redistribution="restricted", uv_status="valid", texture_sizes={"paint": (2048, 2048)},
@@ -64,9 +65,9 @@ def test_daylight_studies(director, name):
 
 def test_no_silent_illustration(director):
     for args in [
-        dict(prompt="A photorealistic car drives along the road in daylight."),
-        dict(prompt="A realistic car drives along the road in daylight."),
-        dict(prompt="A car drives along the road in daylight.", quality="production"),
+        {"prompt": "A photorealistic car drives along the road in daylight."},
+        {"prompt": "A realistic car drives along the road in daylight."},
+        {"prompt": "A car drives along the road in daylight.", "quality": "production"},
     ]:
         blocked = director(Brief(**args))
         assert not blocked.project
@@ -100,6 +101,7 @@ def test_reference_review_explicit_and_local(tmp_path: Path):
 
 def test_legacy_duplicate_updates_evidence_only(tmp_path, monkeypatch):
     from io import BytesIO
+
     from engine.assets import library
 
     monkeypatch.setattr(library, "LIB", tmp_path)
@@ -136,6 +138,7 @@ def test_studio_product_requires_review_at_final_framing(tmp_path, monkeypatch):
     model = Asset(
         id="fixture", name="Fixture", category="model", location=file.name,
         source="Owner", license="Original", checksum=library.sha(file), approved=True,
+        production_class="approved", reviewed_checksum=library.sha(file), production_note="Synthetic fixture",
         quality="hero", dimensions=[3, 1, 1], normalized_dimensions=[3, 1, 1],
         attribution="Owner", redistribution="restricted", commercial_use="allowed",
         materials=["paint"], material_quality="mapped", uv_status="valid",

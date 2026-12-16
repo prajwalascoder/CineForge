@@ -20,6 +20,20 @@ class Segment:
 
 def renderer_revision(scene: Scene, characters=()):
     """Invalidate affected image caches when the corresponding renderer changes."""
+    if any(o.performance == "lift" or o.staged_case is not None for o in scene.objects):
+        return 88
+    if scene.environment.preset == "cave":
+        return 87
+    if any(o.performance or o.clip_id for o in scene.objects):
+        return 86
+    if (
+        scene.environment.preset == "district"
+        and scene.world
+        and any(o.subject == "bridge" for o in scene.world.objects)
+    ):
+        return 84
+    if scene.world or scene.environment.preset in ("cave", "district", "exhibit"):
+        return 83
     if scene.cinematic and (
         scene.environment.preset in ("road", "airport", "desert", "mountains", "valley", "settlement")
         or (scene.film and (scene.film.rig == "natural" or scene.film.surfaces))
@@ -121,6 +135,7 @@ def compile_plan(request: Render):
                 if s.direction:
                     ids.add(s.direction.depth_mask)
                 ids.update(o.clip_id for o in s.objects if o.clip_id)
+                ids.update(layer.clip_id for o in s.objects if o.motion for layer in o.motion.layers)
                 hashes = {k: a.checksum for k, (a, _) in files.items() if k in ids}
                 data = s.model_dump(
                     mode="json",

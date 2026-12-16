@@ -353,6 +353,7 @@ def plan_shot(b, story):
                         media,
                         *(o.asset_id for o in objects),
                         *(o.clip_id for o in objects),
+                        *(layer.clip_id for o in objects if o.motion for layer in o.motion.layers),
                         b.depth_mask,
                         *(b.projection.images if b.projection else ()),
                         b.environment.hdri if b.environment else None,

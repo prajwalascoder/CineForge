@@ -1,4 +1,127 @@
 {
+  "$defs": {
+    "Generation": {
+      "additionalProperties": false,
+      "description": "A baked static instance, distinct from the recipe and from approval.",
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "default": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "generator": {
+          "maxLength": 200000,
+          "pattern": "^[A-Za-z0-9_-]{1,80}$",
+          "title": "Generator",
+          "type": "string"
+        },
+        "version": {
+          "minimum": 1,
+          "title": "Version",
+          "type": "integer"
+        },
+        "parameters": {
+          "patternProperties": {
+            "^[A-Za-z0-9_-]{1,80}$": {
+              "type": "integer"
+            }
+          },
+          "propertyNames": {
+            "maxLength": 200000
+          },
+          "title": "Parameters",
+          "type": "object"
+        },
+        "color": {
+          "maxLength": 200000,
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "title": "Color",
+          "type": "string"
+        },
+        "references": {
+          "items": {
+            "maxLength": 200000,
+            "pattern": "^[A-Za-z0-9_-]{1,80}$",
+            "type": "string"
+          },
+          "maxItems": 12,
+          "title": "References",
+          "type": "array"
+        },
+        "provenance": {
+          "items": {
+            "maxLength": 200000,
+            "type": "string"
+          },
+          "title": "Provenance",
+          "type": "array"
+        },
+        "attempts": {
+          "maximum": 2,
+          "minimum": 1,
+          "title": "Attempts",
+          "type": "integer"
+        },
+        "warnings": {
+          "items": {
+            "maxLength": 200000,
+            "type": "string"
+          },
+          "title": "Warnings",
+          "type": "array"
+        },
+        "repairs": {
+          "items": {
+            "maxLength": 200000,
+            "type": "string"
+          },
+          "title": "Repairs",
+          "type": "array"
+        },
+        "open_edges": {
+          "minimum": 0,
+          "title": "Open Edges",
+          "type": "integer"
+        },
+        "previous": {
+          "anyOf": [
+            {
+              "maxLength": 200000,
+              "pattern": "^[A-Za-z0-9_-]{1,80}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Previous"
+        },
+        "lineage": {
+          "maxLength": 200000,
+          "pattern": "^[A-Za-z0-9_-]{1,80}$",
+          "title": "Lineage",
+          "type": "string"
+        }
+      },
+      "required": [
+        "generator",
+        "version",
+        "parameters",
+        "color",
+        "references",
+        "provenance",
+        "attempts",
+        "warnings",
+        "repairs",
+        "open_edges",
+        "lineage"
+      ],
+      "title": "Generation",
+      "type": "object"
+    }
+  },
   "additionalProperties": false,
   "properties": {
     "schema_version": {
@@ -6,6 +129,84 @@
       "default": "1.0",
       "title": "Schema Version",
       "type": "string"
+    },
+    "production_class": {
+      "default": "preview",
+      "enum": [
+        "placeholder",
+        "preview",
+        "candidate",
+        "approved",
+        "rejected"
+      ],
+      "title": "Production Class",
+      "type": "string"
+    },
+    "origin": {
+      "default": "local",
+      "enum": [
+        "local",
+        "licensed",
+        "scan",
+        "reconstruction"
+      ],
+      "title": "Origin",
+      "type": "string"
+    },
+    "production_note": {
+      "default": "",
+      "maxLength": 2000,
+      "title": "Production Note",
+      "type": "string"
+    },
+    "reviewed_checksum": {
+      "default": "",
+      "maxLength": 200000,
+      "title": "Reviewed Checksum",
+      "type": "string"
+    },
+    "skin_audit": {
+      "additionalProperties": {
+        "anyOf": [
+          {
+            "type": "integer"
+          },
+          {
+            "type": "number"
+          },
+          {
+            "maxLength": 200000,
+            "type": "string"
+          },
+          {
+            "type": "boolean"
+          }
+        ]
+      },
+      "propertyNames": {
+        "maxLength": 200000
+      },
+      "title": "Skin Audit",
+      "type": "object"
+    },
+    "shape_keys": {
+      "items": {
+        "maxLength": 200000,
+        "type": "string"
+      },
+      "title": "Shape Keys",
+      "type": "array"
+    },
+    "generation": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Generation"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
     },
     "redistribution": {
       "default": "unknown",

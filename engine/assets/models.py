@@ -30,13 +30,13 @@ def embed_gltf(document, resources):
     return json.dumps(document, separators=(",", ":")).encode()
 
 
-def inspect_model(path, thumbnail, axis):
+def inspect_model(path, thumbnail, axis, *, runner=run, study=False):
     if not BLENDER:
         raise ValueError("Blender is required to validate models")
     with TemporaryDirectory() as folder:
         out = Path(folder) / "report.json"
         try:
-            run(
+            runner(
                 [
                     BLENDER,
                     "-b",
@@ -51,6 +51,7 @@ def inspect_model(path, thumbnail, axis):
                     str(out),
                     str(thumbnail),
                     axis,
+                    *(["study"] if study else []),
                 ],
                 timeout=150,
             )

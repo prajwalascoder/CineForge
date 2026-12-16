@@ -247,7 +247,23 @@ warm = {
     "Volumetric": "d3e3ff",
 }.get(preset, "eff8ff")
 stage("Preparing materials")
-if env == "estuary":
+if env == "cave":
+    import karst
+
+    if fast and cfg["samples"] >= 3:
+        scene.cycles.use_denoising = True
+    if film:
+        cfg["terrain_maps"] = {
+            k: {channel: job["maps"][asset] for channel, asset in value["maps"].items()}
+            for k, value in film["surfaces"].items()
+            if k in ("rock", "mud") and not any(o["id"] == k for o in s["objects"])
+        }
+    karst.build(s, fps, length, power, cfg)
+elif env in ("district", "exhibit"):
+    import structures
+
+    structures.environment(s, power)
+elif env == "estuary":
     light("Winter daylight", "SUN", (7, -6, 2.65), "ffe3bf", 3.8, 0.014)
 elif env in ("settlement", "valley"):
     import landscape
@@ -268,7 +284,12 @@ elif env in ("powerhouse", "gallery", "section", "hoist", "relief"):
 elif env == "studio":
     if any(c.get("persona") for c in job["characters"].values()):
         box("Portrait floor", (0, 0, -0.042), (26, 26, 0.084), mat("374350", 0, 0.82))
-    if fast and job["models"]:
+    if any(o.get("performance") for o in s["objects"]):
+        box("Contact floor",(0,0,-.04),(60,60,.08),mat("56616a",0,.82))
+        for i in range(-7,8):
+            box("Metric floor marking", (i*.5,0,.0001),(.005,4,.0002),mat("899399",0,.76))
+        light("Full length softbox","AREA",(2.3,-3.2,3.5),"fff4eb",160,3.2,(0,0,1.1))
+    elif fast and job["models"]:
         light("Broad key", "AREA", (2, -4, 5), warm, 760 * power, 3.2, (0, 0, 1.4))
         light("Return", "AREA", (-3, 2, 4), "b1ddff", 620 * power, 2.5, (0, 0, 1.3))
         light("Fill", "AREA", (-3, -3, 3), "ffe5ce", 420 * power, 3, (0, 0, 1.1))
@@ -325,7 +346,7 @@ if film:
                 mat("413b32"),
             )
         box("Record tab", (0.737, -0.167, 0.828), (0.009, 0.072, 0.002), mat("b85c39"))
-    if env != "estuary":
+    if env not in ("estuary", "cave", "district", "exhibit"):
         optics.illuminate(film, power, env, fast)
     stage("Preparing simulations")
     optics.particles(film, fps, length, cfg["world_start"], s, evaluate)
@@ -360,7 +381,21 @@ for obj in s["objects"]:
                 attr = "location" if channel == "location" else "rotation_euler"
                 setattr(root, attr, sample(channel, f / fps))
                 key(root, f, attr)
-    if asset in ("station", "lift", "solo_lift", "winding", "landform"):
+    if obj.get("performance"):
+        import performance
+
+        defaults[oid] = performance.build(
+            root, obj, job["models"][asset], fps, length, s
+        )
+    elif obj.get("clip_id") and asset in job["models"]:
+        import imports
+
+        defaults[oid] = imports.place_character(
+            job["models"][asset], root, job["axes"][asset],
+            job["clips"][obj["clip_id"]], length, obj.get("motion"),
+            clips=job["clips"],
+        )
+    elif asset in ("station", "lift", "solo_lift", "winding", "landform"):
         import northwell
 
         defaults[oid] = northwell.construct(asset, root, sample, fps, length)
@@ -387,7 +422,21 @@ for obj in s["objects"]:
     elif asset in job["models"]:
         import imports
 
-        if env == "estuary":
+        if env in ("district", "exhibit"):
+            parts = imports.read(job["models"][asset], job["axes"][asset])
+            lo, hi = imports.measure(parts)
+            group = pivot(
+                "Metric model", (-(lo.x + hi.x) / 2, -(lo.y + hi.y) / 2, -lo.z), root
+            )
+            for part in parts:
+                if not part.parent:
+                    part.parent = group
+                if part.type == "MESH":
+                    for surface in part.data.materials:
+                        if surface:
+                            surface["cineforge_source_material"] = True
+            defaults[oid] = ((0, 0, (hi.z - lo.z) / 2), max(hi - lo) * 2.45)
+        elif env == "estuary":
             # Metric survey geometry shares one datum with the animated subject.
             parts = imports.read(job["models"][asset], job["axes"][asset])
             for part in parts:
@@ -456,6 +505,14 @@ if fast and not job["hdri"] and not film:
         ):
             preview_surface(m, env in ("studio", "section", "hoist"))
     scene.cycles.max_bounces = 0
+if cfg.get("delivery") == "production" or cfg.get("fidelity") == "photorealistic":
+    scene.cycles.use_adaptive_sampling = True
+    scene.cycles.adaptive_threshold = 0.008
+    scene.cycles.adaptive_min_samples = min(16, cfg["samples"])
+    scene.cycles.use_denoising = True
+    scene.cycles.max_bounces = max(8, scene.cycles.max_bounces)
+    scene.cycles.diffuse_bounces = max(3, scene.cycles.diffuse_bounces)
+    scene.cycles.transmission_bounces = 6
 stage("Planning cameras")
 cuts = [(round(x["start"] * fps), x["camera"]) for x in s["shots"]]
 if not cuts or cuts[0][0] > 0:

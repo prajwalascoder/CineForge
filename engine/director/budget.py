@@ -85,8 +85,13 @@ def assess(board, needs, settings, project):
             "valley": 155000 if proxy else 860000,
             "settlement": 59000 if proxy else 250000,
             "underwater": 18000,
+            "cave": 225000 if proxy else 750000,
+            "district": 95000 if proxy else 350000,
+            "exhibit": 5000,
             "space": 7200,
         }.get(b.environment, 5000)
+        if b.environment == "cave" and board.world and board.world.vista:
+            tri += 205000 if proxy else 550000
         textures = sum(n.texture_bytes for n in items)
         changes = []
         review = []

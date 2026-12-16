@@ -1,0 +1,7 @@
+{
+  "prompt": "A camera moves through two furnished connected rooms and a corridor",
+  "quality": "cycles",
+  "duration": 2,
+  "world": {"seed": 51, "detail": "full"},
+  "settings": {"profile": "Preview", "fps": 12, "samples": 4, "backend": "CPU"}
+}

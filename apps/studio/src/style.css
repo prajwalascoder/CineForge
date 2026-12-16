@@ -1953,3 +1953,139 @@ input::file-selector-button {
   font-size: 12px;
   margin: 8px 0;
 }
+
+/* World design and local reference review */
+.worldSettings,
+.worldInspector details {
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.worldSettings svg,
+.worldSettings input,
+.worldInspector input {
+  accent-color: var(--mint);
+}
+.worldSettings svg {
+  color: var(--mint);
+}
+.worldSettings label.row,
+.modelReferences summary,
+.generatedDetails summary {
+  cursor: pointer;
+}
+.worldSettings > .stack,
+.objectControls > .stack,
+.modelReferences details > .stack,
+.generatedDetails[open] > *:not(summary) {
+  margin-top: 12px;
+}
+.worldSettings > .stack,
+.objectControls > .stack,
+.modelReferences fieldset {
+  gap: 11px;
+  min-inline-size: 0;
+}
+.director .worldPanel {
+  min-width: 0;
+  max-height: none;
+  overflow: visible;
+}
+.referencePicker .select,
+.modelReferences .row > .select {
+  flex: 1 1 170px;
+}
+.referencePicker .row > span {
+  overflow-wrap: anywhere;
+  min-width: 0;
+  color: var(--sub);
+}
+.worldInspector .directorOptions.axes {
+  grid-template-columns: repeat(auto-fit, minmax(100px,1fr));
+}
+.director .objectControls summary {
+  line-height: 1.75;
+}
+.objectControls .swatch {
+  display: inline-block;
+  margin-inline: 6px;
+  width: 12px;
+  height: 12px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+}
+.modelReferences .directorOptions .field {
+  display: grid;
+  gap: 6px;
+  grid-template-columns: minmax(0,1fr);
+}
+.modelReferences .directorOptions .field > :last-child {
+  width: 100%;
+}
+.modelReferences input[type=file] {
+  width: 100%;
+}
+.calibration {
+  width: fit-content;
+  max-width: 100%;
+  position: relative;
+  margin-inline: auto;
+}
+.calibration img {
+  cursor: crosshair;
+  display: block;
+  max-height: 40dvh;
+}
+.calibration svg {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  stroke: var(--mint);
+  stroke-width: 2px;
+  fill: var(--base);
+}
+.detail:has(.generatedDetails),
+.detail:has(img.liveFrame) {
+  max-height: 62dvh;
+  overflow: auto;
+}
+@media (min-width: 801px) and (max-height: 820px) {
+  .director > fieldset.stack {
+    gap: 11px;
+  }
+  .director .script {
+    height: 19vh;
+    min-height: 112px;
+  }
+}
+.footprints {
+  border-radius: 7px;
+  background: linear-gradient(#a7d6c60c 1px, transparent 1px),
+              linear-gradient(90deg, #a7d6c60c 1px, transparent 1px), var(--base);
+  background-size: 22px 22px;
+}
+.footprints figcaption {
+  color: var(--sub);
+  font: 11px var(--mono);
+  padding: 0 10px 10px;
+}
+.footprints text {
+  font: 13px var(--mono);
+  stroke: var(--base);
+  stroke-width: 3;
+  paint-order: stroke;
+}
+
+.productionCheck, .rigReview {
+  margin-block: 10px;
+  padding-block: 8px;
+  border-block: 1px solid #ffffff20;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+}
+.productionCheck button {max-width: 100%; white-space: normal;}
+.productionCheck ul, .productionCheck details[open] {max-height: 190px; overflow-y:auto;}
+.productionCheck ul {padding-inline-start: 18px;}
+.productionCheck li {margin-block: 6px;}
+.productionCheck summary {cursor:pointer; padding-block: 8px;}

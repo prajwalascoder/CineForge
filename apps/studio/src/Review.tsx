@@ -2,6 +2,7 @@ import { Cast } from "./Cast";
 import { useEffect, useState } from "react";
 import {
   api,
+  previewDefaults,
   edit,
   flush,
   id,
@@ -103,7 +104,12 @@ export function Review() {
       await api("jobs", {
         project: {
           ...p,
-          settings: { ...p.settings, profile: "Preview", fps: 12, samples: 2 },
+          settings: {
+            ...p.settings,
+            profile: "Preview",
+            fps: 12,
+            ...previewDefaults(p),
+          },
         },
         scene_id: s.scene_id,
         refresh,

@@ -2,7 +2,7 @@
 
 from math import atan, degrees, dist
 
-from engine.assets.intelligence import rights
+from engine.assets.intelligence import classification, rights
 
 TIERS = ("placeholder", "proxy", "background", "midground", "hero", "closeup")
 DETAIL = {"Close-up", "Extreme close-up", "Detail"}
@@ -41,7 +41,7 @@ def inspect_shots(scene, settings, assets):
             asset = assets.get(obj.asset_id)
             targeted = obj.id == (cam.target or scene.objects[0].id)
             span = max(asset.normalized_dimensions, default=3) if asset else SPAN.get(obj.asset_id)
-            if asset and scene.environment.preset == "estuary":
+            if asset and scene.environment.preset in ("estuary", "district", "exhibit"):
                 span = max(asset.dimensions, default=0)
             estimate = footprint(cam, span * obj.scale, max(settings.size)) if targeted and span else None
             fraction = estimate[1] if estimate else None
@@ -61,6 +61,9 @@ def inspect_shots(scene, settings, assets):
             results.append({
                 "shot": shot, "entity": obj.id, "asset": obj.asset_id,
                 "tier": tier, "target": targeted,
+                "production_class": classification(asset) if asset else (
+                    "placeholder" if obj.asset_id in ("cube", "sphere") else "preview"
+                ),
                 "actual": asset.quality if asset else "illustrative",
                 "distance_m": estimate[0] if estimate else None,
                 "coverage": fraction, "texture_px": resolution,
@@ -73,34 +76,51 @@ def model_gaps(asset, tier, texture_px):
     if not asset:
         return ["requires a reviewed, licensed model in place of illustrative geometry"]
     issues = []
+    if asset.generation:
+        issues.append(
+            "replace this illustrative static study with reviewed production geometry"
+        )
     if not asset.approved or asset.quality not in TIERS or TIERS.index(asset.quality) < TIERS.index(tier):
         issues.append(f"needs {tier} approval (currently {asset.quality})")
+    status = classification(asset)
+    if status != "approved":
+        issues.append(f"needs explicit production approval for these bytes (currently {status})")
     if not rights(asset) or not asset.attribution.strip() or asset.redistribution == "unknown":
         issues.append("record licence, commercial rights, attribution and redistribution terms")
-    if asset.geometry_issues or not asset.polygons or asset.missing:
+    uv_findings = [
+        item for item in asset.geometry_issues if item.startswith("UV inspection of ")
+    ]
+    if (
+        len(uv_findings) != len(asset.geometry_issues)
+        or asset.polygons <= 12
+        or asset.missing
+    ):
         issues.append("repair geometry or missing dependencies")
+    for finding in uv_findings[:3]:
+        issues.append(f"requires a corrected model because {finding}")
     if len(asset.dimensions) != 3 or min(asset.dimensions) <= 0:
         issues.append("verify nonzero model dimensions in metres")
-    if asset.rig_issues:
+    if asset.rig_issues or asset.skin_audit.get("status") == "failed":
         issues.append("repair incompatible rig")
+    if asset.bones and asset.skin_audit.get("status") != "pass":
+        issues.append("inspect deformation, skin weights and joint continuity")
     if not asset.materials or asset.material_quality in ("bare", "unrated", "flat"):
         issues.append("review source materials")
-    if asset.uv_status == "unchecked":
-        issues.append("reimport to inspect geometry and UVs")
-    if asset.textures or tier in ("hero", "closeup"):
-        if asset.uv_status != "valid":
-            issues.append("repair UV coordinates")
-        if not asset.texture_sizes or any(
-            min(size) < texture_px for size in asset.texture_sizes.values()
-        ):
-            issues.append(f"review texture maps below {texture_px} px for this framing")
+    if asset.uv_status != "valid":
+        issues.append("repair or reimport to verify UV coordinates")
+    if (asset.textures or tier in ("hero", "closeup")) and (
+        set(asset.textures) - asset.texture_sizes.keys()
+        or not asset.texture_sizes
+        or any(min(size) < texture_px for size in asset.texture_sizes.values())
+    ):
+        issues.append(f"review texture maps below {texture_px} px for this framing")
     return issues
 
 
 def blockers(project, assets):
     """Production eligibility is narrower than illustration support."""
     cfg = project.settings
-    if cfg.fidelity != "photorealistic":
+    if not cfg.production:
         return
     minimum = 64 if cfg.profile == "4K" else 32
     if cfg.profile in ("Preview", "720p") or cfg.fps < 24 or cfg.samples < minimum:
@@ -126,8 +146,31 @@ def blockers(project, assets):
             asset = assets.get(obj.asset_id)
             if asset and abs(asset.scale * obj.scale - 1) > .01:
                 yield f"{label} / {obj.id} must retain reviewed metric dimensions after normalization."
-            if obj.clip_id or obj.grip or obj.follow_path or obj.mass_kg:
+            if obj.clip_id or obj.grip or obj.follow_path or obj.mass_kg or obj.performance:
                 yield f"{label} / {obj.id} needs motion and contact review. Only rigid studio transforms are eligible."
+            if asset and (
+                asset.animations or asset.skin_audit.get("native_actions")
+                or asset.skin_audit.get("animated_keys") or asset.skin_audit.get("control_constraints")
+            ):
+                yield f"{label} / {obj.id} has embedded animation or rig controls. Inspect and export a static copy for rigid staging."
         for row in inspect_shots(scene, cfg, assets):
             for gap in model_gaps(assets.get(row["asset"]), row["tier"], row["texture_px"]):
                 yield f"{label} / {row['shot']} / {row['entity']} {gap}."
+
+
+def review_inputs(project, files):
+    """Apply to resolved files only. The director's installed pool includes unrelated assets."""
+    settings = project.settings
+    for key, (asset, _) in files.items():
+        status = classification(asset)
+        if status == "rejected":
+            raise ValueError(f"Replace rejected asset {key} before rendering.")
+        if asset.skin_audit.get("status") == "failed":
+            raise ValueError(f"Repair failed deformation checks for {asset.name} before rendering.")
+        if settings.production:
+            if not rights(asset):
+                raise ValueError(f"Confirm source and commercial rights for {asset.name} before production.")
+            if asset.category in ("model", "animation") and status != "approved":
+                raise ValueError(f"Replace {status} asset {key} with a reviewed production model or clip.")
+        elif settings.delivery == "study" and status == "placeholder":
+            raise ValueError(f"Replace placeholder {key} before exporting this study.")

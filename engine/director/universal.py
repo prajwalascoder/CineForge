@@ -8,12 +8,14 @@ from typing import get_args
 
 from pydantic import Field
 
+from engine.assets import modelling
 from engine.assets.fidelity import blockers, inspect_shots
 from engine.assets.intelligence import Need, environments, requirement
 from engine.assets.library import records
 from engine.assets.matching import adapt
 from engine.assets.resolver import resolve
 from engine.core import config
+from engine.core.modelling import WorldPlan
 from engine.core.models import Environment, Model, Project, Render
 from engine.core.semantic import Board, Finding
 from engine.director.budget import assess
@@ -26,6 +28,7 @@ from engine.scene_compiler.storyboard import compile_board
 
 
 class Proposal(Model):
+    world: WorldPlan | None = Field(None, exclude_if=lambda v: v is None)
     simulations: list[dict] = Field(default_factory=list)
     requirements: list[Need] = Field(default_factory=list)
     environments: list[dict] = Field(default_factory=list)
@@ -79,12 +82,28 @@ def propose(brief: Brief, project_ids=(), notify=None):
                 brief.prompt = fidelity_words.sub("", brief.prompt).strip()
                 if not brief.prompt:
                     raise ValueError("Describe the subject and action for photorealistic production.")
-        strict = brief.settings.fidelity == "photorealistic"
+        strict = brief.settings.production
+        if strict:
+            brief.settings.delivery = "production"
+            brief.settings.fidelity = "photorealistic"
         stage("Planning scenes")
         board, result.checks = interpret(brief)
         if board is None:
             return result
         result.board = board
+        if (
+            brief.world
+            or board.world
+            or any(b.environment in modelling.CATEGORIES for b in board.beats)
+        ):
+            stage("Planning metric geometry and references")
+        result.world = modelling.prepare(brief, board)
+        models = {o.id: o for o in result.world.objects} if result.world else {}
+        cave = any(b.environment == "cave" for b in board.beats)
+        if cave:
+            result.native = False
+        if cave and (brief.quality == "native" or brief.settings.backend == "EEVEE"):
+            issue("Renderer", "Choose Cycles for the underwater passage.")
         stage("Asset requirements")
         result.requirements = [requirement(board, e) for e in board.entities]
         needs = {n.entity: n for n in result.requirements}
@@ -279,8 +298,13 @@ def propose(brief: Brief, project_ids=(), notify=None):
         installed = {a.id: a for a in available}
         for entity, spec, operations in pending:
             need = needs[entity.id]
+            pool = (
+                modelling.candidates(available, entity, spec, models[entity.id])
+                if models
+                else available
+            )
             asset, report = resolve(
-                entity, spec, operations, available, project_ids, need, strict=strict
+                entity, spec, operations, pool, project_ids, need, strict=strict
             )
             result.checks.append(report)
             items[entity.id] = asset
@@ -311,6 +335,8 @@ def propose(brief: Brief, project_ids=(), notify=None):
                 for c in result.checks:
                     if c.subject == entity.id and c.state == "Requires asset":
                         c.state = "Ready"
+        if result.world:
+            modelling.bind(result.world, board, needs, installed, issue)
         if strict:
             for beat in board.beats:
                 if beat.environment != "studio":
@@ -335,7 +361,7 @@ def propose(brief: Brief, project_ids=(), notify=None):
                 "Timeline",
                 "Per-scene rounding changes total frame count. Choose frame-aligned durations.",
             )
-        if brief.quality == "native" and not result.native and cinematic:
+        if brief.quality == "native" and not result.native and cinematic and not cave:
             issue(
                 "Native renderer",
                 "Run python -m scripts.build_viewport or choose Cycles.",
@@ -357,9 +383,10 @@ def propose(brief: Brief, project_ids=(), notify=None):
                 or (brief.quality == "auto" and settings.profile == "Preview")
             )
             and result.native
+            and not cave
         )
         stage("Compiling timeline")
-        project, changes = compile_board(board, settings, items, matched)
+        project, changes = compile_board(board, settings, items, matched, result.world)
         # Restore the reviewed metric size of directed studio imports.
         if strict:
             for scene in project.scenes:

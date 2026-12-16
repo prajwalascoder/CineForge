@@ -8,6 +8,7 @@ from typing import Literal, get_args
 import httpx
 from pydantic import Field
 
+from engine.core.modelling import WorldRequest
 from engine.core.models import Camera, Light, Model, Motion, Settings, Style, Swell
 from engine.core.semantic import Beat, Board, Entity, Event, Finding, Physics
 from engine.director.capabilities import registry
@@ -15,6 +16,7 @@ from engine.director.screenplay import layout
 
 
 class Brief(Model):
+    world: WorldRequest | None = Field(None, exclude_if=lambda v: v is None)
     mode: Literal["offline", "structured", "provider"] = "offline"
     prompt: str = Field(min_length=1, max_length=100000)
     duration: float | None = Field(None, ge=0.25, le=1800)
@@ -838,4 +840,7 @@ def interpret(brief):
         ), []
     if brief.mode == "provider":
         return from_provider(brief.prompt), []
-    return natural(brief)
+    from engine.assets.modelling import world_board
+
+    board = world_board(brief)
+    return (board, []) if board else natural(brief)

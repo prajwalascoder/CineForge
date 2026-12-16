@@ -1,5 +1,7 @@
 # CineForge Studio
 
+**Phase 7.6 remains under visual review.** The owner rejected the previous character and environment results. See the [quality recovery report and startup steps](docs/PHASE76.md), [benchmark evidence](docs/PHASE76_TESTS.md), [asset review and production gates](docs/PHASE76_GATES.md) and [offline material guide](docs/PHASE76_MATERIALS.md). The supplied work is illustrative. Phase 8 remains on hold.
+
 CineForge is an offline-first documentary editor and render engine. This version is an early working release for a single editor on a trusted machine. It can turn a script and assets into a playable MP4. The Meridian studies include a rigged investigator, a passenger aircraft and an exploded fan assembly. See [verified progress and limits](DEVELOPMENT_STATUS.md) and [the cinematic renderer guide](docs/PHASE2.md).
 
 See [Phase 3 lighting, character motion and camera studies](docs/PHASE3.md) for the new editable projects and the optional CPU preview renderer.
@@ -7,6 +9,10 @@ See [Phase 3 lighting, character motion and camera studies](docs/PHASE3.md) for 
 [Phase 4A • Digital humans](docs/PHASE4A.md) includes Intel Mac setup, the character library, motion import and the 28-second office study.
 
 [Phase 6 simulation studies](docs/PHASE6.md) cover a 20-second ocean expedition, motion recovery, a rainy road, a motor cutaway and a rigid-body drop. Rebuild the native viewport after pulling these changes.
+
+## Phase 7.5 · World modelling studies
+
+Try **Generate → New prompt** and enter “A historical stone arcade and in front of it a timber bench”. Review metric geometry, references and placement in **World plan**. See the [Studio walkthrough](docs/WORLD_STUDIO.md), [cave and cross-category studies](docs/PHASE75.md) and [test report](docs/PHASE75_TESTS.md). This phase remains incomplete and requires human visual review.
 
 ## Cinematic director
 

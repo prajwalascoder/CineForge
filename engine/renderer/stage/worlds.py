@@ -289,6 +289,18 @@ def build(asset, root, sample, fps, length, obj):
         root["recipe_version"] = RECIPES[asset].version
         for name, value in params.items():
             root[name] = value
+    if asset == "cf_diver":
+        from karst import diver
+
+        return diver(root, sample, fps, length, obj)
+    if asset == "cf_survey":
+        return zero, 3
+    from recipes import STRUCTURES
+
+    if asset in STRUCTURES:
+        import structures
+
+        return structures.build(asset, root, sample, fps, length, obj)
     if asset in ("cf_spacecraft", "cf_train", "cf_settlement"):
         from fabrication import BUILD
 

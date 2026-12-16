@@ -612,6 +612,9 @@
         "preset": {
           "default": "mountains",
           "enum": [
+            "cave",
+            "district",
+            "exhibit",
             "space",
             "underwater",
             "laboratory",
@@ -1143,8 +1146,241 @@
       "title": "Lighting",
       "type": "object"
     },
-    "MotionOptions": {
+    "ModelSpec": {
       "additionalProperties": false,
+      "properties": {
+        "id": {
+          "maxLength": 400,
+          "pattern": "^[a-zA-Z0-9_-]{1,80}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "subject": {
+          "maxLength": 400,
+          "title": "Subject",
+          "type": "string"
+        },
+        "kind": {
+          "maxLength": 400,
+          "title": "Kind",
+          "type": "string"
+        },
+        "asset_id": {
+          "anyOf": [
+            {
+              "maxLength": 400,
+              "pattern": "^[a-zA-Z0-9_-]{1,80}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Asset Id"
+        },
+        "generator_version": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Generator Version"
+        },
+        "checksum": {
+          "anyOf": [
+            {
+              "maxLength": 400,
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Checksum"
+        },
+        "dimensions": {
+          "anyOf": [
+            {
+              "maxItems": 3,
+              "minItems": 3,
+              "prefixItems": [
+                {
+                  "exclusiveMinimum": 0,
+                  "maximum": 100000,
+                  "type": "number"
+                },
+                {
+                  "exclusiveMinimum": 0,
+                  "maximum": 100000,
+                  "type": "number"
+                },
+                {
+                  "exclusiveMinimum": 0,
+                  "maximum": 100000,
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Dimensions"
+        },
+        "position": {
+          "maxItems": 3,
+          "minItems": 3,
+          "prefixItems": [
+            {
+              "maximum": 100000,
+              "minimum": -100000,
+              "type": "number"
+            },
+            {
+              "maximum": 100000,
+              "minimum": -100000,
+              "type": "number"
+            },
+            {
+              "maximum": 100000,
+              "minimum": -100000,
+              "type": "number"
+            }
+          ],
+          "title": "Position",
+          "type": "array"
+        },
+        "yaw": {
+          "title": "Yaw",
+          "type": "number"
+        },
+        "material": {
+          "maxLength": 400,
+          "title": "Material",
+          "type": "string"
+        },
+        "color": {
+          "maxLength": 400,
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "title": "Color",
+          "type": "string"
+        },
+        "structure": {
+          "items": {
+            "maxLength": 400,
+            "type": "string"
+          },
+          "title": "Structure",
+          "type": "array"
+        },
+        "animations": {
+          "items": {
+            "maxLength": 400,
+            "type": "string"
+          },
+          "title": "Animations",
+          "type": "array"
+        },
+        "environments": {
+          "items": {
+            "maxLength": 400,
+            "type": "string"
+          },
+          "title": "Environments",
+          "type": "array"
+        },
+        "relationship": {
+          "maxLength": 400,
+          "title": "Relationship",
+          "type": "string"
+        },
+        "triangles_estimate": {
+          "minimum": 0,
+          "title": "Triangles Estimate",
+          "type": "integer"
+        },
+        "detail": {
+          "maxLength": 400,
+          "title": "Detail",
+          "type": "string"
+        },
+        "method": {
+          "enum": [
+            "local",
+            "licensed",
+            "parametric",
+            "procedural",
+            "reference-assisted",
+            "manual review"
+          ],
+          "title": "Method",
+          "type": "string"
+        },
+        "confidence": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Confidence",
+          "type": "number"
+        },
+        "uncertainty": {
+          "items": {
+            "maxLength": 400,
+            "type": "string"
+          },
+          "title": "Uncertainty",
+          "type": "array"
+        },
+        "references": {
+          "items": {
+            "maxLength": 400,
+            "pattern": "^[a-zA-Z0-9_-]{1,80}$",
+            "type": "string"
+          },
+          "maxItems": 12,
+          "title": "References",
+          "type": "array"
+        },
+        "editable": {
+          "title": "Editable",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "subject",
+        "kind",
+        "position",
+        "yaw",
+        "material",
+        "color",
+        "structure",
+        "animations",
+        "environments",
+        "relationship",
+        "triangles_estimate",
+        "detail",
+        "method",
+        "confidence",
+        "uncertainty",
+        "references",
+        "editable"
+      ],
+      "title": "ModelSpec",
+      "type": "object"
+    },
+    "MotionLayer": {
+      "additionalProperties": false,
+      "description": "A full-body handoff or a bounded upper-body override. Time is in seconds.",
       "properties": {
         "schema_version": {
           "const": "1.0",
@@ -1165,17 +1401,6 @@
           ],
           "default": null,
           "title": "Action"
-        },
-        "category": {
-          "default": "performance",
-          "enum": [
-            "locomotion",
-            "gesture",
-            "performance",
-            "idle"
-          ],
-          "title": "Category",
-          "type": "string"
         },
         "start": {
           "default": 0,
@@ -1233,6 +1458,155 @@
           },
           "title": "Mapping",
           "type": "object"
+        },
+        "clip_id": {
+          "maxLength": 200000,
+          "pattern": "^[A-Za-z0-9_-]{1,80}$",
+          "title": "Clip Id",
+          "type": "string"
+        },
+        "at": {
+          "exclusiveMaximum": 1800,
+          "minimum": 0,
+          "title": "At",
+          "type": "number"
+        },
+        "body": {
+          "default": "full",
+          "enum": [
+            "full",
+            "upper"
+          ],
+          "title": "Body",
+          "type": "string"
+        },
+        "duration": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "maximum": 1800,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Duration"
+        },
+        "fade": {
+          "default": 0.15,
+          "maximum": 3,
+          "minimum": 0,
+          "title": "Fade",
+          "type": "number"
+        }
+      },
+      "required": [
+        "clip_id",
+        "at"
+      ],
+      "title": "MotionLayer",
+      "type": "object"
+    },
+    "MotionOptions": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0",
+          "default": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "action": {
+          "anyOf": [
+            {
+              "maxLength": 120,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Action"
+        },
+        "start": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Start",
+          "type": "number"
+        },
+        "stop": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Stop"
+        },
+        "speed": {
+          "default": 1,
+          "maximum": 4,
+          "minimum": 0.1,
+          "title": "Speed",
+          "type": "number"
+        },
+        "loop": {
+          "default": false,
+          "title": "Loop",
+          "type": "boolean"
+        },
+        "blend": {
+          "default": 0.18,
+          "maximum": 3,
+          "minimum": 0,
+          "title": "Blend",
+          "type": "number"
+        },
+        "in_place": {
+          "default": false,
+          "title": "In Place",
+          "type": "boolean"
+        },
+        "mapping": {
+          "additionalProperties": {
+            "maxLength": 120,
+            "minLength": 1,
+            "type": "string"
+          },
+          "default": {},
+          "propertyNames": {
+            "maxLength": 120,
+            "minLength": 1
+          },
+          "title": "Mapping",
+          "type": "object"
+        },
+        "category": {
+          "default": "performance",
+          "enum": [
+            "locomotion",
+            "gesture",
+            "performance",
+            "idle"
+          ],
+          "title": "Category",
+          "type": "string"
+        },
+        "layers": {
+          "items": {
+            "$ref": "#/$defs/MotionLayer"
+          },
+          "maxItems": 8,
+          "title": "Layers",
+          "type": "array"
         }
       },
       "title": "MotionOptions",
@@ -1246,6 +1620,49 @@
           "default": "1.0",
           "title": "Schema Version",
           "type": "string"
+        },
+        "staged_case": {
+          "anyOf": [
+            {
+              "maxItems": 3,
+              "minItems": 3,
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Staged Case"
+        },
+        "performance": {
+          "anyOf": [
+            {
+              "enum": [
+                "inspect",
+                "stride",
+                "lift",
+                "swim"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Performance"
         },
         "contact_material": {
           "anyOf": [
@@ -1504,6 +1921,77 @@
         "far"
       ],
       "title": "Projection",
+      "type": "object"
+    },
+    "Region": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "maxLength": 400,
+          "pattern": "^[a-zA-Z0-9_-]{1,80}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "maxLength": 400,
+          "title": "Kind",
+          "type": "string"
+        },
+        "parent": {
+          "anyOf": [
+            {
+              "maxLength": 400,
+              "pattern": "^[a-zA-Z0-9_-]{1,80}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Parent"
+        },
+        "origin": {
+          "maxItems": 3,
+          "minItems": 3,
+          "prefixItems": [
+            {
+              "maximum": 100000,
+              "minimum": -100000,
+              "type": "number"
+            },
+            {
+              "maximum": 100000,
+              "minimum": -100000,
+              "type": "number"
+            },
+            {
+              "maximum": 100000,
+              "minimum": -100000,
+              "type": "number"
+            }
+          ],
+          "title": "Origin",
+          "type": "array"
+        },
+        "links": {
+          "items": {
+            "maxLength": 400,
+            "pattern": "^[a-zA-Z0-9_-]{1,80}$",
+            "type": "string"
+          },
+          "maxItems": 64,
+          "title": "Links",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "origin",
+        "links"
+      ],
+      "title": "Region",
       "type": "object"
     },
     "Shot": {
@@ -1913,6 +2401,117 @@
       ],
       "title": "WaterEntry",
       "type": "object"
+    },
+    "WorldPlan": {
+      "additionalProperties": false,
+      "properties": {
+        "shore": {
+          "anyOf": [
+            {
+              "enum": [
+                "river",
+                "lake",
+                "coast"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Shore"
+        },
+        "vista": {
+          "default": false,
+          "title": "Vista",
+          "type": "boolean"
+        },
+        "seed": {
+          "default": 42,
+          "maximum": 2147483647,
+          "minimum": 0,
+          "title": "Seed",
+          "type": "integer"
+        },
+        "period": {
+          "default": "",
+          "maxLength": 100,
+          "title": "Period",
+          "type": "string"
+        },
+        "place": {
+          "default": "",
+          "maxLength": 100,
+          "title": "Place",
+          "type": "string"
+        },
+        "water_level": {
+          "default": 1.35,
+          "maximum": 1.5,
+          "minimum": 1.15,
+          "title": "Water Level",
+          "type": "number"
+        },
+        "detail": {
+          "default": "auto",
+          "enum": [
+            "auto",
+            "full",
+            "proxy"
+          ],
+          "title": "Detail",
+          "type": "string"
+        },
+        "references": {
+          "items": {
+            "maxLength": 400,
+            "pattern": "^[a-zA-Z0-9_-]{1,80}$",
+            "type": "string"
+          },
+          "maxItems": 12,
+          "title": "References",
+          "type": "array"
+        },
+        "version": {
+          "const": 1,
+          "default": 1,
+          "title": "Version",
+          "type": "integer"
+        },
+        "objects": {
+          "items": {
+            "$ref": "#/$defs/ModelSpec"
+          },
+          "maxItems": 1000,
+          "title": "Objects",
+          "type": "array"
+        },
+        "regions": {
+          "items": {
+            "$ref": "#/$defs/Region"
+          },
+          "maxItems": 1001,
+          "minItems": 1,
+          "title": "Regions",
+          "type": "array"
+        },
+        "warnings": {
+          "items": {
+            "maxLength": 400,
+            "type": "string"
+          },
+          "title": "Warnings",
+          "type": "array"
+        }
+      },
+      "required": [
+        "objects",
+        "regions",
+        "warnings"
+      ],
+      "title": "WorldPlan",
+      "type": "object"
     }
   },
   "additionalProperties": false,
@@ -1922,6 +2521,17 @@
       "default": "1.0",
       "title": "Schema Version",
       "type": "string"
+    },
+    "world": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/WorldPlan"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
     },
     "simulation": {
       "anyOf": [

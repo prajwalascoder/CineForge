@@ -387,6 +387,8 @@ def finish_materials(cfg, job, roots):
             t.links.new(bs.outputs[0], mix.inputs[2])
             t.links.new(mix.outputs[0], t.nodes["Material Output"].inputs[0])
     for name, values in cfg["surfaces"].items():
+        if name in job["settings"].get("terrain_maps", {}):
+            continue
         material = surface(values, job["maps"])
         for o in roots[name].children_recursive:
             if o.type == "MESH":

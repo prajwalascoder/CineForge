@@ -1,0 +1,156 @@
+[
+  {
+    "path": "fern_02/fern_02_1k.gltf",
+    "bytes": 6899,
+    "source": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/fern_02/fern_02_1k.gltf",
+    "license": "CC0-1.0",
+    "terms": "https://polyhaven.com/license",
+    "page": "https://polyhaven.com/a/fern_02",
+    "sha256": "33974295ee19670af4877705fc7d91f33f42d6302f0d44a625e072271223031f",
+    "provider_md5": "cf276874d37bfb73c299504a6b355b77",
+    "credit": {
+      "Rob Tuytel": "Scanning",
+      "Rico Cilliers": "Modeling"
+    }
+  },
+  {
+    "path": "fern_02/textures/fern_02_arm_1k.jpg",
+    "bytes": 280359,
+    "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/fern_02/fern_02_arm_1k.jpg",
+    "license": "CC0-1.0",
+    "terms": "https://polyhaven.com/license",
+    "page": "https://polyhaven.com/a/fern_02",
+    "sha256": "ebfb5d76ce9cbdaec20bcd22dce9b755f0b1b8650ef29ca13555e3e6961025d7",
+    "provider_md5": "1bbb2b22951f450720d28e17d93a2987",
+    "credit": {
+      "Rob Tuytel": "Scanning",
+      "Rico Cilliers": "Modeling"
+    }
+  },
+  {
+    "path": "fern_02/textures/fern_02_diff_1k.jpg",
+    "bytes": 315705,
+    "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/fern_02/fern_02_diff_1k.jpg",
+    "license": "CC0-1.0",
+    "terms": "https://polyhaven.com/license",
+    "page": "https://polyhaven.com/a/fern_02",
+    "sha256": "a828a6e7b4c01c826911e2eac4b3afc7457dab7b3b392a31c681ed88b7d50029",
+    "provider_md5": "82c18a6cfd5ae91c37c0e078f591181c",
+    "credit": {
+      "Rob Tuytel": "Scanning",
+      "Rico Cilliers": "Modeling"
+    }
+  },
+  {
+    "path": "fern_02/textures/fern_02_nor_gl_1k.jpg",
+    "bytes": 367222,
+    "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/fern_02/fern_02_nor_gl_1k.jpg",
+    "license": "CC0-1.0",
+    "terms": "https://polyhaven.com/license",
+    "page": "https://polyhaven.com/a/fern_02",
+    "sha256": "45bce132c6e96a0864bc89ab5da51361ab3f4afa83a6669ae499ab5ca811f621",
+    "provider_md5": "43aed63dff79554f6064627515afd9d7",
+    "credit": {
+      "Rob Tuytel": "Scanning",
+      "Rico Cilliers": "Modeling"
+    }
+  },
+  {
+    "path": "fern_02/fern_02.bin",
+    "bytes": 176176,
+    "source": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/fern_02/fern_02.bin",
+    "license": "CC0-1.0",
+    "terms": "https://polyhaven.com/license",
+    "page": "https://polyhaven.com/a/fern_02",
+    "sha256": "fe1abb762bcbbc7ad9e86925c8080437a62add257d9280e9142fdc85c226e64c",
+    "provider_md5": "c061e9255f7d36ae9ce0e92ef3e100b2",
+    "credit": {
+      "Rob Tuytel": "Scanning",
+      "Rico Cilliers": "Modeling"
+    }
+  },
+  {
+    "path": "fern_02/textures/fern_02_alpha_1k.png",
+    "bytes": 114589,
+    "source": "https://dl.polyhaven.org/file/ph-assets/Models/png/1k/fern_02/fern_02_alpha_1k.png",
+    "license": "CC0-1.0",
+    "terms": "https://polyhaven.com/license",
+    "page": "https://polyhaven.com/a/fern_02",
+    "sha256": "ea3c64284c7ebdeedf484d2d816eae92825ec526140c3bb83859ddc7a64001f9",
+    "provider_md5": "1421e5e36946c23a7ddcc907de89025c",
+    "credit": {
+      "Rob Tuytel": "Scanning",
+      "Rico Cilliers": "Modeling"
+    }
+  },
+  {
+    "path": "namaqualand_boulders_01/namaqualand_boulders_01_1k.gltf",
+    "bytes": 4427,
+    "source": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/namaqualand_boulders_01/namaqualand_boulders_01_1k.gltf",
+    "license": "CC0-1.0",
+    "terms": "https://polyhaven.com/license",
+    "page": "https://polyhaven.com/a/namaqualand_boulders_01",
+    "sha256": "993be7eab67d98741968d0fa74e32792f6f53437f86c1fba4563c5acce30d94f",
+    "provider_md5": "904c7349856f65f757b7f6fd36f57641",
+    "credit": {
+      "Jenelle van Heerden": "Modeling",
+      "Greg Zaal": "Photography"
+    }
+  },
+  {
+    "path": "namaqualand_boulders_01/textures/namaqualand_boulders_01_diff_1k.jpg",
+    "bytes": 830079,
+    "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/namaqualand_boulders_01/namaqualand_boulders_01_diff_1k.jpg",
+    "license": "CC0-1.0",
+    "terms": "https://polyhaven.com/license",
+    "page": "https://polyhaven.com/a/namaqualand_boulders_01",
+    "sha256": "f3ef4909f97b7087e9b01a655c8c8fe2bd2e820d9fcdcce90958c339f834067d",
+    "provider_md5": "1ed791727bbb6f26f77246e5de17d901",
+    "credit": {
+      "Jenelle van Heerden": "Modeling",
+      "Greg Zaal": "Photography"
+    }
+  },
+  {
+    "path": "namaqualand_boulders_01/textures/namaqualand_boulders_01_nor_gl_1k.jpg",
+    "bytes": 1159170,
+    "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/namaqualand_boulders_01/namaqualand_boulders_01_nor_gl_1k.jpg",
+    "license": "CC0-1.0",
+    "terms": "https://polyhaven.com/license",
+    "page": "https://polyhaven.com/a/namaqualand_boulders_01",
+    "sha256": "bb823e2439fd6e4679c63defa7edfb40a942bba4d7db1fa1bdbbc5a5e8792179",
+    "provider_md5": "0f3ad6c29c72b9fe28fc91dc3cf15c00",
+    "credit": {
+      "Jenelle van Heerden": "Modeling",
+      "Greg Zaal": "Photography"
+    }
+  },
+  {
+    "path": "namaqualand_boulders_01/namaqualand_boulders_01.bin",
+    "bytes": 927724,
+    "source": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/namaqualand_boulders_01/namaqualand_boulders_01.bin",
+    "license": "CC0-1.0",
+    "terms": "https://polyhaven.com/license",
+    "page": "https://polyhaven.com/a/namaqualand_boulders_01",
+    "sha256": "0c37e75570ec72a1e8b76fdfc1fa7d5ae62cc4ff1363f244fe06892d12618b78",
+    "provider_md5": "58ed8a29120ad0807320ce49a9d14c2a",
+    "credit": {
+      "Jenelle van Heerden": "Modeling",
+      "Greg Zaal": "Photography"
+    }
+  },
+  {
+    "path": "namaqualand_boulders_01/textures/namaqualand_boulders_01_arm_1k.jpg",
+    "bytes": 719208,
+    "source": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/namaqualand_boulders_01/namaqualand_boulders_01_arm_1k.jpg",
+    "license": "CC0-1.0",
+    "terms": "https://polyhaven.com/license",
+    "page": "https://polyhaven.com/a/namaqualand_boulders_01",
+    "sha256": "fc030df70560322257f8234c9ee47cf470020de004104da3a43ecafe65dd6568",
+    "provider_md5": "9827ad42f724de4fc327b063878939d6",
+    "credit": {
+      "Jenelle van Heerden": "Modeling",
+      "Greg Zaal": "Photography"
+    }
+  }
+]

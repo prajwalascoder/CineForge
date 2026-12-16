@@ -1,5 +1,18 @@
 # CineForge capabilities
 
+## 7.6 corrective work · pending owner review
+
+| Area | Working scope | Remaining acceptance work |
+| --- | --- | --- |
+| [Source and delivery](docs/PHASE76_GATES.md) | Digest-bound asset review, provenance ranking, technical preflight, Studio replacement | Strict delivery eligibility limited to reviewed rigid studio subjects |
+| [Humanoid import](docs/PHASE76_RIGS.md) | Skin and ancestry checks, baked FK, fitted operator, root motion, foot locks, recorded transfer and layered clips | Active control rigs, broad actor diversity, facial performance, joint correctives and professional motion library |
+| [Contact and motion](docs/PHASE76.md) | Planted turns, sampled terrain, crouch and grasp, dedicated underwater motion and clearance diagnostics | Load and grip forces, general climbing, crawling, subframe collision, motion approval |
+| [Landscape](docs/PHASE76_ENVIRONMENT.md) | Linked multi-species scatter, banks, ridges, cave deposits, moisture response, preserved water | Surveyed terrain, scanned rock geometry, verified flora, natural ridge silhouettes |
+| [Materials](docs/PHASE76_MATERIALS.md) | Offline map verification, UV diagnostics, mapped fabric, rock and mud | Close framing, seams, skin, vegetation and lighting review |
+| [A–G](docs/PHASE76_TESTS.md) | Local Cycles diagnostics, editable scenes, sampled geometry checks and film studies | Continuous delivery-cadence pictures and human approval |
+
+## Earlier releases
+
 The cinematic director is experimental. Lettered examples in the first table refer to the earlier universal director studies. It accepts a controlled English screenplay, a validated [Board](schemas/board.schema.json), or an explicitly configured model returning the same Board. The runtime declaration list is available from `GET /api/capabilities`. A ready check means the request can enter the renderer. Review the resulting motion and framing before approving it.
 
 | Area | Status | Verified scope and boundary |
@@ -40,3 +53,18 @@ The [Phase 5 results](docs/RENDERING_BENCHMARKS.md) use a separate set of prompt
 | G · New combination | Ringed gas planet, then an asteroid orbiting a star. Automatic adjustments to single-planet framing and orbital coverage | Two short beats, artistic trajectories. |
 | Imported motion | Naming and hierarchy inspection, approved humanoid action selection, Atlas bind-space transfer, tested with a synthetic clip | Automatic transfer requires a compatible full-beat solo action for the actor, limited to wave, nod or look. Family recognition alone cannot animate a new species. |
 | Planning and delivery | Per-scene workload, hardware checks, measured cost history, camera rules, selective preview, recovery, 360p and 720p native previews | Single job worker. Only selected compositions have framing corrections. No general image critic, automatic scene repair or new production-length benchmark. |
+
+## Phase 7.5 · Incomplete
+
+[Studio workflow](docs/WORLD_STUDIO.md) · [Engineering guide](docs/PHASE75.md) · [Test report](docs/PHASE75_TESTS.md)
+
+| Capability | Verified scope | Remaining limits |
+| --- | --- | --- |
+| A · Semantic planning | Controlled English and structured Boards, metric extents, material controls, explicit overrides, location and period context, diagnostics, references and reuse decisions | Heuristic confidence, no general language or historical verification. The optional provider supplies data only. |
+| B · Geometry | Six static families, tiled karst, water, linked vegetation, rooms, moving articulated swimmer and shared earlier aircraft, vehicles, machines and maritime sets. Geometry Nodes repetition and particles, UV repair and two detail levels. | Per-family constraints, simplified material response and topology. Lake/river/coast meshes tested numerically, lake in a short render. No general mesh synthesis. |
+| C · References | Raster photos and drawing types, multi-view calibration, reference hashes, measurements, tint, rough shape/material hints, reviewed mesh inputs and corrections | Unseen geometry assumed. Maps and diagrams need interpretation. No automatic survey, arbitrary image reconstruction or photogrammetry. |
+| D · Generation | Trusted recipes, bounded Blender processes, recovery checkpoint, one mesh repair pass, preview, quality evidence and explicit approval | No generated code execution or autonomous artistic refinement. Trusted workstation and input files required. |
+| E · Library | Immutable generated geometry, versions, source metadata, exact reuse after approval, semantic tags, pinned IDs and hashes | Family-level lineage. Approved bakes are static. Animation rigs require their existing adapters. |
+| F · World | Multi-camera seeded set, connected rooms and tunnel, placement checks, linked meshes, terrain tiling and view-dependent vegetation or tile detail | Fixed district membership across beats, no continuous general collision solver, unbounded streaming or surveyed geography. |
+| G · Studio | Generate controls, region view, footprint diagram, transformations, reference uploads, job monitoring, previews, inspection, replacement and selective scene export | Regeneration creates a separate project. No general mesh editor or automatic correction of all surroundings. |
+| Benchmarks | Four-shot cave study and six additional CPU Cycles clips, plus model thumbnails and a Studio MP4 | Illustrative previews only. Direct reference match, scientific and production approval remain open. |

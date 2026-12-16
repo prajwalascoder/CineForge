@@ -1,5 +1,24 @@
 # CineForge Studio development status
 
+## 15 December 2026 · Phase 7.6 quality recovery, incomplete
+
+**The owner rejected the Phase 7.5 visuals. Phase 8 is on hold.** The [picture and motion review](docs/PHASE76.md) distinguishes the saved 20-second edit from the shorter benchmarks. The original diver had no deforming skeleton. The vegetation relied on one repeated plant design and the scene lacked image maps. The original unoccupied flood surface matched all four samples in the revised environment checks.
+
+- **Characters and movement.** The existing importer and stage support checked humanoid FK transfer, bounded motion layers, contact correction and a licensed, clothed 163-bone field operator. The separate recorded motion check uses CMU take 07_01. The walk, two-handed carry and dive exercises are authored and remain unapproved.
+- **World and materials.** The director can bind a fitted cave performer. The scene compiler retains the model digest and placement. Static boot contact samples the walking surface. The stage adds eroded ridges, linked vegetation, geological deposits and photographic cloth, mud and rock. The offline pack checks 23 local images. There is no automatic acquisition.
+- **Quality and evidence.** Studio exposes asset class, review and replacement, motion source, layering and delivery checks. Production preflight rejects the current character and landscape studies. See [execution evidence](docs/PHASE76_TESTS.md), [material checks](docs/PHASE76_MATERIALS.md), [rig and layer tests](docs/PHASE76_RIGS.md), [environment comparisons](docs/PHASE76_ENVIRONMENT.md) and [gate limitations](docs/PHASE76_GATES.md).
+- **Local review.** A–G rendered on CPU. The three 10-second studies and the integrated 30-second edit use 640 × 360 at 12 fps. The 20-second recut retained 240 distinct frames. A separate 47 mm forest inspection uses two licensed models. See the [test report](docs/PHASE76_TESTS.md) for contact checks, balance concerns and render settings.
+- **Still open.** The helmeted adult, movement, glove closure, shoulder and boot deformation, repeated plants, distant cliffs, wet cave lighting and continuity need owner review. Professional character diversity, natural motion coverage, scanned geography and film-resolution temporal acceptance are outstanding. No reference or production-quality sign-off has been recorded.
+
+## 15 December 2026 · Phase 7.5 world modelling, incomplete
+
+See the [world studies](docs/PHASE75.md), [Studio workflow](docs/WORLD_STUDIO.md), [modelling library](docs/MODEL_LIBRARY.md), [capabilities](CAPABILITY_MATRIX.md) and [test and performance report](docs/PHASE75_TESTS.md). Work extends the Phase 7 main checkout at df6b330. Acquisition remains opt-in. New modelling jobs only execute registered static generators. Geometry, licensing and artistic decisions require review.
+
+- The offline director and structured Boards can carry measured world controls, references, region connections, placement checks, material edits and immutable recipe or imported model selections. A new job path in the existing Studio queue bakes static models in headless Blender, inspects their meshes and creates unapproved previews. Six static families passed individual mesh and thumbnail checks.
+- An illustrative 11-second Thailand-inspired study combines a mountain approach with three views of a swimmer in an invented flooded passage. The 132 decoded frames were distinct. A separate 12-second review reel covers aviation, architecture, maritime, urban, science and indoor camera movement. Each component used CPU Cycles at 640 × 360 and 12 fps. The [measurement record](docs/phase75-results.json) separates new rendering from assembly. Media, source images, caches, databases and editable scenes remain outside Git.
+- Final regression passed 245 Python tests, six Vitest tests, 16 Playwright scenarios, the frontend build and schema regeneration. Verified a full Studio preview and inspected rendered frames. The tests do not establish a production match.
+- Open work includes surveyed reconstruction, photogrammetry, broad semantic coverage, arbitrary room and city layouts, realistic people and contact, physically validated water, long-form resource testing, GPU and production-cadence footage. The Wyngx images were unavailable for direct comparison. Human visual review remains pending. No Phase 8 work started.
+
 ## 14 December 2026 · Phase 7 quality controls and natural daylight studies, partial
 
 Read the [production standard](PRODUCTION_QUALITY_STANDARD.md), [pre-change visual audit](docs/PHASE_7_VISUAL_GAP_ANALYSIS.md) and [reproduction guide](docs/PHASE7.md). Production preflight, asset evidence, lens and framing estimates, surface controls, natural daylight, exterior dressing and local reference review extend the existing renderer. The stricter path currently admits a narrow category of reviewed studio assets. The three outdoor briefs are illustrative.

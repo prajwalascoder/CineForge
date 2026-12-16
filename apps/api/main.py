@@ -13,16 +13,28 @@ import sqlalchemy as sql
 from fastapi import FastAPI, Form, HTTPException, Query, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
+from pydantic import Field
 from starlette.background import BackgroundTask
 
-from engine.assets import characters, library, providers
+from engine.assets import characters, generation, library, providers, references
 from engine.assets.catalogue import catalogue
-from engine.assets.intelligence import rights
+from engine.assets.fidelity import blockers, inspect_shots, model_gaps
+from engine.assets.intelligence import classification, rights
 from engine.assets.resolver import SOURCES
 from engine.audio import analysis
 from engine.compositor.movie import render
 from engine.core.config import DATA, ROOT, capabilities
-from engine.core.models import ID, Character, Project, QualityReview, Render, Scene, uid
+from engine.core.models import (
+    ID,
+    AssetOrigin,
+    Character,
+    ProductionClass,
+    Project,
+    QualityReview,
+    Render,
+    Scene,
+    uid,
+)
 from engine.director import provider
 from engine.director.capabilities import registry
 from engine.director.humans import ScreenTest, case
@@ -55,11 +67,14 @@ def worker():
             continue
         item = queued[0]
         key = item["id"]
+        modelling = key.startswith("model_")
         flag = interrupts.setdefault(key, Event())
         q = jobs.update().where(jobs.c.id == key)
         if not write(
             q.where(jobs.c.state == "queued").values(
-                state="running", progress=0, detail="Compiling scenes"
+                state="running",
+                progress=0,
+                detail="Checking model" if modelling else "Compiling scenes",
             )
         ):
             interrupts.pop(key, None)
@@ -90,23 +105,31 @@ def worker():
             write(q.values(progress=progress, detail=detail))
 
         try:
-            render(
-                Render.model_validate_json(item["spec"]),
-                OUTPUT / (key + ".mp4"),
-                update,
-                cancel,
-                on_frame=lambda path, key=key: latest_frames.update({key: path}),
-            )
+            if modelling:
+                generation.build(
+                    generation.ModelJob.model_validate_json(item["spec"]),
+                    update,
+                    cancel,
+                )
+            else:
+                render(
+                    Render.model_validate_json(item["spec"]),
+                    OUTPUT / (key + ".mp4"),
+                    update,
+                    cancel,
+                    on_frame=lambda path, key=key: latest_frames.update({key: path}),
+                )
             write(q.values(state="complete"))
         except InterruptedError:
+            checkpoint = "Model interrupted" if modelling else "Frames saved"
             log(
                 last,
-                "Cancelled · Frames saved" if flag.is_set() else "Paused for recovery",
+                "Cancelled · " + checkpoint if flag.is_set() else "Paused for recovery",
             )
             write(
                 q.values(
                     state="cancelled" if flag.is_set() else "queued",
-                    detail="Frames saved",
+                    detail=checkpoint,
                 )
             )
         except Exception as e:  # noqa: BLE001 - isolate failures to the submitted job
@@ -281,6 +304,39 @@ def validate(p: Project):
     return p
 
 
+@app.post("/api/production-check")
+def production_check(request: Render):
+    """A read-only explanation. Rendering revalidates every referenced file independently."""
+    project = request.project
+    if request.scene_id:
+        project = project.model_copy(update={
+            "scenes": [s for s in project.scenes if s.scene_id == request.scene_id]
+        })
+    if not project.scenes:
+        raise ValueError("Select an existing scene to check.")
+    settings = project.settings.model_copy(update={"delivery": "production", "fidelity": "photorealistic"})
+    target = project.model_copy(update={"settings": settings})
+    issues = []
+    assets = {}
+    try:
+        assets = {key: a for key, (a, _) in library.inputs(target).items()}
+        compile_plan(Render(project=target))
+    except (OSError, ValueError) as exc:
+        issues.append(str(exc))
+    issues.extend(blockers(target, assets))
+    shots = [
+        {"scene": scene.title, **item}
+        for scene in target.scenes
+        for item in inspect_shots(scene, settings, assets)
+    ]
+    return {
+        "technical_eligibility": not issues,
+        "blockers": list(dict.fromkeys(issues)),
+        "shots": shots,
+        "visual_approval": "pending",
+    }
+
+
 @app.post("/api/route")
 def map_preview(s: Scene, vertical: bool = False):
     if s.template != "route":
@@ -308,9 +364,12 @@ def plan_story(story: Story):
 @app.post("/api/review")
 def review(project: Project):
     # Return small manifests, keeping all encoded frames on disk.
-    project.settings = project.settings.model_copy(
-        update={"profile": "Preview", "fps": 12, "samples": 2}
-    )
+    samples = 3 if any(s.environment.preset == "cave" for s in project.scenes) else 2
+    project.settings = project.settings.model_copy(update={
+        "profile": "Preview", "fps": 12, "samples": samples,
+        "delivery": "preview" if project.settings.delivery else None,
+        "fidelity": "illustrative",
+    })
     notes = continuity(project)
     rows = []
     for seg in compile_plan(Render(project=project))[0]:
@@ -460,6 +519,16 @@ def assets(
     return library.listing(offset, limit, query, category)
 
 
+@app.post("/api/references/analyse")
+def analyse_references(request: references.Analysis):
+    return references.analyse(request)
+
+
+@app.get("/api/references")
+def reference_history():
+    return references.history()
+
+
 @app.get("/api/licences")
 def licences():
     return library.manifest()
@@ -506,19 +575,36 @@ def upload(
         raise HTTPException(422, f"Cannot import media. {e}") from e
 
 
+class AssetReview(QualityReview):
+    production_class: ProductionClass | None = None
+    origin: AssetOrigin | None = None
+    production_note: str = Field("", max_length=2000)
+    inspected_checksum: str = ""
+
+
 @app.put("/api/assets/{key}/quality")
-def grade_asset(key: ID, review: QualityReview):
+def grade_asset(key: ID, review: AssetReview):
     try:
-        asset, _ = library.fetch(key)
+        asset, path = library.fetch(key)
     except ValueError as exc:
         raise HTTPException(404, str(exc)) from exc
     if asset.category not in ("model", "animation"):
         raise HTTPException(
             422, "Only models and motion clips have stage quality ratings"
         )
+    if (
+        asset.generation
+        and not asset.generation.parameters["detail"]
+        and (review.approved or review.quality not in ("proxy", "unrated"))
+    ):
+        raise HTTPException(
+            422, "Rebuild this preview proxy with full geometry before review."
+        )
     if review.approved and (
         not rights(asset)
         or asset.missing
+        or asset.skin_audit.get("status") == "failed"
+        or review.production_class in ("rejected", "placeholder")
         or review.quality not in ("closeup", "hero", "midground", "background")
     ):
         raise HTTPException(
@@ -534,6 +620,33 @@ def grade_asset(key: ID, review: QualityReview):
     asset.quality = review.quality
     asset.material_quality = review.material_quality
     asset.rig_quality = review.rig_quality
+    if review.origin and not asset.generation:
+        asset.origin = review.origin
+    # A legacy tier-only save cannot grant production approval or clear a rejection.
+    if review.production_class is None and asset.production_class == "rejected":
+        raise ValueError("Re-review the rejected asset explicitly.")
+    asset.production_class = review.production_class or (
+        "placeholder" if review.quality == "placeholder" else "preview"
+    )
+    asset.production_note = review.production_note
+    asset.reviewed_checksum = ""
+    if asset.production_class == "approved":
+        if not review.approved or not review.production_note.strip():
+            raise ValueError("Confirm detail approval and record the human inspection.")
+        if review.inspected_checksum != asset.checksum or not path.is_file() or library.sha(path) != asset.checksum:
+            raise ValueError("Inspect the current file before production approval.")
+        asset.reviewed_checksum = asset.checksum
+        if asset.category == "model":
+            problems = model_gaps(asset, asset.quality, 1024)
+            if problems:
+                raise ValueError(". ".join(problems))
+        elif (
+            not asset.animations or asset.skeleton != "humanoid" or asset.rig_issues
+            or not asset.attribution or asset.redistribution == "unknown"
+        ):
+            raise ValueError("Confirm motion compatibility, attribution and redistribution terms.")
+    else:
+        asset.production_class = classification(asset)
     library.save(asset)
     return asset
 
@@ -571,6 +684,10 @@ def list_jobs():
     items = history()
     for job in items:
         key = job["id"]
+        if key.startswith("model_"):
+            job["kind"] = "model"
+        if not job.get("kind") or job["state"] != "complete":
+            job.pop("asset_id", None)
         if job["state"] == "running":
             job["started"] = started.get(key)
             job["has_frame"] = key in latest_frames
@@ -598,18 +715,38 @@ async def events():
 @app.post("/api/jobs")
 def submit(r: Render):
     segments, _ = compile_plan(r)
-    key = uid()
     name = segments[0].scene.title if r.scene_id else r.project.name
+    cfg = r.project.settings
+    intent = (
+        "Production · pending visual review"
+        if cfg.production
+        else "Preview"
+        if cfg.delivery == "preview" or not cfg.delivery and cfg.profile == "Preview"
+        else "Illustrative study"
+    )
+    return enqueue(uid(), r.project.id, f"{name} · {cfg.profile} · {intent}", r)
+
+
+@app.post("/api/models/build")
+def build_model(request: generation.Build):
+    return submit_model(request.snapshot())
+
+
+def submit_model(job):
+    return enqueue("model_" + uid(), job.project, "Build model · " + job.object_id, job)
+
+
+def enqueue(key, project, name, request):
     write(
         jobs.insert().values(
             id=key,
             created=time.time(),
-            project=r.project.id,
-            name=name + " · " + r.project.settings.profile,
+            project=project,
+            name=name,
             state="queued",
             progress=0,
             detail="Waiting",
-            spec=r.model_dump_json(),
+            spec=request.model_dump_json(),
         )
     )
     return {"id": key}
@@ -651,6 +788,8 @@ def retry(key: ID):
     job = rows(sql.select(jobs.c.spec).where(jobs.c.id == key))
     if not job:
         raise HTTPException(404)
+    if key.startswith("model_"):
+        return submit_model(generation.ModelJob.model_validate_json(job[0]["spec"]))
     return submit(Render.model_validate_json(job[0]["spec"]))
 
 

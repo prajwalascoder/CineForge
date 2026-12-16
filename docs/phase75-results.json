@@ -1,0 +1,209 @@
+{
+  "thailand": {
+    "study": "thailand",
+    "render_and_encode_seconds": 934.271,
+    "cached_frames": 0,
+    "frames": 108,
+    "seconds": 9.0,
+    "fps": 12.0,
+    "size": [
+      640,
+      360
+    ],
+    "samples": 4,
+    "backend": "CPU",
+    "sha256": "14bbafdd499cb5fc7199594785fbc6a729513b4872753a698cef52b66f69d686",
+    "cuts": [
+      0.0,
+      1.44,
+      3.78
+    ],
+    "reference_approval": false,
+    "last_blender_peak_rss_bytes": 636493824,
+    "unique_decoded": 108
+  },
+  "highlands": {
+    "study": "highlands",
+    "render_and_encode_seconds": 256.01,
+    "cached_frames": 0,
+    "frames": 24,
+    "seconds": 2.0,
+    "fps": 12.0,
+    "size": [
+      640,
+      360
+    ],
+    "samples": 4,
+    "backend": "CPU",
+    "sha256": "7385a6fbcd6ca3f075556968407a353d57fdf683bd098d172905a2710bf06694",
+    "cuts": [
+      0.0
+    ],
+    "reference_approval": false,
+    "last_blender_peak_rss_bytes": 657506304,
+    "unique_decoded": 24
+  },
+  "interior": {
+    "study": "interior",
+    "render_and_encode_seconds": 244.453,
+    "cached_frames": 0,
+    "frames": 24,
+    "seconds": 2.0,
+    "fps": 12.0,
+    "size": [
+      640,
+      360
+    ],
+    "samples": 4,
+    "backend": "CPU",
+    "sha256": "3a180044f294f10b9a01879b30a3f3792e5779af45c6ae63878c628b39bdda27",
+    "cuts": [
+      0.0
+    ],
+    "reference_approval": false,
+    "last_blender_peak_rss_bytes": 545312768,
+    "unique_decoded": 24
+  },
+  "aviation": {
+    "study": "aviation",
+    "render_and_encode_seconds": 69.839,
+    "cached_frames": 0,
+    "frames": 24,
+    "seconds": 2.0,
+    "fps": 12.0,
+    "size": [
+      640,
+      360
+    ],
+    "samples": 4,
+    "backend": "CPU",
+    "sha256": "4711ab4fe4271fa0397d2dcd3b2e78322f027fbe8a7604a2a6aefa4f4eff480d",
+    "cuts": [
+      0.0
+    ],
+    "reference_approval": false,
+    "last_blender_peak_rss_bytes": 690159616,
+    "unique_decoded": 24
+  },
+  "historical": {
+    "study": "historical",
+    "render_and_encode_seconds": 98.526,
+    "cached_frames": 0,
+    "frames": 24,
+    "seconds": 2.0,
+    "fps": 12.0,
+    "size": [
+      640,
+      360
+    ],
+    "samples": 4,
+    "backend": "CPU",
+    "sha256": "c6250f545429ce77d33b07f232633c4f55940a06dba01a22e5efd9ff321aaeae",
+    "cuts": [
+      0.0
+    ],
+    "reference_approval": false,
+    "last_blender_peak_rss_bytes": 578465792,
+    "unique_decoded": 24
+  },
+  "maritime": {
+    "study": "maritime",
+    "render_and_encode_seconds": 68.271,
+    "cached_frames": 0,
+    "frames": 24,
+    "seconds": 2.0,
+    "fps": 12.0,
+    "size": [
+      640,
+      360
+    ],
+    "samples": 4,
+    "backend": "CPU",
+    "sha256": "1c55e365e9aa381ffd440c7ef02cf27b21d673c1aef2dd90a8bdba7e3e59003f",
+    "cuts": [
+      0.0
+    ],
+    "reference_approval": false,
+    "last_blender_peak_rss_bytes": 610504704,
+    "unique_decoded": 24
+  },
+  "urban": {
+    "study": "urban",
+    "render_and_encode_seconds": 82.129,
+    "cached_frames": 0,
+    "frames": 24,
+    "seconds": 2.0,
+    "fps": 12.0,
+    "size": [
+      640,
+      360
+    ],
+    "samples": 4,
+    "backend": "CPU",
+    "sha256": "1af39bd1206e8b56540855eb325d01bbf2b3480491be793325712cab6e4178d1",
+    "cuts": [
+      0.0
+    ],
+    "reference_approval": false,
+    "last_blender_peak_rss_bytes": 595546112,
+    "unique_decoded": 24
+  },
+  "science": {
+    "study": "science",
+    "render_and_encode_seconds": 176.556,
+    "cached_frames": 0,
+    "frames": 24,
+    "seconds": 2.0,
+    "fps": 12.0,
+    "size": [
+      640,
+      360
+    ],
+    "samples": 4,
+    "backend": "CPU",
+    "sha256": "446e233d29b456116097f7eb48c963fa5a4112403836c47ba847eac5ac67325f",
+    "cuts": [
+      0.0
+    ],
+    "reference_approval": false,
+    "last_blender_peak_rss_bytes": 468496384,
+    "unique_decoded": 24
+  },
+  "cave-rescue": {
+    "study": "cave-rescue",
+    "render_and_encode_seconds": 14.807,
+    "cached_frames": 132,
+    "frames": 132,
+    "seconds": 11.0,
+    "fps": 12.0,
+    "size": [
+      640,
+      360
+    ],
+    "samples": 4,
+    "backend": "CPU",
+    "sha256": "e2b2d5f965ee6d8a408a18e129538caf1065699870b565fd89ba29cafc40a1de",
+    "reference_approval": false,
+    "cuts": [
+      0,
+      2.0,
+      3.44,
+      5.78
+    ],
+    "unique_decoded": 132
+  },
+  "cross-category": {
+    "order": [
+      "aviation",
+      "historical",
+      "maritime",
+      "urban",
+      "science",
+      "interior"
+    ],
+    "frames": 144,
+    "seconds": 12.0,
+    "unique_decoded": 144,
+    "sha256": "8d039bc19cbd0bb6b33b54199999d99c5eb56a4b9918b4c9c2cdfaca0cbbe3ac"
+  }
+}

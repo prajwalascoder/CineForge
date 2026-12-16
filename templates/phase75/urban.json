@@ -1,0 +1,24 @@
+{
+  "prompt": "A modern glass tower beside a concrete bridge",
+  "duration": 2,
+  "quality": "cycles",
+  "world": {
+    "seed": 47,
+    "detail": "full",
+    "edits": {
+      "bridge2": {
+        "position": [
+          24,
+          -12,
+          0
+        ]
+      }
+    }
+  },
+  "settings": {
+    "profile": "Preview",
+    "fps": 12,
+    "samples": 4,
+    "backend": "CPU"
+  }
+}

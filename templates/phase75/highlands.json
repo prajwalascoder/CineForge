@@ -1,0 +1,7 @@
+{
+  "prompt": "An aerial approach to the limestone cave entrance in the mountains of Chiang Rai, Thailand.",
+  "quality": "cycles",
+  "duration": 2,
+  "world": {"period": "2018", "place": "Chiang Rai, Thailand", "seed": 37, "water_level": 1.35, "detail": "full", "vista": true},
+  "settings": {"profile":"Preview","fps":12,"samples":4,"backend":"CPU"}
+}
