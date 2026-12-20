@@ -129,6 +129,28 @@ def validate_container(path):
     import struct
 
     ext = path.suffix.lower()
+    if ext == ".dae":
+        # Only self-contained geometry and materials. No DTDs, external
+        # libraries or sidecar paths passed through the Blender XML importer.
+        from xml.etree import ElementTree
+
+        text = path.read_bytes().decode("utf-8-sig")
+        if any(token in text.lower() for token in ("<!doctype", "<!entity", "\x00")):
+            raise ValueError("External definitions are unsupported in COLLADA")
+        try:
+            root = ElementTree.fromstring(text)
+        except ElementTree.ParseError as error:
+            raise ValueError("Invalid COLLADA geometry") from error
+        if root.tag.split("}")[-1] != "COLLADA":
+            raise ValueError("Expected COLLADA document")
+        for element in root.iter():
+            kind = element.tag.split("}")[-1]
+            if kind in {"image", "include", "extra_file", "script", "ref", "code", "init_from", "import"}:
+                raise ValueError("Use a self-contained GLB for textured COLLADA assets")
+            for key, value in element.attrib.items():
+                if key.split("}")[-1] in {"url", "href", "source", "target", "base"} and not value.startswith("#"):
+                    raise ValueError("External COLLADA dependency")
+        return
     if ext == ".obj":
         with path.open("rb") as stream:
             if any(line.lstrip().lower().startswith(b"mtllib") for line in stream):

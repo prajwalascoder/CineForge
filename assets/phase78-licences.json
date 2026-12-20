@@ -1,0 +1,55 @@
+{
+  "schema_version": "1.0",
+  "project": "OMDB C15 airside study",
+  "classification": "Illustrative reconstruction. Commercial and visual approval pending.",
+  "assets": [
+    {
+      "name": "OMDB and Dubai vector geometry",
+      "creator": "OpenStreetMap contributors",
+      "source": "https://www.openstreetmap.org/copyright",
+      "licence": "Open Database License 1.0",
+      "terms": "https://opendatacommons.org/licenses/odbl/1-0/",
+      "attribution": "Map data © OpenStreetMap contributors, ODbL 1.0 · https://www.openstreetmap.org/copyright",
+      "redistribution": "Retain credit. Offer derived geographic databases under ODbL. Use the source tile URLs, hashes and conversion code for this study."
+    },
+    {
+      "name": "Concrete Floor 02, diffuse, OpenGL normal and roughness at 2K",
+      "creator": "Rob Tuytel / Poly Haven",
+      "source": "https://polyhaven.com/a/concrete_floor_02",
+      "terms": "https://polyhaven.com/license",
+      "licence": "CC0",
+      "attribution": "Concrete Floor 02 by Rob Tuytel / Poly Haven (CC0) · https://polyhaven.com/a/concrete_floor_02",
+      "redistribution": "Allowed, credit voluntary"
+    },
+    {
+      "name": "Concourse, equipment, Atlas crew, airframe, lighting and animation",
+      "creator": "CineForge",
+      "source": [
+        "engine/renderer/stage/airport_site.py",
+        "engine/renderer/stage/narrowbody.py",
+        "engine/renderer/stage/atlas.py"
+      ],
+      "licence": "Original study. Review project rights and third-party marks before commercial release.",
+      "attribution": "Illustrative Blender reconstruction by CineForge. Aircraft markings are approximate. No airline or airport endorsement.",
+      "redistribution": "No rights to third-party trademarks granted"
+    }
+  ],
+  "references_only": [
+    "https://www.boeing.com/content/dam/boeing/v2/airports/acaps/737MAX_RevK.pdf",
+    "https://commons.wikimedia.org/wiki/File:A6-FKF_B737Max8_2026-01-02_DXB_FlyDubai_psnb.jpeg",
+    "https://commons.wikimedia.org/wiki/File:Dubai_-_International_(DXB_-_OMDB)_AN1204297.jpg",
+    "https://commons.wikimedia.org/wiki/File:Dubai_-_International_(DXB_-_OMDB)_AN1885939.jpg",
+    "https://commons.wikimedia.org/wiki/File:Dubai_-_International_(DXB_-_OMDB)_AN1459470.jpg",
+    "https://commons.wikimedia.org/wiki/File:Dubai_Airport_16.08.2009_05-08-19.jpg",
+    "https://commons.wikimedia.org/wiki/File:Dubai_Airport_overview.jpg"
+  ],
+  "excluded": [
+    {
+      "name": "737 MAX 8 Free",
+      "creator": "AMPG",
+      "source": "https://sketchfab.com/3d-models/737-max-8-free-197ae72ceb5441efa91b8bdc2ee37050",
+      "licence": "CC BY 4.0 per API metadata",
+      "status": "Download requires an authenticated request. No model obtained or used. Scale, materials and geometry unverified."
+    }
+  ]
+}

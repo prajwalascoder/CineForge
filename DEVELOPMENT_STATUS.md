@@ -1,5 +1,13 @@
 # CineForge Studio development status
 
+## 20 December 2026 · Phase 7.8A DXB study, visual approval pending
+
+The [reconstruction record](docs/PHASE78A.md) documents the C15 controls, sourced and assumed details, rights, commands, timings and visual limits. Intake was main at 3958928. Earlier phases provided the editor and frame recovery, cinematic stage, Atlas humans, asset review, semantic director, simulation, world modelling and Phase 7.7 travel study. Reused those paths for asset inspection, rendering and review. The mapped take runs via the location CLI. No nested project or duplicate application was added. A separate older sibling checkout was left untouched.
+
+Rendered a continuous 120-frame, 24 fps, five-second 960 × 540 CPU preview and three 1920 × 1080 ten-sample stills. Blender 4.5.3 LTS reopened and evaluated the packed project. FFmpeg decoded every frame, Chromium played to the end with zero drops, and regeneration from the supplied offline inputs was checked on frame 60. The 737-8 study is original procedural geometry. The candidate download required authentication. Continuous 1080p and 4K, detailed licensed hero geometry, verified façade and pavement, skyline, close crew movement, exhaustive collision testing and direct studio rendering for location prompts remain open. The study does not establish historical stand occupancy, airline clearance or production quality.
+
+Regression evidence on the Linux worker included 306 passing baseline Python tests, 74 passing tests in a later focused run covering locations, assets and the director (overlapping suites), 10 Vitest tests, the Vite production build and 18 Playwright tests. The focused tests include a real headless COLLADA round trip and a mocked cache-repair test. The map and lighting tests use offline data. A Starlette test-client deprecation and bundle-size warning remain. Generated media, maps and textures are kept out of Git.
+
 ## 16 December 2026 · Phase 7.7 animation and continuity study, incomplete
 
 The [intake audit](docs/PHASE77_AUDIT.md) separates the combined Phase 7.5 and 7.6 baseline on main from this work. The offline director, world compiler, Atlas rigs, Cycles stage, Studio review and FFmpeg path now support the [Departure study](docs/PHASE77.md). Use Review → Open Departure study. A camera interval can be split, reviewed, compared with a pinned local frame and regenerated. Editing the scene invalidates its previous cut receipts. The handoff includes editable scenes, local time ranges, contact and motion reports, markers and provenance.

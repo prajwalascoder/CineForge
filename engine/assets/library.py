@@ -21,7 +21,7 @@ TYPES = {
         "photo": "jpg jpeg png webp",
         "audio": "mp3 wav webm ogg m4a",
         "video": "mp4",
-        "model": "glb obj fbx blend gltf",
+        "model": "glb obj fbx blend gltf dae",
         "animation": "bvh",
         "map": "geojson",
         "texture": "exr hdr",

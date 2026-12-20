@@ -1,0 +1,123 @@
+{
+  "id": "omdb",
+  "airport": "Dubai International (DXB, OMDB)",
+  "aliases": ["DXB", "OMDB", "Dubai International Airport", "Dubai International", "Dubai Airport"],
+  "country": "AE",
+  "city": "Dubai",
+  "origin": [
+    55.3538921,
+    25.2531717
+  ],
+  "axis_deg": -31.45,
+  "time": "2026-09-30T07:05:00+04:00",
+  "reference": {
+    "flight": "FZ1073",
+    "registration": "A6-FKF",
+    "aircraft": "737-8",
+    "terminal": "3",
+    "gate": "C15",
+    "source": "https://www.flightradar24.com/data/playback/41e663ed",
+    "time_basis": "Actual departure minute. Parked pose and activity at this light are illustrative."
+  },
+  "chart": "https://www.gcaa.gov.ae/en/ais/AIPHtmlFiles/AIP/Current/AIRACs/2026-P12/graphics/OMDB-AD-2-21_2026-08.pdf",
+  "assumptions": {
+    "stand": "F8",
+    "neighbors": [
+      "F7",
+      "F9"
+    ],
+    "door_sill_m": 2.88,
+    "roof_peak_m": 29,
+    "pivot_height_m": 5.7,
+    "note": "Nearest mapped stand only. No historical stand, boarding time, aircraft pose, weather, taxi track, runway, staffing or adjacent traffic asserted."
+  },
+  "features": {
+    "concourse": "10315513",
+    "terminal": "98425182",
+    "bridge": "1270873084",
+    "arm": "1270873085",
+    "service": "249212087",
+    "adjacent_bridges": [
+      "1270873083",
+      "1270873086"
+    ]
+  },
+  "camera": {
+    "start": [
+      -66,
+      78,
+      27.5
+    ],
+    "control": [
+      -57,
+      70,
+      20
+    ],
+    "end": [
+      -49,
+      59,
+      12.8
+    ],
+    "aim": [
+      6.5,
+      41.4,
+      5.15
+    ],
+    "lens": 41,
+    "aperture": 8
+  },
+  "tiles": {
+    "osm": [
+      55.345,
+      25.24,
+      55.365,
+      25.255
+    ],
+    "apron": [
+      55.345,
+      25.255,
+      55.383,
+      25.269
+    ],
+    "osmwest": [
+      55.321,
+      25.246,
+      55.345,
+      25.266
+    ],
+    "district": [
+      55.319,
+      25.23,
+      55.345,
+      25.246
+    ],
+    "city": [
+      55.343,
+      25.225,
+      55.371,
+      25.24
+    ],
+    "sector": [
+      55.365,
+      25.234,
+      55.397,
+      25.256
+    ]
+  },
+  "terrain": "Planar apron with relative z=0. GCAA AD elevation 62 ft AMSL is not the stand elevation.",
+  "light": {
+    "exposure": -0.075,
+    "strength": 4.1,
+    "haze": 0.00029
+  },
+  "seed": 1073,
+  "elevation": {
+    "southwest": [
+      55,
+      25
+    ],
+    "sha256": "b2d58bda1c7aed1fa30aaea37ad45afb2d4d38d3a6eb9ffaa4e15504a69f8b03",
+    "source": "https://github.com/tilezen/joerd/blob/master/docs/data-sources.md",
+    "attribution": "Mapzen terrain tiles via AWS Open Data. Global GMTED2010 and SRTM terrain data courtesy of the U.S. Geological Survey. ETOPO1 terrain data, U.S. National Oceanic and Atmospheric Administration."
+  }
+}

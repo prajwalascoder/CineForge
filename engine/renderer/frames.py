@@ -238,11 +238,18 @@ def blender_frames(seg, p, files, indices, tmp, cancel, stage=None):
             path = tmp / f"plane-{len(job['planes'])}.png"
             image.save(path)
             job["planes"].append([str(path), depth])
+    yield from background(job, indices, tmp, cancel, stage, cinematic=s.cinematic)
+
+
+def background(job, indices, tmp, cancel, stage=None, *, cinematic=True):
+    """Shared Blender subprocess, live frame stream and resource measurements."""
+    script = "stage/main.py" if cinematic else "blender_scene.py"
+    if not BLENDER:
+        raise ValueError("Install Blender 4.5 LTS or set BLENDER_BIN")
     spec = tmp / "job.json"
     log = tmp.parent / "blender.log"
-    script = "stage/main.py" if s.cinematic else "blender_scene.py"
     remaining = list(indices)
-    for backend in [p.settings.backend]:
+    for backend in [job["settings"]["backend"]]:
         if backend == "EEVEE" and not eevee_ready():
             raise RuntimeError("Headless EEVEE draw failed. Select Cycles CPU explicitly.")
         attempted = remaining.copy()
@@ -266,6 +273,7 @@ def blender_frames(seg, p, files, indices, tmp, cancel, stage=None):
                     "--disable-autoexec",
                     "--python-exit-code",
                     "1",
+                    *(["--threads", str(job["threads"])] if job.get("threads") else []),
                     "--python",
                     str(ROOT / "engine/renderer" / script),
                     "--",
@@ -282,6 +290,8 @@ def blender_frames(seg, p, files, indices, tmp, cancel, stage=None):
                             peak = max(peak, psutil.Process(proc.pid).memory_info().rss)
                         except psutil.NoSuchProcess:
                             pass
+                    if job.get("max_rss_mb") and peak > job["max_rss_mb"] * 1024**2:
+                        raise MemoryError("Blender exceeded configured resident memory limit")
                     if stages.is_file():
                         lines = stages.read_text(encoding="utf8").split("\n")[:-1]
                         for name in lines[emitted:]:
@@ -307,12 +317,12 @@ def blender_frames(seg, p, files, indices, tmp, cancel, stage=None):
                                 "seconds": round(time.monotonic() - begin, 3),
                                 "peak_rss": peak,
                                 "setup": setup,
-                                "size": p.settings.size,
-                                "environment": s.environment.preset,
-                                "samples": p.settings.samples,
+                                "size": job["size"],
+                                "environment": job["scene"]["environment"]["preset"],
+                                "samples": job["settings"]["samples"],
                                 "frames": len(attempted) - len(remaining),
                                 "backend": "CPU viewport"
-                                if p.settings.viewport
+                                if job["settings"].get("viewport")
                                 else backend,
                                 "exit": proc.returncode,
                                 "requested": attempted,

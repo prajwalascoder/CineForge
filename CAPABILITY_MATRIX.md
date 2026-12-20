@@ -1,5 +1,13 @@
 # CineForge capabilities
 
+## 7.8A · [Mapped airside study](docs/PHASE78A.md)
+
+| Capability | Working path | Boundary |
+| --- | --- | --- |
+| Location | OSM XML to local metres, Skadi grid export, solar vector and control validation | Single calibrated OMDB shot, planar apron, CLI only |
+| Assets | Existing library plus restricted DAE and independent static LOD preparation | No automatic rights, orientation or visual approval |
+| Delivery | 120-frame Cycles preview, 1080p stills, editable scene, measured contacts, cache reuse, credits and playback | Illustrative. More detail and review required before production |
+
 ## 7.7 · limited to illustrative studies
 
 | Capability | Working path | Boundary |

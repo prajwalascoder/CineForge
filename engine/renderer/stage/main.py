@@ -101,6 +101,47 @@ with (Path(job["cache"]) / "blender.log").open("a") as output:
         file=output,
     )
 
+def save_and_render(cameras, env):
+    cache = Path(job["cache"])
+    out = Path(job["out"])
+    scene.render.filepath = "//frames/"
+    bpy.context.preferences.filepaths.save_version = 0
+    if job["models"] or job["hdri"] or job.get("planes") or job.get("maps"):
+        bpy.ops.file.pack_all()
+    bpy.ops.wm.save_as_mainfile(filepath=str(cache / "scene.blend"), compress=True)
+    viewport = None
+    if cfg.get("viewport"):
+        from raster import Viewport
+
+        viewport = Viewport(
+            scene,
+            film,
+            job["size"],
+            environment=env,
+            motion_blur=cfg["motion_blur"],
+            time_of_day=s["environment"]["time_of_day"],
+        )
+    stage("Rendering frames")
+    for f in job["frames"]:
+        scene.frame_set(f)
+        scene.camera = cameras[max(j for j in cameras if j <= f)]
+        scene.render.filepath = str(out / f"{f}.png")
+        if viewport:
+            viewport.draw(out / f"{f}.png")
+        else:
+            bpy.ops.render.render(write_still=True)
+        (out / f"{f}.ready").touch()
+
+
+if job.get("site"):
+    import airport_site
+
+    stage("Building mapped site")
+    camera = airport_site.build(job)
+    save_and_render({0: camera}, s["environment"]["preset"])
+    sys.exit(0)
+
+
 tracks = {(tr["target"], tr["channel"]): tr["keys"] for tr in s["tracks"]}
 
 
@@ -714,30 +755,4 @@ if env == "estuary":
     estuary.build(
         scene, s["environment"].get("water_entry"), evaluate, fps, length, s["seed"]
     )
-scene.render.filepath = "//frames/"
-bpy.context.preferences.filepaths.save_version = 0
-if job["models"] or job["hdri"] or job.get("planes") or job.get("maps"):
-    bpy.ops.file.pack_all()
-bpy.ops.wm.save_as_mainfile(filepath=str(cache / "scene.blend"), compress=True)
-viewport = None
-if cfg.get("viewport"):
-    from raster import Viewport
-
-    viewport = Viewport(
-        scene,
-        film,
-        job["size"],
-        environment=env,
-        motion_blur=cfg["motion_blur"],
-        time_of_day=s["environment"]["time_of_day"],
-    )
-stage("Rendering frames")
-for f in job["frames"]:
-    scene.frame_set(f)
-    scene.camera = cameras[max(j for j in cameras if j <= f)]
-    scene.render.filepath = str(out / f"{f}.png")
-    if viewport:
-        viewport.draw(out / f"{f}.png")
-    else:
-        bpy.ops.render.render(write_still=True)
-    (out / f"{f}.ready").touch()
+save_and_render(cameras, env)

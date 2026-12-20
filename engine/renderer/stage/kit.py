@@ -40,8 +40,8 @@ def add(name, data, p=zero, parent=None, rot=zero):
     return o
 
 
-def pivot(name, p=zero, parent=None):
-    o = add(name, None, p, parent)
+def pivot(name, p=zero, parent=None, *, rot=zero):
+    o = add(name, None, p, parent, rot)
     o.empty_display_size = 0.12
     return o
 

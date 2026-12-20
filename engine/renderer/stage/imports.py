@@ -29,6 +29,10 @@ def read(path, axis="AUTO", scale_time=False):
     ext = Path(path).suffix.lower()
     if ext in (".glb", ".gltf"):
         bpy.ops.import_scene.gltf(filepath=path)
+    elif ext == ".dae":
+        if not hasattr(bpy.ops.wm, "collada_import"):
+            raise ValueError("COLLADA requires a Blender build with the legacy importer")
+        bpy.ops.wm.collada_import(filepath=path, import_units=False)
     elif ext == ".obj":
         bpy.ops.wm.obj_import(
             filepath=path,

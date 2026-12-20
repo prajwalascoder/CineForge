@@ -69,6 +69,22 @@ def propose(brief: Brief, project_ids=(), notify=None):
             output(brief)
         if brief.quality == "production":
             brief.settings.fidelity = "photorealistic"
+        if brief.mode == "offline":
+            from engine.geospatial.site import identify
+
+            site = identify(brief.prompt)
+            if site and re.search(
+                r"\b(?:airports?|apron|gates?|terminals?|concourse|stands?|jetways?|parked|"
+                + re.escape(site["reference"]["gate"]) + r")\b",
+                brief.prompt, re.IGNORECASE,
+            ):
+                issue(
+                    site["airport"],
+                    "This airport needs the mapped location stage. "
+                    f"Run python -m scripts.location {site['id']} --fetch for the illustrative "
+                    f"{site['reference']['gate']} study. Other views need surveyed controls.",
+                )
+                return result
         original_prompt = brief.prompt
         # The legacy expedition screenplay asks for realistic materials on
         # an illustration. Keep that local art direction distinct from delivery.
