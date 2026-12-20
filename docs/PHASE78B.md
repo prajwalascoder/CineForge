@@ -15,7 +15,7 @@ The old command selected preview by default. It only called FFmpeg with a full s
 1. Studio's Director sends the brief to POST /api/plan. The offline director recognizes the installed location. Earlier versions stopped at a configuration message with CLI instructions. Normal storyboards instead used POST /api/jobs, compile_plan, the general compositor, renderer and a job-specific MP4. They never called the C15 stage.
 2. Generate Storyboard for “A plane parked at Gate C15 at DXB” now offers the mapped study. Choose the mapped profile explicitly. It controls this fixed five-second shot independently of general storyboard settings. Opt in to downloads if the local cache is empty. Force regeneration creates a separate cache. Generate three stills queues POST /api/locations/omdb. The worker uses the same mapped driver as the CLI. Inspect all three stills before selecting **Reviewed stills · Render 120 frames**. The new movie job references the reviewed job and checks that the project, profile, inputs and cached review pixels still match. Changing them requires a new review.
 3. scripts/location.py loads projected OSM data and checks the map files. engine/renderer/frames.py starts background Blender with factory settings, disabled auto-execution and Python errors treated as failures. stage/main.py sets the resolution, scale, frame rate, sampling and device. Its site branch runs airport_site.build, packs the maps, saves the editable scene and renders each requested frame via Cycles. The C15 stage records its evaluated Blender settings and instantiated components in stage.json. A nonzero Blender exit fails even after the last frame marker.
-4. The renderer checks each native PNG and records its source job, SHA-256 and render timestamp. Only the ordered 0–119 sequence enters FFmpeg. Before publication, FFprobe counts decoded frames and checks both frame rates, size, duration and the single silent video stream. Studio and CLI --verify also reopen the saved scene and check the decoded video for repeated frames. Only then does the temporary file become reconstruction.mp4.
+4. The renderer checks each native PNG and records its source job, SHA-256 and render timestamp. Only the ordered 0–119 sequence enters FFmpeg. Before publication, FFprobe counts decoded frames and checks both frame rates, size, duration and the single silent video stream. Before publication the renderer compares decoded frames 0, 60 and 119 with the native stills. A mean absolute difference above six 8-bit RGB levels at a checkpoint stops the export. This threshold is a mismatch alarm for this encoder. Studio and CLI --verify also reopen the saved scene and check the decoded video for repeated frames. Only then does the temporary file become reconstruction.mp4.
 5. The player uses /api/output/JOB_ID.mp4. The mapped endpoint checks completion, job ID and file hash on disk and disables HTTP caching. A still job cannot serve an MP4. An absent or failed job does not redirect to an earlier result. Use Renders to reopen the job and retrieve the scene, evidence and logs.
 
 ## Local execution
@@ -64,3 +64,14 @@ All run at 24 fps. Sampling caps are adjustable. Threshold .075 is an explicit t
 | tests/test_location.py and studio.spec.ts | Exercises cache mutation, changed source, forced generation, wrong size, job transitions, stale media rejection and the offline Studio path. |
 
 The checks cover the mapped study only. Other projects retain the existing renderer revision keys and compositor. A matching file digest establishes identity. It cannot establish aesthetic quality. The comparison downsamples only the review copy of each new still to match the submitted preview. The left column contains decoded original frames. Differences include sampling, compression and resolution as well as changes to geometry, materials and lighting.
+
+
+## Render evidence
+
+See the [development status](../DEVELOPMENT_STATUS.md) for measured times and visual limits. The preserved 7.8A clip stayed unchanged. The table lists the hashes of the fresh native PNGs. The comparison column is the mean absolute change per 8-bit colour channel relative to the matching original frame, computed after reducing the review copy to 960 × 540. No resampling is used to publish the stills.
+
+| Frame | Native SHA-256 | Comparison |
+| ---: | --- | ---: |
+| 0 | `4a9f1617725b33bbae42dd8b192ed9938e9b05f2dfa089f2b74721b6964d433a` | 15.99 |
+| 60 | `968c1764791ca7a5ee2d49cb39e05357dd6798a744964f0529cfd4f81357b5e4` | 16.52 |
+| 119 | `8f1d210460b396e0c3502aa775007f05a03e1b7ed4509f188a086510def653df` | 16.45 |
