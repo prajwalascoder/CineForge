@@ -2,6 +2,8 @@
 
 **Status** — Five-second illustrative reconstruction, awaiting human review. The studio production gate remains closed. Inspect the MP4 together with the credits. This is reconstructed imagery, and the flight reference does not establish what was visible at the gate at that instant.
 
+**Historical record for b88b8e4.** Current CLI defaults, evidence and output paths are in [Phase 7.8B](PHASE78B.md).
+
 ## Reproduce the shot
 
 Use the repository root, Python 3.12, Blender 4.5 LTS and FFmpeg with libx264 and FFprobe on PATH. The existing detector also searches standard macOS app locations. Set BLENDER_BIN to the executable if needed. No display, credentials, GPU, native viewport build, server, AI or paid API is needed. On macOS or Linux, after installing the programs, run the following.

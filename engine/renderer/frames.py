@@ -330,7 +330,7 @@ def background(job, indices, tmp, cancel, stage=None, *, cinematic=True):
                         ),
                         file=metrics,
                     )
-        if not remaining:
+        if not remaining and proc.returncode == 0:
             return
     raise RuntimeError(log.read_text(errors="replace")[-1400:])
 

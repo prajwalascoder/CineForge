@@ -16,6 +16,23 @@ def vertices(part):
     return [part.matrix_world @ v.co for v in part.data.vertices]
 
 
+def floor_metrics(floor):
+    # Compare both tangent lengths of each physical tile to the authored UV length.
+    uv = floor.data.uv_layers[0].data
+    ratios = []
+    for face in floor.data.polygons:
+        lengths = []
+        for i, j in ((0, 1), (0, 3)):
+            du = (uv[face.loop_indices[i]].uv - uv[face.loop_indices[j]].uv).length
+            length = (
+                floor.data.vertices[face.vertices[i]].co
+                - floor.data.vertices[face.vertices[j]].co
+            ).length
+            lengths.append(length / max(du, 1e-12))
+        ratios.append(max(lengths) / max(min(lengths), 1e-12))
+    return max(ratios)
+
+
 def inspect():
     scene = bpy.context.scene
     scene.frame_set(0)
@@ -52,6 +69,44 @@ def inspect():
         errors.append(point.x - (world @ point_on_hull).x)
 
     movers = [scene.objects[k] for k in ("Service road", "Baggage convoy")]
+    soles = [o for o in scene.objects if o.name.startswith("Oxford sole")]
+    tracks = {}
+    drift = []
+    contact_z = []
+    uncovered = sorted(
+        o.name
+        for o in scene.objects
+        if o.type == "MESH"
+        and (not o.data.materials or any(not m for m in o.data.materials))
+    )
+    stretch = floor_metrics(scene.objects["Expansion joints · apron"])
+    fans = [o for o in hero.children_recursive if o.name.startswith("Fan axis")]
+    stopped = [o.rotation_euler.copy() for o in fans]
+    obstacles = [
+        o
+        for o in scene.objects
+        if o.type == "MESH"
+        and o.name.startswith(
+            (
+                "Pressure shell",
+                "Cabin hood",
+                "Torsion frame",
+                "Power pack",
+                "Roll cage",
+                "Acoustic housing",
+                "Diesel chassis",
+                "Insulated box",
+                "Frame rails",
+                "Electric tug chassis",
+                "Cab skirt",
+                "Belt.",
+                "Tow deck",
+                "Cart curtain",
+                "Cowl",
+                "Expansion joints",
+            )
+        )
+    ]
     motion = []
     projections = []
     cases = []
@@ -59,6 +114,34 @@ def inspect():
         scene.frame_set(f)
         cam = scene.camera
         loc = cam.matrix_world.translation
+        dg = bpy.context.evaluated_depsgraph_get()
+        for sole in soles:
+            points = vertices(sole.evaluated_get(dg))
+            z = min(v.z for v in points)
+            contact_z.append(z)
+            if z < 0.0015:
+                centre = sum(points, Vector()) / len(points)
+                initial = tracks.setdefault(sole.name, centre)
+                drift.append((centre.xy - initial.xy).length)
+            else:
+                tracks.pop(sole.name, None)
+        for fan, rest in zip(fans, stopped):
+            if fan.rotation_euler != rest:
+                cases.append(f"Fan drift at {f}")
+        # Broad-phase contact: evaluate moving OBBs in their own axes.
+        for obj in obstacles:
+            inv = obj.matrix_world.inverted_safe()
+            lower, upper = map(Vector, (obj.bound_box[0], obj.bound_box[6]))
+
+            def inside(pos, inv=inv, lo=lower, hi=upper):
+                point = inv @ pos
+                return all(lo[i] <= point[i] <= hi[i] for i in range(3))
+
+            if inside(loc):
+                cases.append(f"Camera inside {obj.name} at {f}")
+            for person in people:
+                if inside(person.matrix_world.translation + Vector((0, 0, 1.02))):
+                    cases.append(f"Crew inside {obj.name} at {f}")
         motion.append(
             {
                 "frame": f,
@@ -106,6 +189,14 @@ def inspect():
         if im.source == "FILE" and (not im.packed_file or not im.size[0])
     ]
     warnings = []
+    if uncovered:
+        warnings.append("Missing source material")
+    if stretch > 1.02:
+        warnings.append("Stretch in apron UVs")
+    if not drift or max(drift) > 0.03:
+        warnings.append("Check foot contacts")
+    if contact_z and min(contact_z) < -0.015:
+        warnings.append("Ground penetration")
     if not hit or not 0 <= gap <= 0.25 or max(map(abs, errors)) > 0.006:
         warnings.append("Jetway gap")
     if any(abs(v - target) > 0.3 for v, target in zip(dims, [35.92, 39.47, 12.2])):
@@ -137,6 +228,18 @@ def inspect():
         "min_landmark_margin": min(projections),
         "max_step_delta_m": max(abs(a - b) for a, b in pairwise(steps)),
         "unpacked": missing,
+        "unassigned": uncovered,
+        "max_apron_uv_ratio": stretch,
+        "sole_contact_samples": len(drift),
+        "max_planted_drift_m": max(drift, default=None),
+        "sole_min_z_m": min(contact_z, default=None),
+        "fan_controls": len(fans),
+        "settings": {
+            "width": scene.render.resolution_x,
+            "height": scene.render.resolution_y,
+            "samples_cap": scene.cycles.samples,
+            "threshold": scene.cycles.adaptive_threshold,
+        },
         "coincident_instances": [key[0] for key, n in duplicate.items() if n > 1],
         "warnings": warnings + cases,
         "trace": motion,

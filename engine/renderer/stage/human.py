@@ -252,6 +252,16 @@ def build(root, obj, job, sample, fps, length, evaluate=None):
             ball("Crown", (-0.008, 0, 1.736), (0.119, 0.103, 0.088), cap, root), "Head"
         )
         bind(ball("Visor", (0.065, 0, 1.717), (0.107, 0.102, 0.011), cap, root), "Head")
+    if obj.get("airside"):
+        from finishes import finish
+        for side in (-1,1):
+            bind(ball("Ear defender",(-.021,side*.093,1.659),(.057,.033,.069),lapel,root),"Head")
+            bind(ball("Cup",(-.021,side*.114,1.659),(.045,.018,.052),coat,root),"Head")
+        for h,rx,ry in [(1.145,.133,.167),(1.241,.14,.183)]:
+            garment("Reflective vest strip",[(h-.022,rx,ry*width,.004,0),(h+.022,rx+.004,(ry+.005)*width,.004,0)],finish("retroreflective"),"Spine")
+        for side in (-1,1):
+            for z in (.327,.415):
+                garment("Ankle tape",[(z,.081,.079,0,side*.097),(z+.029,.081,.079,0,side*.097)],finish("retroreflective"),"Shin"+(".L" if side>0 else ".R"))
     if not profile or profile["collection"] not in ("business", "formal", "aviation"):
         bind(box("Zip", (0.147, 0, 1.24), (0.011, 0.009, 0.46), steel, root), "Spine")
     if identity["badge"]:

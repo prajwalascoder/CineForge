@@ -45,6 +45,7 @@ from engine.director.universal import propose
 from engine.geospatial.route import layer
 from engine.scene_compiler.plan import compile_plan
 
+from . import locations
 from .db import history, jobs, projects, read, rows, save, write
 
 OUTPUT = DATA / "outputs"
@@ -105,7 +106,12 @@ def worker():
             write(q.values(progress=progress, detail=detail))
 
         try:
-            if modelling:
+            if key.startswith(("stills_", "site_")):
+                locations.run(
+                    key, locations.Study.model_validate_json(item["spec"]), update, cancel,
+                    lambda path, key=key: latest_frames.update({key: path}),
+                )
+            elif modelling:
                 generation.build(
                     generation.ModelJob.model_validate_json(item["spec"]),
                     update,
@@ -703,7 +709,9 @@ def list_jobs():
         key = job["id"]
         if key.startswith("model_"):
             job["kind"] = "model"
-        if not job.get("kind") or job["state"] != "complete":
+        if key.startswith(("stills_", "site_")):
+            job["kind"] = key.split("_",1)[0]
+        if job.get("kind") != "model" or job["state"] != "complete":
             job.pop("asset_id", None)
         if job["state"] == "running":
             job["started"] = started.get(key)
@@ -727,6 +735,72 @@ async def events():
         media_type="text/event-stream",
         headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
     )
+
+
+def mapped_job(key, complete=True):
+    if not key.startswith(("stills_", "site_")):
+        raise HTTPException(404)
+    found = rows(sql.select(jobs.c.state, jobs.c.spec).where(jobs.c.id == key))
+    if not found or (complete and found[0]["state"] != "complete"):
+        raise HTTPException(404, "No completed location job")
+    return locations.Study.model_validate_json(found[0]["spec"])
+
+
+@app.post("/api/locations/omdb")
+def submit_location(study: locations.Study):
+    if not read(study.project):
+        raise HTTPException(404, "Unknown project")
+    if study.recover:
+        prior = mapped_job(study.recover, complete=False)
+        if prior.model_copy(update={"recover": study.recover}) != study:
+            raise HTTPException(409, "Cannot change settings during recovery")
+    if study.reviewed:
+        previous = mapped_job(study.reviewed)
+        if (
+            previous.reviewed
+            or previous.project != study.project
+            or previous.profile != study.profile
+            or study.force
+            or study.fetch
+        ):
+            raise HTTPException(
+                409, "Review must match this project and render profile"
+            )
+    prefix = "site_" if study.reviewed else "stills_"
+    name = (
+        "C15 · " + study.profile + (" · 5 s" if study.reviewed else " · Three stills")
+    )
+    return enqueue(prefix + uid(), study.project, name, study)
+
+
+@app.post("/api/jobs/{key}/film")
+def render_reviewed(key: ID):
+    study = mapped_job(key)
+    return submit_location(
+        locations.Study(project=study.project, profile=study.profile, reviewed=key)
+    )
+
+
+@app.get("/api/jobs/{key}/evidence/{name}")
+def location_evidence(key: ID, name: str):
+    allowed = {
+        "provenance.json",
+        "blender.log",
+        "licences.json",
+        "stage.json",
+        "scene.blend",
+        "frame-000.png",
+        "frame-060.png",
+        "frame-119.png",
+        "take-report.json",
+        "runs.jsonl",
+    }
+    if name not in allowed:
+        raise HTTPException(404)
+    path = mapped_job(key, complete=name != "blender.log").folder(key) / name
+    if not path.is_file():
+        raise HTTPException(404)
+    return FileResponse(path, headers={"Cache-Control": "no-store"})
 
 
 @app.post("/api/jobs")
@@ -805,6 +879,11 @@ def retry(key: ID):
     job = rows(sql.select(jobs.c.spec).where(jobs.c.id == key))
     if not job:
         raise HTTPException(404)
+    if key.startswith(("stills_", "site_")):
+        study = mapped_job(key, complete=False)
+        if (study.folder(key) / "provenance.json").exists():
+            study = study.model_copy(update={"recover": key})
+        return submit_location(study)
     if key.startswith("model_"):
         return submit_model(generation.ModelJob.model_validate_json(job[0]["spec"]))
     return submit(Render.model_validate_json(job[0]["spec"]))
@@ -813,10 +892,21 @@ def retry(key: ID):
 @app.get("/api/output/{key}.{ext}")
 def output(key: ID, ext: str, download: bool = False):
     path = OUTPUT / (key + "." + ext)
+    if key.startswith(("stills_", "site_")):
+        study = mapped_job(key)
+        if not study.reviewed or ext != "mp4":
+            raise HTTPException(404)
+        folder = study.folder(key)
+        path = folder / "reconstruction.mp4"
+        manifest = json.loads((folder / "provenance.json").read_text())
+        if (manifest["status"] != "complete" or manifest["job_id"] != key
+                or not path.is_file() or locations.sha(path) != manifest["video"]["sha256"]):
+            raise HTTPException(409, "Movie does not match this render job")
     if ext not in ("mp4", "srt") or not path.is_file():
         raise HTTPException(404)
     return FileResponse(
-        path, filename=f"CineForge-{key[:6]}.{ext}" if download else None
+        path, filename=f"CineForge-{key if key.startswith('site_') else key[:6]}.{ext}" if download else None,
+        headers={"Cache-Control": "no-store"},
     )
 
 

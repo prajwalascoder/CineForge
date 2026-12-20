@@ -64,6 +64,7 @@ type Requirement = {
   alternatives: { name: string; id: string; quality: string }[];
 };
 type Proposal = {
+  mapped_site?: string;
   world?: WorldPlan | null;
   simulations?: {
     scene: string;
@@ -255,6 +256,10 @@ export function Director({
   const [aspect, setAspect] = useState("");
   const [style, setStyle] = useState("");
   const [quality, setQuality] = useState("auto");
+  const [siteJob, setSiteJob] = useState("");
+  const [siteProfile, setSiteProfile] = useState("production");
+  const [fetchSources, setFetchSources] = useState(false);
+  const [force, setForce] = useState(false);
   const [preview, setPreview] = useState("fast");
   const [busy, setBusy] = useState(current.category === "Cinematic study");
   const [step, setStep] = useState("");
@@ -325,6 +330,7 @@ export function Director({
     if (job?.id === submitted) submit("");
   }, [job?.id, submitted]);
   function clear() {
+    setSiteJob("");
     markDirty(false);
     sessionStorage.removeItem(draftKey);
     review(undefined);
@@ -415,6 +421,24 @@ export function Director({
       setStep("");
     }
   }
+  async function renderStills() {
+    setBusy(true);
+    setError("");
+    try {
+      const result = await api<{ id: string }>("locations/omdb", {
+        project: current.id,
+        profile: siteProfile,
+        force,
+        fetch: fetchSources,
+      });
+      setSiteJob(result.id);
+      submit(result.id);
+    } catch (e) {
+      setError(String(e));
+    } finally {
+      setBusy(false);
+    }
+  }
   async function render(draft: boolean, sceneId?: string) {
     if (!project || dirty || rendering || !result) return;
     setBusy(true);
@@ -480,6 +504,7 @@ export function Director({
           aria-label="Cinematic prompt"
           value={text}
           onChange={(e) => {
+            if (result?.mapped_site) clear();
             setText(e.target.value);
             // Stable entity IDs can refer to different subjects in a new brief.
             if (world?.edits) setWorld({ ...world, edits: undefined });
@@ -621,7 +646,13 @@ export function Director({
         {result && (
           <>
             <div className="board">
-              <b>{project ? "Ready for review" : "Resolve before rendering"}</b>
+              <b>
+                {project
+                  ? "Ready for review"
+                  : result.mapped_site
+                    ? "Mapped location study"
+                    : "Resolve before rendering"}
+              </b>
               {blocked.map((c, i) => (
                 <div className="requirement unresolved" key={i}>
                   <small>
@@ -630,6 +661,54 @@ export function Director({
                   <p>{c.detail}</p>
                 </div>
               ))}
+              {result.mapped_site === "omdb" && mode === "offline" && (
+                <fieldset className="stack" disabled={busy || rendering}>
+                  <legend>DXB · C15 · 7.8B</legend>
+                  <p>
+                    Fixed illustrative shot · 5 seconds · 24 fps. This study
+                    uses its own framing and render profile.
+                  </p>
+                  <Field label="Mapped render profile">
+                    <Select
+                      value={siteProfile}
+                      onChange={setSiteProfile}
+                      options={[
+                        ["preview", "Preview · 960 × 540 · 16 samples"],
+                        [
+                          "production",
+                          "Production · 1920 × 1080 · 128 samples",
+                        ],
+                        ["cinematic", "Cinematic · 3840 × 2160 · 256 samples"],
+                      ]}
+                    />
+                  </Field>
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={fetchSources}
+                      onChange={(event) =>
+                        setFetchSources(event.target.checked)
+                      }
+                    />{" "}
+                    Download missing OpenStreetMap data and Poly Haven maps
+                  </label>
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={force}
+                      onChange={(event) => setForce(event.target.checked)}
+                    />{" "}
+                    Force regeneration in a new cache
+                  </label>
+                  <button
+                    className="primary"
+                    type="button"
+                    onClick={renderStills}
+                  >
+                    Generate three stills
+                  </button>
+                </fieldset>
+              )}
               {blocked.some((c) => c.state === "Requires asset") && (
                 <button className="secondary" onClick={() => page("Assets")}>
                   Open asset library
@@ -719,7 +798,9 @@ export function Director({
                 </>
               )}
             </div>
-            {project && children}
+            {((project && job?.kind !== "stills" && job?.kind !== "site") ||
+              (result.mapped_site && !submitted && siteJob === job?.id)) &&
+              children}
             {mode === "offline" && world && result.world && project && (
               <fieldset className="worldPanel" disabled={busy}>
                 <WorldInspector

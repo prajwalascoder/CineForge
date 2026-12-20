@@ -1,0 +1,56 @@
+{
+  "2048": {
+    "diff": [
+      3310792,
+      "b08a20dcb306d08ee7f4a05ec216b19b7fd37e95745998ec5f81ecedaac1f0e9"
+    ],
+    "nor_gl": [
+      935810,
+      "ce12d18f283f884f4be6f6c110f81582376049caada1e226958659d3d5fbaae1"
+    ],
+    "rough": [
+      1417673,
+      "cb539b0f8fdc8c63241683e01c923eb040fa701ec4c60cff27b674294746ae67"
+    ],
+    "disp": [
+      438795,
+      "42d7bc227614d6a12a7d0d4f009bd17db478965957b9b23b87daceaa10eb1d08"
+    ]
+  },
+  "4096": {
+    "diff": [
+      12425225,
+      "a583f2b42e921e9e85be823cc5fd59e32ab4a94a7866e196287e6651d12187d5"
+    ],
+    "nor_gl": [
+      3668559,
+      "44f00d992ff7104d95a170481145d6aeb50ee7f581066077e2871a743797486e"
+    ],
+    "rough": [
+      4998341,
+      "23fa5c56214a85996cfebaa7892c9a4760567c95cef24dd21cc86d0c13aadd92"
+    ],
+    "disp": [
+      1312380,
+      "2fe6c25fbc158a752047befdd701a29df5df2c2d517669da331babb21a04f9a0"
+    ]
+  },
+  "8192": {
+    "diff": [
+      38046247,
+      "95e59f2abd9958607d0d667df6c41ec6a52a4da6f772004f40351eb93e5c6282"
+    ],
+    "nor_gl": [
+      12493736,
+      "19a0cde768081359e31162371d1d794b59d970bce636b7cc0d7b3c6ed8319fd5"
+    ],
+    "rough": [
+      29598576,
+      "ce48207b19a5a0655d7e24badf468483075c12504afedf685a2cf6aeafa93d84"
+    ],
+    "disp": [
+      3520331,
+      "a97ee30d3f643059408088f80deec1db59d5f82e2ed77b9a6403ccab5cb94fdd"
+    ]
+  }
+}

@@ -83,21 +83,66 @@ def test_closed_collada(tmp_path, fragment):
         validate_container(p)
 
 
-def test_location_cache_repair(monkeypatch, tmp_path):
-    # Mock only the Blender process. Exercise real PNG and metadata checks.
+@pytest.fixture
+def fake_stage(monkeypatch, tmp_path):
+    """Replace only the headless process. Never publish fixture frames."""
     monkeypatch.setattr(location, "DATA", tmp_path)
-    called = []
+    calls = []
 
     def render(job, indices, folder, *args):
-        called.append(indices)
-        (folder.parent / "scene.blend").write_bytes(b"fixture")
-        (folder.parent / "stage.json").write_text("{}")
-        (folder.parent / "runs.jsonl").touch()
+        calls.append(list(indices))
+        cache = folder.parent
+        (cache / "scene.blend").write_bytes(b"fixture")
+        cfg = job["settings"]
+        stage = {
+            "generator": "airport_site/7.8B",
+            "inputs_sha256": job["inputs_sha256"],
+            "build_id": job["build_id"],
+            "render": {
+                "size": list(job["size"]),
+                "fps": 24,
+                "percent": 100,
+                "engine": "CYCLES",
+                "samples": cfg["samples"],
+                "detail": cfg["lod"],
+                "device": cfg["backend"],
+                "motion_blur": cfg["motion_blur"],
+                "denoise": True,
+                "view_transform": "AgX",
+                "threshold": cfg["threshold"],
+            },
+            "textures": [],
+            "materials": 1,
+            "images": {},
+            "lights": {"sun": 1},
+            "components": dict.fromkeys(
+                (
+                    "Window reveal",
+                    "Fan axis",
+                    "Belt loader",
+                    "Hydraulic jack",
+                    "Scissor jack",
+                    "Ear defender",
+                ),
+                1,
+            ),
+        }
+        (cache / "stage.json").write_text(json.dumps(stage))
+        (cache / "runs.jsonl").touch()
+        with (cache / "blender.log").open("a") as log:
+            print(job["build_id"], file=log)
         for index in indices:
-            Image.new("RGB", job["size"]).save(folder / f"{index}.png")
+            Image.new("RGB", job["size"], (index * 2, index, index)).save(
+                folder / f"{index}.png"
+            )
             yield index
 
     monkeypatch.setattr(location, "background", render)
+    return calls
+
+
+def test_location_cache_repair(fake_stage, tmp_path):
+    called = fake_stage
     dest = tmp_path / "render"
     site = {"profile": profile("omdb"), "sources": {}, "audit": {}}
 
@@ -157,6 +202,7 @@ def test_location_recognized_before_generic_airport():
     result = propose(
         Brief(prompt="Show a plane parked at gate C15 at Dubai International Airport")
     )
+    assert result.mapped_site == "omdb"
     assert not result.project
     assert any("scripts.location omdb" in issue.detail for issue in result.checks)
 
@@ -208,3 +254,201 @@ def test_hgt_crop_and_north_order(tmp_path):
     grid = surface_grid(cfg, tmp_path)
     assert grid["rows"] == grid["columns"] == 2
     assert [p[-1] for p in grid["xyz_m"]] == [11, 0, 22, 0]
+
+
+def test_quality_settings_and_texture_budget():
+    cfg = profile("omdb")
+    assert location.PROFILES["production"] == (1920, 1080, 128)
+    assert location.PROFILES["preview"] == (960, 540, 16)
+    assert location.PROFILES["cinematic"] == (3840, 2160, 256)
+    assert location.map_resolution(cfg, 1920) == 2048
+    assert location.map_resolution(cfg, 3840) == 4096
+    cfg["camera"]["end"][2] = 4
+    assert location.map_resolution(cfg, 3840) == 8192
+    cfg["camera"]["end"][2] = -1
+    with pytest.raises(ValueError):
+        location.map_resolution(cfg, 3840)
+    for level in ("2048", "4096", "8192"):
+        maps = location.MAPS[level]
+        assert set(maps) == {"rough", "nor_gl", "disp", "diff"}
+        assert all(size > 0 and len(sha) == 64 for size, sha in maps.values())
+
+
+def test_location_cancel_before_blender(tmp_path, monkeypatch):
+    monkeypatch.setattr(location, "DATA", tmp_path)
+    flag = tmp_path / "stop"
+    flag.touch()
+    with pytest.raises(InterruptedError):
+        location.execute(
+            {"profile": profile("omdb")},
+            {},
+            "preview",
+            3,
+            "CPU",
+            [0],
+            tmp_path / "test",
+            cancel_file=flag,
+        )
+    assert not (tmp_path / "test/scene.blend").exists()
+
+
+def test_masked_input_integrity(tmp_path, monkeypatch):
+    monkeypatch.setattr(location, "load_site", lambda *args: {"sources": {}})
+    maps = {}
+    for name in ("diff", "rough", "nor_gl", "disp"):
+        path = tmp_path / (name + "-4096.jpg")
+        path.write_bytes(b"texture")
+        maps[name] = (path.stat().st_size, sha(path))
+    monkeypatch.setattr(location, "MAPS", {"4096": maps})
+    site, paths = location.prepare({}, tmp_path, False, 4096)
+    assert site["sources"]["disp"]["licence"] == "CC0"
+    assert paths["rough"].endswith("rough-4096.jpg")
+    (tmp_path / "disp-4096.jpg").write_bytes(b"edited!")
+    with pytest.raises(ValueError, match="Unexpected texture"):
+        location.prepare({}, tmp_path, False, 4096)
+
+
+def test_highlight_and_flat_region_metrics():
+    import numpy as np
+
+    from scripts.verify_location import detail_metrics
+
+    flat = np.full((60, 100), 128, dtype=np.uint8)
+    assert detail_metrics(flat)["flat_laplacian_p90"] == 0
+    flat[:6] = 255
+    assert detail_metrics(flat)["clipped"] == pytest.approx(0.1)
+    noisy = np.random.default_rng(19).integers(
+        110, 146, size=flat.shape, dtype=np.uint8
+    )
+    assert detail_metrics(noisy)["flat_laplacian_p90"] > 28
+
+
+def test_force_recovery_and_versioning(fake_stage, tmp_path, monkeypatch):
+    site = {"profile": profile("omdb"), "sources": {}}
+
+    def take(name, **options):
+        return location.execute(
+            site,
+            {},
+            "production",
+            128,
+            "CPU",
+            [0, 60, 119],
+            tmp_path / name,
+            blender_version="4.5",
+            **options,
+        )
+
+    old = take("old")
+    fresh = take("fresh", force=True)
+    assert fresh["reused"] == [] and old["cache"] != fresh["cache"]
+    assert fresh["frames"]["0"]["built_by"] == fresh["job_id"] != old["job_id"]
+    assert fresh["size"] == (1920, 1080)
+    assert (tmp_path / "fresh/blender.log").read_text().strip() == fresh["job_id"]
+    image = tmp_path / "render_cache" / fresh["cache"] / "0000060.png"
+    Image.new("RGB", (1920, 1080), "blue").save(image)
+    fixed = take("fixed", resume=fresh)
+    assert fake_stage[-1] == [60] and fixed["reused"] == [0, 119]
+    assert (tmp_path / "fresh/frame-060.png").read_bytes() == image.read_bytes()
+    monkeypatch.setattr(
+        location.evidence, "source", lambda: {"sha256": {"stage": "changed"}}
+    )
+    assert take("revision")["cache"] != old["cache"]
+    with pytest.raises(ValueError, match="changed"):
+        take("outdated", resume=fresh)
+
+
+def test_stale_movie_preserved(fake_stage, tmp_path):
+    dest = tmp_path / "job"
+    dest.mkdir()
+    (dest / "reconstruction.mp4").write_bytes(b"old footage")
+    with pytest.raises(FileExistsError):
+        location.execute(
+            {"profile": profile("omdb")}, {}, "preview", 2, "CPU", [0], dest
+        )
+    assert (dest / "reconstruction.mp4").read_bytes() == b"old footage"
+    assert not fake_stage
+
+
+def test_wrong_blender_settings_fail_closed(fake_stage, tmp_path, monkeypatch):
+    real = location.background
+
+    def wrong(*args):
+        folder = args[2]
+        for i in real(*args):
+            path = folder.parent / "stage.json"
+            stage = json.loads(path.read_text())
+            stage["render"]["percent"] = 50
+            path.write_text(json.dumps(stage))
+            yield i
+
+    monkeypatch.setattr(location, "background", wrong)
+    dest = tmp_path / "invalid"
+    with pytest.raises(ValueError, match="Wrong Blender"):
+        location.execute(
+            {"profile": profile("omdb")}, {}, "production", 128, "CPU", [0], dest
+        )
+    assert json.loads((dest / "provenance.json").read_text())["status"] == "failed"
+    assert (dest / "blender.log").stat().st_size > 0
+    assert not (dest / "reconstruction.mp4").exists()
+
+
+def test_queue_location_review_and_playback(fake_stage, tmp_path, monkeypatch):
+    # Real FastAPI queue, file validation, FFmpeg and FFprobe. No network or bpy.
+    import time
+
+    from fastapi.testclient import TestClient
+
+    from apps.api import locations
+    from apps.api.main import app
+    from scripts import verify_location
+
+    monkeypatch.setattr(locations, "DATA", tmp_path)
+    monkeypatch.setattr(
+        locations, "capabilities", lambda: {"gpu": [], "blender": "fixture"}
+    )
+    monkeypatch.setattr(locations, "inspect_scene", lambda dest: None)
+    monkeypatch.setattr(verify_location, "verify", lambda *a, **kw: None)
+    monkeypatch.setitem(location.PROFILES, "preview", (160, 90, 16))
+    monkeypatch.setattr(
+        location, "prepare", lambda cfg, *args: ({"profile": cfg, "sources": {}}, {})
+    )
+    with TestClient(app) as client:
+
+        def finish(url, body):
+            result = client.post(url, json=body)
+            assert result.status_code == 200, result.text
+            key = result.json()["id"]
+            for _ in range(400):
+                row = next(j for j in client.get("/api/jobs").json() if j["id"] == key)
+                if row["state"] not in ("queued", "running"):
+                    assert row["state"] == "complete", row
+                    return key
+                time.sleep(0.05)
+            pytest.fail("Queue timeout")
+
+        request = {"project": "alpine-flight", "profile": "preview", "force": True}
+        key = finish("/api/locations/omdb", request)
+        assert client.get(f"/api/jobs/{key}/evidence/frame-000.png").content.startswith(
+            b"\x89PNG"
+        )
+        assert client.get(f"/api/output/{key}.mp4").status_code == 404
+        invalid = request | {"reviewed": key, "profile": "production", "force": False}
+        assert client.post("/api/locations/omdb", json=invalid).status_code == 409
+        film = finish(f"/api/jobs/{key}/film", {})
+        assert len(fake_stage[-1]) == 117
+        manifest = client.get(f"/api/jobs/{film}/evidence/provenance.json").json()
+        assert manifest["reused"] == [0, 60, 119] and manifest["resume_of"] == key
+        assert manifest["video"]["width"] == 160
+        clip = client.get(f"/api/output/{film}.mp4")
+        assert (
+            clip.headers["cache-control"] == "no-store" and clip.content[4:8] == b"ftyp"
+        )
+        path = tmp_path / "outputs/omdb/preview" / film / "reconstruction.mp4"
+        with pytest.raises(ValueError, match="native"):
+            location.evidence.probe(path, (1920, 1080))
+        Image.new("RGB", (160, 90), "white").save(path.parent / "frame-060.png")
+        with pytest.raises(ValueError, match="differs from the native render"):
+            location.evidence.match_stills(path, path.parent, (160, 90))
+        path.write_bytes(b"some other movie")
+        assert client.get(f"/api/output/{film}.mp4").status_code == 409

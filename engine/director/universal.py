@@ -28,6 +28,7 @@ from engine.scene_compiler.storyboard import compile_board
 
 
 class Proposal(Model):
+    mapped_site: str | None = Field(None, exclude_if=lambda v: v is None)
     world: WorldPlan | None = Field(None, exclude_if=lambda v: v is None)
     simulations: list[dict] = Field(default_factory=list)
     requirements: list[Need] = Field(default_factory=list)
@@ -78,6 +79,7 @@ def propose(brief: Brief, project_ids=(), notify=None):
                 + re.escape(site["reference"]["gate"]) + r")\b",
                 brief.prompt, re.IGNORECASE,
             ):
+                result.mapped_site = site["id"]
                 issue(
                     site["airport"],
                     "This airport needs the mapped location stage. "

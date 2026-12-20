@@ -387,3 +387,32 @@ test("inspect physical assumptions before submitting the crossing", async ({
   );
   await expect(button("Generate Preview")).toBeEnabled();
 });
+
+test("C15 Generate selects native stills before a movie and requires explicit acquisition", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page
+    .getByLabel("Cinematic prompt")
+    .fill("A plane parked at Gate C15 at DXB");
+  await page.getByRole("button", { name: "Generate Storyboard" }).click();
+  const profile = page.getByLabel("Mapped render profile");
+  await expect(profile).toHaveValue("production");
+  await expect(
+    page.getByLabel(/Download missing OpenStreetMap/),
+  ).not.toBeChecked();
+  await page.getByLabel(/Force regeneration/).check();
+  const sent = page.waitForRequest((req) =>
+    req.url().endsWith("/api/locations/omdb"),
+  );
+  await page.getByRole("button", { name: "Generate three stills" }).click();
+  expect((await sent).postDataJSON()).toMatchObject({
+    profile: "production",
+    force: true,
+    fetch: false,
+  });
+  const job = page.locator(".job").first();
+  await expect(job).toContainText("Offline cache missing", { timeout: 15000 });
+  await expect(job.locator("video")).toHaveCount(0);
+  await expect(job.locator('a[href*=".mp4"]')).toHaveCount(0);
+});

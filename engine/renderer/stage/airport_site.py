@@ -7,6 +7,8 @@ from math import asin, atan2, cos, hypot, pi, sin
 from pathlib import Path
 
 import bpy
+from finishes import finish as surface_finish
+from finishes import slab
 from kit import (
     add,
     aim,
@@ -165,7 +167,7 @@ def surroundings(site):
 def surface(site, files):
     pavement = Panels()
     rng = random.Random(74)
-    asphalt = mat("555456", 0.058, 0.82, 3.6)
+    asphalt = surface_finish("bitumen")
     box("Apron subgrade", (0, 39, -0.127), (970, 146, 0.24), asphalt)
     verts = []
     uv = []
@@ -191,8 +193,15 @@ def surface(site, files):
     layer = floor.data.uv_layers.new()
     for v, p in zip(layer.data, uv):
         v.uv = p
-    for tone in [0.75, 0.88, 0.93, 1, 1.06]:
-        m = mat("b5ada0", 0.025, 0.72, texture=files["diff"], normal=files["nor_gl"])
+    joints = floor.data.uv_layers.new(name="Slab")
+    for i, loop in enumerate(joints.data):
+        loop.uv = ((0, 0), (1, 0), (1, 1), (0, 1))[i % 4]
+    layer.active_render = True
+    floor.data.uv_layers.active_index = 0
+    for tone in [0.67, 0.78, 0.9, 1, 1.13]:
+        m = mat(
+            "b5ada0", 0.025, 0.72, texture=files["diff"], normal=files["nor_gl"]
+        ).copy()
         t = m.node_tree
         bs = t.nodes["Principled BSDF"]
         src = bs.inputs["Base Color"].links[0].from_socket
@@ -206,6 +215,7 @@ def surface(site, files):
         rough.image = texture_image(files["rough"], True)
         t.links.new(rough.outputs[0], bs.inputs["Roughness"])
         t.nodes["Normal Map"].inputs["Strength"].default_value = 0.34
+        slab(m, files.get("disp"))
         floor.data.materials.append(m)
     for f, i in zip(floor.data.polygons, finish):
         f.material_index = i
@@ -268,6 +278,72 @@ def surface(site, files):
         pavement.rect(chalk, x, 8.88, 0.006, 2, 0.148)
     for x in range(-150, 239, 24):
         cyl("Inspection lid", (x + 1, 14, 0.003), 0.4, 0.004, steel, n=24)
+    # Physical markings are batched in the same world plane as the slabs.
+    for px, py in [site["stand"], *site["neighbors"]]:
+        for sign in (-1, 1):
+            mid = px + sign * 20.8
+            for dx in (-3.5, 3.5):
+                pavement.rect(chalk, mid + dx, py + 2, 0.012, 0.13, 18)
+            for dy in (-7, 11):
+                pavement.rect(chalk, mid, py + dy, 0.012, 7, 0.13)
+            for i in range(8):
+                pavement.strip(
+                    red,
+                    (mid - 3.48 + i * 0.83, py - 6.84),
+                    (mid - 2.75 + i * 0.83, py - 5.61),
+                    0.12,
+                    0.011,
+                )
+            for i in range(7):
+                pavement.rect(chalk, mid, py - 4 + i * 2, 0.013, 6.9, 0.079)
+            for i in range(6):
+                a = px + sign * (4.5 + i * 1.23)
+                pavement.strip(
+                    chalk, (a, py + 39), (a + sign * 0.77, py + 41.5), 0.11, 0.013
+                )
+            for i in range(4):
+                edge = px + sign * (2.86 + (i - 1.5) * 0.157)
+                for k in range(2):
+                    # Parallel wheel paths share a turn instead of diverging.
+                    radius = 32 + i * 0.15
+                    start = (edge, py + 24)
+                    for j in range(1, 24):
+                        a = j * 0.036
+                        point = (
+                            edge + radius * (1 - cos(a)),
+                            py + 24 + radius * sin(a),
+                        )
+                        if rng.random() > 0.08:
+                            pavement.strip(
+                                mat("796e61", 0, 0.89, 4, alpha=0.075),
+                                start,
+                                point,
+                                0.14 + k * 0.055,
+                                0.0025 + i * 0.0003 + k * 0.00012,
+                            )
+                        start = point
+        for j in range(14):
+            x0 = px + rng.uniform(-16, 16)
+            y0 = py + rng.uniform(3, 36)
+            r = rng.uniform(0.18, 0.96)
+            pavement.face(
+                mat("493e35", 0, 0.62, 5, alpha=0.22),
+                *[
+                    (
+                        x0 + r * cos(a * pi / 13) * rng.uniform(0.63, 1),
+                        y0 + r * sin(a * pi / 13) * rng.uniform(0.4, 0.76),
+                        0.0033,
+                    )
+                    for a in range(26)
+                ],
+            )
+        for j in range(3):
+            x0 = px + rng.choice([-1, 1]) * rng.uniform(12, 19)
+            y0 = py + rng.uniform(17, 32)
+            pavement.rect(surface_finish("paving", "938e84"), x0, y0, 0.002, 1.58, 2.35)
+            pavement.rect(tar, x0, y0, 0.006, 0.89, 0.56)
+            for k in range(11):
+                pavement.rect(steel, x0 - 0.4 + 0.08 * k, y0, 0.01, 0.041, 0.53)
     pavement.finish("Airside paint")
 
 
@@ -282,18 +358,22 @@ def concourse(site):
     mid = (y0 + y1) / 2
     depth = (y1 - y0) / 2
     peak = cfg["assumptions"]["roof_peak_m"]
-    metal = mat("c9ced0", 0.66, 0.35, 6)
+    metals = [
+        surface_finish("powder", c) for c in ("a8acad", "a7a9a9", "b6b9b9", "b0b4b8")
+    ]
+    rib_metal = surface_finish("powder", "d1d2d0")
     seam = mat("878d8e", 0.62, 0.39)
     frame = mat("879ca0", 0.7, 0.29)
-    rib = mat("ebe8d9", 0.49, 0.28)
+    rib = rib_metal
     concrete = mat("ae9f8d", 0, 0.77, 4)
     panes = [
-        mat(c, 0.53, 0.158) for c in ["2f6671", "275565", "335966", "245868", "2c6070"]
+        surface_finish("curtain", c)
+        for c in ["114252", "164655", "1e5360", "194e59", "1b5264"]
     ]
     for m in panes:
         m.node_tree.nodes["Principled BSDF"].inputs[
             "Transmission Weight"
-        ].default_value = 0.14
+        ].default_value = 0.29
     box(
         "Service plinth",
         ((x0 + x1) / 2, mid, 3.14),
@@ -301,7 +381,13 @@ def concourse(site):
         concrete,
     )
     box("Undercroft sill", ((x0 + x1) / 2, mid, 6.17), (x1 - x0, depth * 2, 0.45), rib)
-    box("Interior shade", ((x0 + x1) / 2, mid, 11), (x1 - x0, depth * 1.69, 13), dark)
+    box("Interior shade", ((x0 + x1) / 2, mid, 11), (x1 - x0, depth * 1.31, 13), dark)
+    box(
+        "Departures floor",
+        ((x0 + x1) / 2, mid, 7.38),
+        (x1 - x0, depth * 1.976, 0.34),
+        concrete,
+    )
     panels = Panels()
 
     def shell(x, a, d=0):
@@ -314,7 +400,75 @@ def concourse(site):
     for j in range(n):
         x = x0 + j * step
         detail = -140 < x < 245
-        cols = 16 if detail else 8
+        cols = 20 if detail else 8
+        metal = metals[j % 4]
+        if detail:
+            for k in range(4):
+                col = x + step * (k + 0.5) / 4
+                cyl("Gallery column", (col, y1 - 5, 11.5), 0.23, 9.6, frame, n=12)
+                for z in (10.88, 13.19):
+                    box(
+                        "Concourse luminaire",
+                        (col, y1 - 3.78, z),
+                        (4.1, 0.36, 0.095),
+                        mat("ffdfad", glow=rng.uniform(1.8, 4.5)),
+                    )
+                if k % 2:
+                    box(
+                        "Departures display",
+                        (col, y1 - 2.54, 9.14),
+                        (2.41, 0.21, 1.29),
+                        dark,
+                    )
+                    for aa in range(6):
+                        box(
+                            "Information row",
+                            (col, y1 - 2.41, 8.71 + 0.147 * aa),
+                            (2.32, 0.03, 0.048),
+                            mat("6cb2ca", glow=1.1),
+                        )
+                for jj in range(6):
+                    xx = col - 1.8 + 0.61 * jj
+                    box("Waiting seat", (xx, y1 - 2.52, 8.01), (0.56, 0.55, 0.12), dark)
+                    box(
+                        "Seat back",
+                        (xx, y1 - 2.77, 8.37),
+                        (0.56, 0.12, 0.72),
+                        dark,
+                        rot=(-0.16, 0, 0),
+                    )
+                beam(
+                    "Gallery bench",
+                    (col - 1.99, y1 - 2.56, 7.88),
+                    (col + 1.7, y1 - 2.56, 7.88),
+                    0.09,
+                    steel,
+                )
+                for dx in (-1.7, 1.23):
+                    cyl(
+                        "Bench leg",
+                        (col + dx, y1 - 2.56, 7.71),
+                        0.064,
+                        0.44,
+                        steel,
+                        n=10,
+                    )
+            if j % 3 == 0:
+                for a in (-1.72, 1.72):
+                    box(
+                        "Plant housing",
+                        (x + step * 0.5 + a, mid, peak + 0.53),
+                        (3.3, 4.15, 1.22),
+                        frame,
+                        r=0.09,
+                    )
+                    for h in range(6):
+                        box(
+                            "Intake fin",
+                            (x + step * 0.5 + a, mid + 2.12, peak + 0.12 + h * 0.154),
+                            (3.22, 0.11, 0.047),
+                            dark,
+                        )
         for k in range(cols):
             l = x + k * step / cols
             r = l + step / cols
@@ -322,9 +476,25 @@ def concourse(site):
             for i in range(48):
                 t = i * pi / 48
                 b = t + pi / 48
-                glass = i < 16 and a < (0.83 - 0.59 * (i / 15) ** 2)
+                glass = i < 15 and a < (0.935 - 0.68 * (i / 14) ** 2)
                 color = rng.choice(panes) if glass else metal
                 panels.face(color, shell(l, t), shell(l, b), shell(r, b), shell(r, t))
+                if detail and glass:
+                    panels.face(
+                        color,
+                        shell(l, t, -0.026),
+                        shell(r, t, -0.026),
+                        shell(r, b, -0.026),
+                        shell(l, b, -0.026),
+                    )
+                if detail and not glass and i < 23:
+                    panels.face(
+                        seam,
+                        shell(l, t, 0.015),
+                        shell(r, t, 0.015),
+                        shell(r, t + 0.0013, 0.015),
+                        shell(l, t + 0.0013, 0.015),
+                    )
                 if detail and i < 23:
                     panels.face(
                         frame if glass else seam,
@@ -432,6 +602,40 @@ def jetway(site, door):
                 silver,
                 obj,
             )
+            if not windows:
+                for i in (0, 1):
+                    box(
+                        "Slide runner",
+                        (length / 2, w * side * 0.512, 0.77 - i * 1.43),
+                        (length, 0.1, 0.13),
+                        graphite,
+                        obj,
+                    )
+                for k in range(3):
+                    box(
+                        "Sliding sleeve",
+                        (0.09 + k * 0.09, w * side * 0.514, 0),
+                        (0.065, 0.12, 2.62),
+                        steel,
+                        obj,
+                    )
+                line(
+                    "Service cable",
+                    [
+                        (length * u, w * side * 0.523, -1.12 - 0.92 * sin(pi * u))
+                        for u in (0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875, 1)
+                    ],
+                    0.047,
+                    rubber,
+                    obj,
+                )
+                box(
+                    "Hatch",
+                    (length * 0.56, w * side * 0.522, 0.13),
+                    (0.84, 0.041, 0.91),
+                    steel,
+                    obj,
+                )
             if windows:
                 box(
                     "Smoke glazing",
@@ -514,6 +718,30 @@ def jetway(site, door):
             )
         if main:
             canopy(b, graphite)
+            for side in (-1, 1):
+                cyl("Pivot flange", (0, side * 1.29, 2.59), 0.21, 0.173, steel, mast)
+                line(
+                    "Hydraulic hose",
+                    [
+                        (0, side * 1.47, 3.13),
+                        (0.3, side * 1.6, 1.76),
+                        (0.2, side * 1.57, 0.84),
+                        (0, side * 1.2, 0.76),
+                    ],
+                    0.044,
+                    rubber,
+                    mast,
+                )
+            line(
+                "Air duct",
+                [
+                    a.lerp(b, u)
+                    - Vector((0, 0, 1.56 + 0.54 * sin((u - 0.51) * pi / 0.33)))
+                    for u in [0.51 + 0.33 * j / 24 for j in range(25)]
+                ],
+                0.17,
+                signal,
+            )
             for j in range(20):
                 box(
                     "Tread",
@@ -568,6 +796,7 @@ def concrete_color():
 
 
 def operations(site, end):
+    import apron
     import ground
 
     white = mat("ecebe2", 0.17, 0.37)
@@ -593,43 +822,25 @@ def operations(site, end):
 
     def truck(name, position, heading, travel):
         body = pivot(name, position, rot=(0, 0, heading))
-        ground.build(
-            body,
-            {
-                "asset_id": "truck",
-                "color": "e6e4da",
-                "metallic": 0.19,
-                "roughness": 0.36,
-                "scale": 1,
-                "position": list(position),
-            },
-            lambda channel, t, default: (
-                Vector((position[0] + travel * t * 24 / end, position[1], position[2]))
-                if channel == "location"
-                else default
-            ),
-            24,
-            end + 1 if travel else 1,
-        )
-        for s in [-1, 1]:
-            box(
-                "Visibility strip",
-                (-1.16, s * 1.044, 1.44),
-                (3.51, 0.024, 0.155),
-                orange,
-                body,
-            )
+        apron.lift_truck(body, extended=name == "Catering lift")
         if travel:
-            key(body, 0, "location")
-            body.location.x += travel
-            key(body, end, "location")
+            wheels = [(o, 0.425) for o in body.children if o.name.startswith("Axle")]
+            apron.roll(body, wheels, travel, end, ramp=0.145)
         return body
 
-    truck("Service road", (-4, 5.47, -0.02), 0, 26)
-    truck("Catering lift", (x - 9, y + 30, -0.015), 0, 0)
+    truck("Service road", (-4, 5.47, -0.007), 0, 26)
+    truck("Catering lift", (x - 9.5, y + 30, 0), 0.62, 0)
+    apron.generator(x - 6.2, y - 5.8)
+    apron.loader(x - 8.8, y + 6.1, 0.21)
+    apron.loader(x + 15, y + 30, 2.9)
+    for px, py in site["neighbors"]:
+        apron.generator(px - 7, py - 4.8)
+        apron.loader(px - 10.1, py + 8.2, 0.42)
 
     def train(label, p, travel, carts):
         root = pivot(label, p)
+        wheels = []
+        apron.fittings(root, 0.64, 0.795, 2.034, -1.68, 1.68)
         box(
             "Electric tug chassis", (0, 0, 0.55), (3.35, 1.83, 0.61), white, root, 0.126
         )
@@ -646,7 +857,6 @@ def operations(site, end):
                 mat("ffedc2", glow=2),
                 root,
             )
-        cyl("Beacon", (0.71, 0, 2.154), 0.123, 0.223, orange, root)
         for j in range(carts + 1):
             xx = -j * 3.44
             if j:
@@ -709,17 +919,13 @@ def operations(site, end):
                         dark,
                         wheel,
                     )
-                    if travel:
-                        key(wheel, 0, "rotation_euler")
-                        wheel.rotation_euler.y = travel / r
-                        key(wheel, end, "rotation_euler")
+                    wheels.append((wheel, r))
         if travel:
-            key(root, 0, "location")
-            root.location.x += travel
-            key(root, end, "location")
+            root.rotation_euler.z = pi if travel < 0 else 0
+            apron.roll(root, wheels, abs(travel), end)
         return root
 
-    train("Baggage convoy", (-3, 1.69, -0.007), -20, 3).rotation_euler.z = pi
+    train("Baggage convoy", (-3, 1.69, -0.007), -20, 3)
     # Cars stay on the remote return lane.
     for j in range(3):
         car = pivot("Apron patrol", (61 + j * 45, 110, -0.025))
@@ -742,13 +948,18 @@ def operations(site, end):
             24,
             end + 1,
         )
-        key(car, 0, "location")
-        car.location.x += travel
-        key(car, end, "location")
+        apron.roll(
+            car,
+            [(o, 0.36) for o in car.children if o.name.startswith("Axle")],
+            travel,
+            end,
+            yaw=0.042 * (j - 1),
+            ramp=0.15,
+        )
     train("Tow tractor", (x - 11, y - 7, 0), 0, 0)
     from human import build as person
 
-    for i, (a, b, angle) in enumerate([(-10, 3, pi / 2), (17, 2, pi), (-21, 31, 0)]):
+    for i, (a, b, angle) in enumerate([(-14.5, 3, pi / 2), (17, 2, pi), (-21, 31, 0)]):
         identity = {
             "id": f"crew{i}",
             "height": 1.73 + i * 0.05,
@@ -773,6 +984,7 @@ def operations(site, end):
             "position": [x + a, y + b, 0],
             "rotation": [0, 0, angle],
             "id": identity["id"],
+            "airside": True,
             "asset_id": identity["id"],
             "animation": "walk",
         }
@@ -803,14 +1015,66 @@ def operations(site, end):
         )
     # Cabins and service equipment for the adjacent stands stay clear of lead-ins.
     for px, py in site["neighbors"]:
-        truck("Catering", (px - 10, py + 29, -0.015), 0, 0)
+        truck("Catering", (px - 10, py + 29, 0), -0.4, 0)
         train("Tug", (px - 12, py - 8, 0), 0, 2)
     for j in range(3):
         xx = x - 22 + j * 1.93
         for yy in [16, 19]:
             box("Roll cage", (xx, yy, 1.018), (1.694, 2.28, 1.744), silver, r=0.119)
             box("Container tarp", (xx, yy + 1.133, 1.05), (1.506, 0.025, 1.52), windows)
-            box("Dolly", (xx, yy, 0.125), (1.78, 2.38, 0.249), steel)
+            box("Dolly", (xx, yy, 0.182), (1.78, 2.38, 0.112), steel)
+            for side in (-1, 1):
+                for delta in (-0.85, 0.85):
+                    cyl(
+                        "Caster",
+                        (xx + side * 0.77, yy + delta, 0.111),
+                        0.111,
+                        0.122,
+                        rubber,
+                        rot=(0, pi / 2, 0),
+                        n=14,
+                    )
+                box(
+                    "Container edge",
+                    (xx + side * 0.801, yy + 1.135, 1.078),
+                    (0.076, 0.068, 1.584),
+                    steel,
+                )
+                beam(
+                    "Webbing",
+                    (xx + 0.66 * side, yy + 1.171, 0.337),
+                    (xx - 0.66 * side, yy + 1.171, 1.796),
+                    0.021,
+                    orange,
+                    n=6,
+                )
+            box(
+                "Manifest pouch",
+                (xx - 0.514, yy + 1.17, 1.286),
+                (0.27, 0.041, 0.31),
+                white,
+            )
+    # Temporary illumination masts outside the stand envelope.
+    for xx in (52, 136, 225, 307):
+        cyl("Apron light pole", (xx, 10, 10.7), 0.164, 21.4, steel, n=14)
+        cyl("Pole base", (xx, 10, 1), 0.41, 2, concrete_color(), n=16)
+        for h in (20.6, 21.29):
+            box("Gantry", (xx, 10, h), (5.7, 0.36, 0.169), steel)
+            for j in range(8):
+                box(
+                    "Flood housing",
+                    (xx - 2.32 + j * 0.66, 10.2, h),
+                    (0.587, 0.472, 0.501),
+                    dark,
+                    rot=(0.43, 0, 0),
+                )
+                box(
+                    "Flood glass",
+                    (xx - 2.32 + j * 0.66, 10.432, h + 0.086),
+                    (0.544, 0.038, 0.428),
+                    silver,
+                    rot=(0.43, 0, 0),
+                )
 
 
 def daylight(site):
@@ -819,16 +1083,16 @@ def daylight(site):
     world = bpy.data.worlds.new("Daylight")
     scene.world = world
     world.use_nodes = True
-    world.cycles.sampling_method = "NONE"
+    world.cycles.sampling_method = "AUTOMATIC"
     tree = world.node_tree
     sky = tree.nodes.new("ShaderNodeTexSky")
     sky.sky_type = "NISHITA"
     sky.sun_elevation = asin(v.z)
     sky.sun_rotation = atan2(v.x, v.y)
     sky.sun_disc = False
-    sky.dust_density = 1.6
+    sky.dust_density = 1.23
     bg = tree.nodes.get("Background")
-    bg.inputs[1].default_value = 0.38
+    bg.inputs[1].default_value = cfg.get("sky_strength", 0.24)
     tree.links.new(sky.outputs[0], bg.inputs[0])
     light("Local solar direction", "SUN", v * 100, "ffdbad", cfg["strength"], 0.012)
     scene.view_settings.exposure = cfg["exposure"]
@@ -891,12 +1155,13 @@ def build(job):
     profile = site["profile"]
     end = job["length"] - 1
     scene.cycles.use_denoising = True
-    scene.cycles.denoising_prefilter = "FAST"
-    scene.cycles.use_light_tree = False
+    scene.cycles.denoising_prefilter = "ACCURATE"
+    scene.cycles.use_light_tree = True
     scene.cycles.use_adaptive_sampling = job["settings"]["samples"] >= 12
-    scene.cycles.adaptive_threshold = 0.012
+    scene.cycles.adaptive_threshold = job["settings"].get("threshold", 0.035)
+    scene.cycles.adaptive_min_samples = 4
     scene.cycles.max_bounces = 1 if scene["detail"] == "proxy" else 5
-    scene.cycles.diffuse_bounces = 1
+    scene.cycles.diffuse_bounces = 2
     scene.cycles.sample_clamp_indirect = 3
     scene.cycles.use_animated_seed = False
     scene.render.motion_blur_shutter = 0.39
@@ -906,16 +1171,28 @@ def build(job):
     x, y = site["stand"]
     p = (x, y - 4.09, 0)
     airframe("737-8 · study", p, profile["reference"]["registration"])
-    door = (x + 1.829, p[1] + 5.03, profile["assumptions"]["door_sill_m"] + 1.25)
-    other = airframe("Adjacent apron · illustrative", (0, 0, 0))
-    group = bpy.data.collections.new("Unmarked parked airframe")
+    socket = profile["assumptions"]["door_socket_m"]
+    door = (
+        x + socket[0],
+        p[1] + socket[1],
+        profile["assumptions"]["door_sill_m"] + socket[2],
+    )
+    other = airframe("Adjacent apron · illustrative", (0, 0, 0), "")
+    group = bpy.data.collections.new("Illustrative fleet variant")
     for part in [other, *other.children_recursive]:
         group.objects.link(part)
         scene.collection.objects.unlink(part)
-    for i, (px, py) in enumerate(site["neighbors"]):
+    distant = [
+        min(v["points"], key=lambda p: p[1])
+        for v in site["geometry"].values()
+        if v["kind"] == "parking_position"
+        and v.get("ref") in profile["assumptions"]["background_stands"]
+    ]
+    for px, py in [*site["neighbors"], *distant]:
         inst = pivot("Adjacent stand", (px, py - 4.09, 0))
         inst.instance_type = "COLLECTION"
         inst.instance_collection = group
+        inst["classification"] = "Illustrative background aircraft"
     jetway(site, door)
     operations(site, end)
     cam, eye = camera(profile["camera"], end)
@@ -923,7 +1200,48 @@ def build(job):
     scene.frame_set(0)
     scene["source"] = "OpenStreetMap contributors · ODbL 1.0. See provenance.json"
     scene["reconstruction"] = json.dumps(profile, ensure_ascii=False)
+    # Record evaluated Blender settings, independently of the caller's intent.
+    scene["generator"] = "airport_site/7.8B"
+    scene["build_id"] = job["build_id"]
+    scene["inputs_sha256"] = job["inputs_sha256"]
     audit = {
+        "generator": scene["generator"],
+        "build_id": scene["build_id"],
+        "inputs_sha256": scene["inputs_sha256"],
+        "blender": bpy.app.version_string,
+        "render": {
+            "size": [scene.render.resolution_x, scene.render.resolution_y],
+            "percent": scene.render.resolution_percentage,
+            "fps": scene.render.fps / scene.render.fps_base,
+            "engine": scene.render.engine,
+            "samples": scene.cycles.samples,
+            "device": scene.cycles.device,
+            "denoise": scene.cycles.use_denoising,
+            "threshold": scene.cycles.adaptive_threshold,
+            "motion_blur": scene.render.use_motion_blur,
+            "detail": scene["detail"],
+            "view_transform": scene.view_settings.view_transform,
+        },
+        "components": {
+            label: sum(o.name.startswith(label) for o in scene.objects)
+            for label in (
+                "Window reveal",
+                "Scissor jack",
+                "Belt loader",
+                "Fan axis",
+                "Ear defender",
+                "Hydraulic jack",
+            )
+        },
+        "materials": sum(m.users > 0 for m in bpy.data.materials),
+        "images": {
+            im.name: list(im.size) for im in bpy.data.images if im.source == "FILE"
+        },
+        "lights": {
+            obj.name: [obj.data.type, obj.data.energy, *obj.rotation_euler]
+            for obj in scene.objects
+            if obj.type == "LIGHT"
+        },
         "camera": eye,
         "counts": counts,
         "objects": len(scene.objects),

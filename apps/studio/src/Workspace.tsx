@@ -987,6 +987,10 @@ function ModelResult({ assetId }: { assetId: string }) {
 function RenderCard({ j, inline = false }: { j: Job; inline?: boolean }) {
   const [now, tick] = useState(Date.now);
   const model = j.kind === "model";
+  const stills = j.kind === "stills";
+  const mapped = stills || j.kind === "site";
+  const evidence = "/api/jobs/" + j.id + "/evidence/";
+  const [sending, send] = useState(false);
   useEffect(() => {
     if (j.state !== "running") return;
     const timer = setInterval(() => tick(Date.now()), 1000);
@@ -996,7 +1000,7 @@ function RenderCard({ j, inline = false }: { j: Job; inline?: boolean }) {
     <div className={inline ? "job board inlineJob" : "job board"} key={j.id}>
       <div className="row">
         <b className="grow" title={j.name}>
-          {inline && !model
+          {inline && !model && !mapped
             ? j.name.split(" · ").at(-1) === "Preview"
               ? "Animated preview"
               : "Video · " + j.name.split(" · ").at(-1)
@@ -1051,7 +1055,67 @@ function RenderCard({ j, inline = false }: { j: Job; inline?: boolean }) {
           {model && j.state === "complete" && j.asset_id && (
             <ModelResult assetId={j.asset_id} />
           )}
-          {!model && inline && j.state === "complete" && (
+          {mapped && j.state === "complete" && (
+            <div className="stack">
+              {stills && (
+                <>
+                  <div className="row">
+                    {["000", "060", "119"].map((frame) => (
+                      <a
+                        key={frame}
+                        style={{ minWidth: 0, flex: 1 }}
+                        href={evidence + "frame-" + frame + ".png"}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        <img
+                          style={{ width: "100%" }}
+                          alt={"Inspect frame " + frame}
+                          src={evidence + "frame-" + frame + ".png"}
+                        />
+                      </a>
+                    ))}
+                  </div>
+                  <button
+                    disabled={sending}
+                    className="primary"
+                    onClick={async () => {
+                      send(true);
+                      try {
+                        await api("jobs/" + j.id + "/film", {});
+                        set({ page: "Renders" });
+                      } catch (error) {
+                        notify(error);
+                      } finally {
+                        send(false);
+                      }
+                    }}
+                  >
+                    Reviewed stills · Render 120 frames
+                  </button>
+                </>
+              )}
+              <div className="row flex-wrap">
+                {[
+                  "provenance.json",
+                  "stage.json",
+                  "licences.json",
+                  "blender.log",
+                  "scene.blend",
+                ].map((file) => (
+                  <a
+                    className="filelink"
+                    key={file}
+                    href={evidence + file}
+                    download
+                  >
+                    {file}
+                  </a>
+                ))}
+              </div>
+            </div>
+          )}
+          {!model && !stills && inline && j.state === "complete" && (
             <video
               controls
               playsInline
@@ -1061,7 +1125,7 @@ function RenderCard({ j, inline = false }: { j: Job; inline?: boolean }) {
             />
           )}
           <div className="row flex-wrap">
-            {!model && j.state === "complete" && (
+            {!model && !stills && j.state === "complete" && (
               <>
                 {!inline && (
                   <button
@@ -1080,13 +1144,15 @@ function RenderCard({ j, inline = false }: { j: Job; inline?: boolean }) {
                   <Download />
                   MP4
                 </a>
-                <a
-                  className="secondary"
-                  download
-                  href={"/api/output/" + j.id + ".srt?download=true"}
-                >
-                  SRT
-                </a>
+                {!mapped && (
+                  <a
+                    className="secondary"
+                    download
+                    href={"/api/output/" + j.id + ".srt?download=true"}
+                  >
+                    SRT
+                  </a>
+                )}
               </>
             )}
             <button

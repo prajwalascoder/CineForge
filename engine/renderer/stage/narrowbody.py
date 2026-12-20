@@ -8,6 +8,7 @@ from math import copysign, cos, pi, sin, sqrt, tau
 import bmesh
 import bpy
 from aircraft import foil
+from finishes import finish
 from kit import (
     ball,
     beam,
@@ -91,7 +92,7 @@ def gear(root, station, y, nose):
             p,
             r,
             0.236 if nose else 0.393,
-            rubber,
+            finish("tyre"),
             root,
             (pi / 2, 0, 0),
             44,
@@ -108,6 +109,22 @@ def gear(root, station, y, nose):
                 root,
                 (pi / 2, 0, 0),
             )
+        for radius in (0.64, 0.81):
+            line(
+                "Shoulder rib",
+                [
+                    (
+                        -station + r * radius * cos(i * tau / 48),
+                        rim - s * 0.004,
+                        r + r * radius * sin(i * tau / 48),
+                    )
+                    for i in range(48)
+                ],
+                0.009,
+                rubber,
+                root,
+                True,
+            )
         for j in range(8):
             cyl(
                 "Lug",
@@ -123,6 +140,36 @@ def gear(root, station, y, nose):
                 (pi / 2, 0, 0),
                 8,
             )
+    # Restrained to the parked pose. The blocks remain on the apron.
+    if nose:
+        for sign in [-1, 1]:
+            x = -station + sign * 0.316
+            box(
+                "Chock", (x, y, 0.06), (0.095, 0.664, 0.111), mat("f0ab20"), root, 0.013
+            )
+            for k in [-1, 1]:
+                box(
+                    "Chock band",
+                    (x, k * 0.18, 0.06),
+                    (0.096, 0.072, 0.115),
+                    rubber,
+                    root,
+                )
+    for side in [-1, 1]:
+        line(
+            "Brake line",
+            [
+                (-station + 0.105, y + side * 0.065, 1.56),
+                (-station + 0.17, y + side * 0.068, 1.05),
+                (-station + 0.091, y + side * 0.084, r + 0.06),
+                (-station, y + side * 0.105, r),
+            ],
+            0.017,
+            rubber,
+            root,
+        )
+    for z in (r + 0.15, 1.08, 1.38):
+        cyl("Gland", (-station, y, z), 0.139, 0.051, steel, root)
     for z, rad in [(r + 0.34, 0.086), (1.31, 0.12)]:
         cyl("Oleo", (-station, y, z), rad, 0.77, silver, root)
     beam(
@@ -160,7 +207,7 @@ def engine(root, side, paint):
             (-0.27, 0.945),
             (-0.07, 0.98),
         ],
-        silver,
+        finish("alloy"),
         g,
     )
     lathe(
@@ -201,7 +248,32 @@ def engine(root, side, paint):
         48,
         "X",
     )
+    for a in (-0.49, 0.71, 1.37):
+        line(
+            "Service panel",
+            [
+                (x, side * (rad + 0.007) * cos(a), (rad + 0.007) * sin(a))
+                for x, rad in profile[1:5]
+            ],
+            0.008,
+            steel,
+            g,
+        )
+    for j in range(10):
+        a = (j + 0.5) * tau / 10
+        beam(
+            "Core strut",
+            (-3.006, 0.634 * cos(a), 0.634 * sin(a)),
+            (-2.97, 0.979 * cos(a + 0.14), 0.979 * sin(a + 0.14)),
+            0.031,
+            steel,
+            g,
+            8,
+        )
+    ring("Exhaust rim", -4.166, 0.476, 0.038, 0.064, finish("alloy"), g)
     fan = pivot("Fan axis", (-0.83, 0, 0), g)
+    fan["state"] = "Parked · stopped"
+    fan.lock_rotation = (False, True, True)
     cyl("Fan shadow", (-1.08, 0, 0), 0.94, 0.04, rubber, g, (0, pi / 2, 0))
     cascade(fan, 0.177, 0.934, 0.384, 18, steel, 0.155, 0.81)
     loft(
@@ -237,14 +309,14 @@ def engine(root, side, paint):
 
 def airframe(name, position, registration=None):
     root = pivot(name, position, rot=(0, 0, -pi / 2))
-    paint = mat("f5f5f3", 0.14, 0.265)
+    paint = finish("enamel")
     paint.node_tree.nodes["Principled BSDF"].inputs["Coat Weight"].default_value = 0.32
     oxide = mat("b1b6bd", 0.51, 0.36)
-    ink = mat("101d2b", 0.54, 0.12)
+    ink = finish("cabin glass")
     navy = mat("00579e", 0.16, 0.28)
     orange = mat("f86912", 0.18, 0.28)
     scheme = [mat(c, 0.18, 0.29) for c in ("99d2e9", "5fb5e3", "1299d3", "0076bb")]
-    loft(
+    body = loft(
         "Pressure shell",
         [(-x, w, h, 0, z) for x, w, h, z in reversed(sections)],
         paint,
@@ -252,22 +324,70 @@ def airframe(name, position, registration=None):
         88,
         "X",
     )
+    body["detail"] = "Hero" if registration else "Midground"
     cyl("APU nozzle", (-39.13, 0, 4.73), 0.136, 0.062, dark, root, (0, pi / 2, 0))
     gear(root, 4.09, 0, True)
     for side in (-1, 1):
         gear(root, 19.69, side * 2.86, False)
-        for i in range(3):
+        # Inclined front screens, sliding side panes and tapered aft windows.
+        for x0, x1, angle, angle_end in [
+            (1.53, 2.25, 1.541, 0.869),
+            (2.25, 2.93, 0.846, 0.576),
+            (2.93, 3.54, 0.557, 0.398),
+        ]:
             pts = []
-            for j in range(10):
-                u = (i + 0.035 + 0.93 * j / 9) / 3
-                a = 1.53 - u * 1.22
+            for j in range(9):
+                u = j / 8
+                a = angle + (angle_end - angle) * u
+                x = x0 + (x1 - x0) * u
                 pts.extend(
                     [
-                        skin(1.69 + 2.04 * u * u, side, a, 0.024),
-                        skin(2.45 + 1.17 * u * u, side, a + 0.264 * u, 0.027),
+                        skin(x, side, a - 0.141, 0.027),
+                        skin(x + 0.43 - 0.19 * (x - 1.53), side, a + 0.195, 0.029),
                     ]
                 )
-            patch(root, "Cockpit glazing", ink, pts, 2)
+            patch(root, "Windshield", finish("cabin glass", "152535"), pts, 2)
+            line(
+                "Windscreen rubber",
+                pts[::2] + pts[1::2][::-1],
+                0.023,
+                finish("gasket"),
+                root,
+                True,
+            )
+        if side < 0:
+            for mid, w in [(9.1, 0.83), (26.88, 0.86)]:
+                line(
+                    "Freight hatch",
+                    [
+                        skin(x, side, a, 0.019)
+                        for x, a in outline(mid, -0.587, w, 0.331, 48)
+                    ],
+                    0.012,
+                    steel,
+                    root,
+                    True,
+                )
+                for delta in [-0.22, 0.22]:
+                    line(
+                        "Cargo latch",
+                        [
+                            skin(mid + delta + u, side, -0.42, 0.032)
+                            for u in [-0.068, 0.068]
+                        ],
+                        0.026,
+                        steel,
+                        root,
+                    )
+        for x in (2.9, 3.26):
+            beam(
+                "Probe",
+                skin(x, side, 0.06, 0.004),
+                skin(x - 0.16, side, 0.06, 0.17),
+                0.018,
+                steel,
+                root,
+            )
         for x in [4.21, 8.6, 12.4, 17.7, 21.1, 25.6, 30.24, 34.6]:
             line(
                 "Circumferential joint",
@@ -280,12 +400,45 @@ def airframe(name, position, registration=None):
             x = 6.11 + i * 0.57
             if 16.43 < x < 18.14 or i == 13:
                 continue
-            for a, b, m in [(0.158, 0.104, oxide), (0.136, 0.089, ink)]:
-                vs = [
-                    skin(dx, side, dz, 0.029 if m == ink else 0.017)
-                    for dx, dz in outline(x, 0.137, a, b, 16)
-                ]
-                mesh("Cabin pane", vs, [tuple(range(16))], m, parent=root)
+            # Stepped reveals put the pane behind its gasket. Avoid a separate
+            # high-poly Boolean per window on a shallow curved shell.
+            pts = []
+            n = 20
+            for w, h, d in [
+                (0.161, 0.112, 0.008),
+                (0.146, 0.102, 0.048),
+                (0.128, 0.089, 0.046),
+                (0.118, 0.079, 0.023),
+            ]:
+                pts.extend(
+                    skin(dx, side, dz, d) for dx, dz in outline(x, 0.137, w, h, n)
+                )
+            obj = mesh(
+                "Window reveal",
+                pts,
+                [
+                    (
+                        k * n + j,
+                        k * n + (j + 1) % n,
+                        (k + 1) * n + (j + 1) % n,
+                        (k + 1) * n + j,
+                    )
+                    for k in range(3)
+                    for j in range(n)
+                ],
+                oxide,
+                parent=root,
+            )
+            obj.data.materials.append(finish("gasket"))
+            for face in list(obj.data.polygons)[n:]:
+                face.material_index = 1
+            mesh(
+                "Cabin pane",
+                pts[-n:],
+                [tuple(range(n))],
+                ink if i % 13 not in (3, 4) else finish("cabin glass", "64707a"),
+                parent=root,
+            )
         for x in [5.03, 16.85, 17.72, 32.12]:
             over = 10 < x < 20
             line(
@@ -323,13 +476,15 @@ def airframe(name, position, registration=None):
                 for xx, a in outline(x, 0.274, 0.115, 0.062, 16)
             ]
             mesh("Door pane", v, [tuple(range(16))], ink, parent=root)
-        if registration:
+        if registration is not None:
             # Original lettering set as curved geometry over the airframe.
             for text, centre, size, m in [
-                ("fly", 7.66 if side > 0 else 12.46, 2.36, orange),
-                ("dubai", 10.94 if side > 0 else 9.18, 2.27, navy),
-                (registration, 27.68, 0.49, navy),
+                ("fly", 7.63 if side > 0 else 13.45, 3.13, orange),
+                ("dubai", 11.99 if side > 0 else 9.09, 3.01, navy),
+                (registration, 28.88, 0.456, navy),
             ]:
+                if not text:
+                    continue
                 label = inscription(
                     "Paint · " + text, text, (0, 0, 0), (0, 0, 0), size, m, root
                 )
@@ -354,8 +509,8 @@ def airframe(name, position, registration=None):
                     vertex.co = skin(
                         centre + side * u,
                         side,
-                        (v + (0.29 if size > 1 else -0.49)) / 2,
-                        0.018,
+                        (v + (0.421 if size > 1 else -0.49)) / 2,
+                        0.013,
                     )
                 add("Livery · " + text, data, parent=root)
             for j, m in enumerate([orange, *scheme]):
@@ -398,6 +553,26 @@ def airframe(name, position, registration=None):
                 steel,
                 root,
             )
+        for left, right in pairwise(plan):
+            for t in (0.03, 0.36, 0.69):
+                y, x, z, ch, r = [a + t * (b - a) for a, b in zip(left, right)]
+                line(
+                    "Spoiler separation",
+                    [
+                        (
+                            -x + (0.5 - f) * ch,
+                            side * y,
+                            z
+                            + r
+                            * (2 * sqrt(f * (1 - f)) * (0.28 + (1 - f) * 0.78) + 0.08)
+                            + 0.013,
+                        )
+                        for f in (0.51, 0.57, 0.62, 0.68, 0.73, 0.78)
+                    ],
+                    0.011,
+                    steel,
+                    root,
+                )
         for y, x, z, ch, r in plan[1:4]:
             loft(
                 "Flap guide",
@@ -412,6 +587,8 @@ def airframe(name, position, registration=None):
                 "X",
             )
         for sign in [-1, 1]:
+            if sign < 0 and not registration:
+                continue
             foil(
                 root,
                 "Split tip",
@@ -421,7 +598,7 @@ def airframe(name, position, registration=None):
                     (17.96, -23.89, 5.9 if sign == 1 else 2.98, 0.79, 0.036),
                 ],
                 side,
-                (orange if sign == 1 else navy) if registration else oxide,
+                (orange if sign == 1 else navy) if registration is not None else oxide,
             )
         ball(
             "Position light",
@@ -448,13 +625,13 @@ def airframe(name, position, registration=None):
             (11.92, 1.011, 0.112, -38.05, 0),
             (12.21, 0.776, 0.072, -38.23, 0),
         ],
-        scheme[2] if registration else paint,
+        scheme[2] if registration is not None else paint,
         root,
         48,
     )
-    if registration:
+    if registration is not None:
         for side in (-1, 1):
-            for i, m in enumerate([navy, paint, scheme[0], paint, scheme[1], orange]):
+            for i, m in enumerate([scheme[0], paint, scheme[1], paint, navy, orange]):
                 pts = []
                 for k in range(31):
                     u = k / 30

@@ -1,6 +1,6 @@
 # CineForge Studio
 
-**Phase 7.8A · [DXB Concourse C reconstruction](docs/PHASE78A.md)**. From a configured checkout, run `python -m scripts.location omdb --fetch --cpu` to inspect three stills. Run `python -m scripts.location omdb --cpu --film --verify` for the five-second preview, packed Blender scene, credits and review sheets. This is a geographically anchored illustration with approximate aircraft and architecture. The first command explicitly downloads the public map extracts and CC0 materials.
+**Phase 7.8B · [DXB C15 render audit and recovery](docs/PHASE78B.md)**. From a configured checkout, run `python -m scripts.location omdb --fetch --profile production --cpu --threshold .075 --force` for three fresh 1080p stills. Only `--film` requests an MP4. Each job prints its own directory. Studio also offers this fixed illustrative study through Generate. The [7.8A record](docs/PHASE78A.md) describes the earlier release.
 
 **Phase 7.7 is an illustrative animation study.** Open Review → Open Departure study to plan a one-minute airport sequence. See [workflow and commands](docs/PHASE77.md), [audit](docs/PHASE77_AUDIT.md) and [benchmark results](docs/PHASE77_RESULTS.md). Production approval and Phase 8 remain on hold.
 

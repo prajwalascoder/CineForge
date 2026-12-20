@@ -22,11 +22,13 @@
   "chart": "https://www.gcaa.gov.ae/en/ais/AIPHtmlFiles/AIP/Current/AIRACs/2026-P12/graphics/OMDB-AD-2-21_2026-08.pdf",
   "assumptions": {
     "stand": "F8",
+    "background_stands": ["F12"],
     "neighbors": [
       "F7",
       "F9"
     ],
     "door_sill_m": 2.88,
+    "door_socket_m": [1.829, 5.03, 1.25],
     "roof_peak_m": 29,
     "pivot_height_m": 5.7,
     "note": "Nearest mapped stand only. No historical stand, boarding time, aircraft pose, weather, taxi track, runway, staffing or adjacent traffic asserted."
@@ -107,7 +109,8 @@
   "terrain": "Planar apron with relative z=0. GCAA AD elevation 62 ft AMSL is not the stand elevation.",
   "light": {
     "exposure": -0.075,
-    "strength": 4.1,
+    "sky_strength": 0.245,
+    "strength": 6.7,
     "haze": 0.00029
   },
   "seed": 1073,
