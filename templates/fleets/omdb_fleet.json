@@ -1,0 +1,37 @@
+{
+  "schema_version":1,
+  "classification":"Illustrative aerial study. Aircraft assignments are fictional.",
+  "units":"metres",
+  "types":{
+    "737-8":{"length":39.47,"span":35.92,"height":12.21,"width":3.76,"engines":2,"wheels":6,"decks":1,"sill":2.88,"tip":"split","noseGear":4.09,"mainGear":19.69,"axis":3.39,"diameter":2.54,"tailSpan":14.35,"sweep":25},
+    "777-300ER":{"length":73.86,"span":64.8,"height":18.5,"width":6.2,"engines":2,"wheels":14,"decks":1,"sill":5.2,"tip":"raked","noseGear":5.8,"mainGear":36.97,"axis":5.95,"diameter":3.95,"tailSpan":21.47,"sweep":31.6},
+    "787-9":{"length":62.81,"span":60.12,"height":17.02,"width":5.77,"engines":2,"wheels":10,"decks":1,"sill":4.78,"tip":"raked","noseGear":5.1,"mainGear":30.9,"axis":5.47,"diameter":3.58,"tailSpan":18.76,"sweep":32.2},
+    "A320neo":{"length":37.57,"span":35.8,"height":11.76,"width":3.95,"engines":2,"wheels":6,"decks":1,"sill":3.4,"tip":"sharklet","noseGear":5.07,"mainGear":17.71,"axis":3.74,"diameter":2.53,"tailSpan":12.45,"sweep":25},
+    "A350-900":{"length":66.8,"span":64.75,"height":17.05,"width":5.96,"engines":2,"wheels":10,"decks":1,"sill":5.05,"tip":"sabre","noseGear":5.8,"mainGear":34.46,"axis":5.81,"diameter":3.79,"tailSpan":19,"sweep":31.9},
+    "A380-800":{"length":72.72,"span":79.75,"height":24.09,"width":7.14,"engines":4,"wheels":22,"decks":2,"sill":5.1,"tip":"fence","noseGear":5.9,"mainGear":35.45,"axis":6.26,"diameter":3.95,"tailSpan":30.37,"sweep":33.5}
+  },
+  "paint":{
+    "EK":["Emirates","fbfaf6","b08930","137952","f9f9f5","151719","d72533","f2f2ee"],
+    "FZ":["flydubai","fbfbfb","00629e","168acd","56cafd","ffffff","fa7418","168acd"],
+    "AI":["AIR INDIA","fffef9","bc1628","d71930","f2b442","782267","bc1628","bd142b"],
+    "6E":["IndiGo","ffffff","253797","172d83","557ad9","68c8ee","16297a","16338c"],
+    "BA":["BRITISH AIRWAYS","fafafa","153566","e92540","ffffff","153566","d91d3e","173571"],
+    "QR":["QATAR","d6d7db","651831","c2c7ce","671c39","671c39","c2c7ce","d2d2d2"],
+    "UA":["UNITED","fafafa","225fae","19377b","76b5ea","1159a5","225fae","164ba7"],
+    "AC":["AIR CANADA","fafafa","15181d","13171c","d22636","15181d","16181c","13171c"]
+  },
+  "stands":{
+    "F4":["EK","777-300ER"],"F5":["EK","A350-900"],"F6":["EK","777-300ER"],
+    "F7":["EK","A380-800"],"F8":["FZ","737-8","A6-FKF"],"F9":["EK","777-300ER"],
+    "F10":["EK","A380-800"],"F12":["EK","A350-900"],"F13":["EK","777-300ER"],
+    "F17":["EK","777-300ER"],
+    "B3":["FZ","737-8"],"B4":["EK","777-300ER"],"B5":["EK","A350-900"],
+    "B6":["EK","777-300ER"],"B8":["EK","777-300ER"],"B9":["EK","A380-800"],
+    "B10":["EK","A350-900"],"B11":["EK","777-300ER"],
+    "C56":["AC","787-9"],"C57":["BA","787-9"],"C58":["UA","777-300ER"],
+    "C59":["QR","A350-900"],"C60":["AI","787-9"]
+  },
+  "taxi":[{"ref":"Z","way":"87184382","x":-24,"speed":7.2,"airline":"FZ","type":"737-8"},
+          {"ref":"K","way":"87183240","x":-323,"speed":8.15,"airline":"6E","type":"A320neo"}],
+  "bridges":{"F4":"1270873076","F5":"1270873078","F6":"1270873080","F7":"1270873083","F9":"1270873086","F10":"1270873088","F12":"1270873090","F13":"1270873093"}
+}

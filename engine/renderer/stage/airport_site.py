@@ -399,7 +399,7 @@ def concourse(site):
     step = (x1 - x0) / n
     for j in range(n):
         x = x0 + j * step
-        detail = -140 < x < 245
+        detail = site.get("all_bays", False) or -140 < x < 245
         cols = 20 if detail else 8
         metal = metals[j % 4]
         if detail:
@@ -469,6 +469,10 @@ def concourse(site):
                             (3.22, 0.11, 0.047),
                             dark,
                         )
+        if site.get("smooth_facade"):
+            import dxb_v2
+            dxb_v2.glazing(panels,shell,x,step,panes,metal,frame,seam,j)
+            cols=0
         for k in range(cols):
             l = x + k * step / cols
             r = l + step / cols
@@ -684,7 +688,7 @@ def jetway(site, door):
                 1.21,
                 dark,
             )
-        target = Vector(door if main else (x - 12, y + 8, 4.4))
+        target = Vector(door if main else site.get('door_targets', {}).get(way, (x - 12, y + 8, 4.4)))
         a = Vector((x, y, hub_y))
         b = target + Vector((1.18, 0, 0.02))
         for j in range(3):

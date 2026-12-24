@@ -133,6 +133,15 @@ def save_and_render(cameras, env):
         (out / f"{f}.ready").touch()
 
 
+if job.get("aerial"):
+    import dxb_aerial
+
+    stage("Building DXB aerial survey")
+    camera = dxb_aerial.build(job)
+    save_and_render({0: camera}, s["environment"]["preset"])
+    sys.exit(0)
+
+
 if job.get("site"):
     import airport_site
 

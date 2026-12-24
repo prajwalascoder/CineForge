@@ -1,5 +1,13 @@
 # CineForge Studio development status
 
+## DXB opening shot 01 V2 · composition review pending
+
+The opt-in `python -m scripts.dxb_aerial SURVEY OUTPUT --concrete TEXTURE_DIR --v2` uses the existing headless stage. It reads a projected approach survey and the four concrete maps distributed with the local package. V1 and Gate C15 keep their previous paths. A separate fleet catalogue in `templates/fleets/omdb_fleet.json` prevents the location director from mistaking aircraft data for a geographic profile. The portable renderer reads the actual scene to select the five-frame V2 review. Production outputs are isolated by scene hash and device.
+
+Blender 4.5.3 CPU built the revised project in 43.81 seconds. The saved settings are 1920 × 1080, frames 0–239 at 24 fps, adaptive 32–256 samples, threshold 0.01, OIDN albedo and normals, AgX and motion blur. The independent Blender audit checked all 240 camera positions, two taxi paths, the unique A6-FKF and six model families. The study has 23 parked aircraft and two taxiing aircraft, including 16 Emirates aircraft overall. Assignments, dimensions, service movements and carrier artwork are illustrative. No exact livery, gate compatibility or operational accuracy claim is made.
+
+Five native 1080p three-sample diagnostics at 0, 60, 120, 180 and 239 took 248.95 seconds in total on a shared two-core CPU. Comparing the older city approach showed smoother arch boundaries and a wider skyline. Residual noise, simplified city and terminal structures, readable airline details and production temporal stability remain open. The silent 12-frame motion diagnostic at 115–126 uses native 1080p at three samples. FFprobe verified 0.5 s at 24 fps. Fine tower edges shimmer at this sampling rate. No production movie or approval is recorded. Targeted aerial, fleet, location and Phase 7 tests passed 40 cases with a Starlette warning. Offline scenes, textures, geographic data, attribution and review frames stay outside Git.
+
 ## 20 December 2026 · Phase 7.8B C15 render repair
 
 The [audit, execution paths and commands](docs/PHASE78B.md) explain why the 7.8A movie was delivered twice. The recovered 7.8B run generated three stills only. The original remains unchanged. The mapped study now has dedicated controls and a review step within Generate, isolated output paths per job and profile, source and asset digests, forced regeneration and checked recovery. Blender settings, individual frame receipts, decoded video metadata and the served movie are checked. H.264 delivery also compares three decoded frames with their native PNGs.
