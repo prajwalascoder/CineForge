@@ -1,0 +1,204 @@
+.gpuBox {
+  width: min(1010px, 96vw);
+  max-height: 92vh;
+  margin: auto;
+  overflow: auto;
+  padding: 0;
+  background: #171b20;
+  border: 1px solid #3b434d;
+  color: #ecf0f6;
+  border-radius: 12px;
+  box-shadow: 0 24px 90px #0009;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.libraryStudio .gpuBox .wAction:hover:not(:disabled) {
+  color: #081e18;
+  background: #83eed2;
+}
+.gpuBox::backdrop {
+  background: #050709ad;
+}
+.gpuBox header,
+.gpuHeadline,
+.gpuBox h3,
+.gpuFields,
+.gpuLinks,
+.gpuHint {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.gpuBox header {
+  height: auto;
+  padding: 15px 20px;
+  border-bottom: 1px solid var(--wb);
+  background: #1c2228;
+}
+.gpuBox header > svg,
+.gpuBox h3 svg,
+.gpuGood,
+.gpuBox strong {
+  color: var(--mint);
+}
+.gpuBox header > svg {
+  width: 21px;
+  height: 21px;
+}
+.gpuBox h2,
+.gpuBox h3 {
+  margin: 0;
+  font-size: 16px;
+  letter-spacing: -0.02em;
+}
+.gpuBox header span,
+.gpuBox small,
+.gpuBox p {
+  color: #a6b3c0;
+}
+.gpuBox header button,
+.gpuHeadline button {
+  margin-left: auto;
+}
+.gpuColumns {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr;
+}
+.gpuColumns > section {
+  padding: 20px;
+  min-width: 0;
+}
+.gpuColumns > section + section {
+  border-left: 1px solid var(--wb);
+  background: #14181c;
+}
+.gpuFields {
+  margin: 14px 0;
+  align-items: start;
+}
+.gpuFields label {
+  flex: 1;
+  min-width: 0;
+}
+.gpuFields label:last-child {
+  flex: 1.2;
+}
+.gpuBox label,
+.gpuBox small {
+  display: block;
+  font-size: 12px;
+}
+.gpuBox p {
+  margin: 9px 0 13px;
+}
+.gpuBox input:not([type="checkbox"]),
+.gpuBox select {
+  display: block;
+  width: 100%;
+  margin: 4px 0 0;
+  height: 33px;
+}
+.gpuBox summary {
+  cursor: pointer;
+  color: #c3dbec;
+  overflow-wrap: anywhere;
+}
+.gpuBox pre {
+  background: #101317;
+  padding: 10px;
+  overflow: auto;
+}
+.gpuBox button,
+.gpuBox a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.gpuBox .gpuProbe,
+.gpuBox .gpuSend {
+  width: 100%;
+  margin: 12px 0 5px;
+  padding: 10px;
+}
+.gpuBox .gpuWarn {
+  color: #fac986;
+  background: #362b20;
+  padding: 10px 12px;
+  border-radius: 6px;
+  overflow-wrap: anywhere;
+}
+.gpuBox .gpuGood {
+  color: var(--mint);
+}
+.gpuBox .gpuCheck {
+  display: flex;
+  gap: 8px;
+  align-items: start;
+  padding-top: 8px;
+}
+.gpuHint {
+  padding: 18px;
+  margin: 18px 0;
+  background: #20262d;
+  border: 1px solid #33414b;
+  border-radius: 8px;
+}
+.gpuHint svg {
+  width: 28px;
+  height: 28px;
+  margin-right: 6px;
+  color: var(--mint);
+}
+.gpuHint p {
+  margin: 3px 0;
+}
+.gpuFree {
+  margin-top: 18px;
+  border-top: 1px solid var(--wb);
+  padding-top: 16px;
+}
+.gpuLinks {
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 9px;
+}
+.gpuOffers {
+  max-height: 245px;
+  overflow: auto;
+  margin-top: 8px;
+  border-block: 1px solid var(--wb);
+}
+.gpuRow {
+  display: grid;
+  grid-template-columns: 1fr 90px 78px 80px;
+  gap: 7px;
+  align-items: center;
+  border-bottom: 1px solid var(--wb);
+  padding: 9px 3px;
+}
+.gpuRow div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.gpuRow button,
+.gpuRow a {
+  width: 100%;
+  font-size: 11px;
+  padding: 4px;
+}
+.gpuRow a {
+  margin-top: 3px;
+  background: transparent;
+  color: var(--mint);
+}
+@media (max-width: 840px) {
+  .gpuColumns {
+    grid-template-columns: 1fr;
+  }
+  .gpuRow {
+    grid-template-columns: 1fr 85px;
+  }
+  .gpuColumns > section + section {
+    border-top: 1px solid var(--wb);
+  }
+}

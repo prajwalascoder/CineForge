@@ -165,6 +165,15 @@ async def lifespan(app):
         Thread(target=worlds.init, daemon=True).start()
     if not read("alpine-flight"):
         save(example())
+    # An external transfer must never restart automatically after a crash.
+    write(
+        jobs.update()
+        .where(
+            jobs.c.id.startswith("world_ssh_", autoescape=True),
+            jobs.c.state.in_(["queued", "running"]),
+        )
+        .values(state="cancelled", detail="Confirm the remote host to resume. Check provider billing.")
+    )
     write(
         jobs.update()
         .where(jobs.c.state == "running")
@@ -184,8 +193,10 @@ app.include_router(worlds.router)
 @app.post("/api/worlds/render")
 def render_world(req: world_render.Request):
     job = world_render.prepare(req)
+    prefix = "world_ssh_" if req.remote else "world_"
+    label = f"Cloud GPU · {req.remote.host}" if req.remote else "World"
     return enqueue(
-        "world_" + uid(), req.plan.world, f"World · {req.task} · {req.plan.count}f", job
+        prefix + uid(), req.plan.world, f"{label} · {req.task} · {req.plan.count}f", job
     )
 
 
@@ -893,10 +904,12 @@ def cancel_job(key: ID):
 
 
 @app.post("/api/jobs/{key}/retry")
-def retry(key: ID):
+def retry(key: ID, confirmation: dict | None = None):
     job = rows(sql.select(jobs.c.spec).where(jobs.c.id == key))
     if not job:
         raise HTTPException(404)
+    if key.startswith("world_ssh_") and (confirmation or {}).get("confirm_gpu") is not True:
+        raise HTTPException(409, "Confirm a new remote transfer and time limit before resuming.")
     if key.startswith("world_"):
         if write(
             jobs.update()

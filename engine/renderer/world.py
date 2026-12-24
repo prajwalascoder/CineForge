@@ -12,6 +12,7 @@ from engine.assets.worlds import load, resolve, save, sha
 from engine.core.config import BLENDER, DATA, ROOT
 from engine.core.models import Model
 from engine.director.world import Plan
+from engine.renderer import cloud_gpu
 from engine.renderer.frames import background, valid
 from engine.scene_compiler.world_shot import compile_world
 
@@ -22,6 +23,7 @@ class Request(Model):
     frame: int = 0
     shot: int = 0
     offline: bool = False
+    remote: cloud_gpu.Remote | None = None
 
 
 class Job(Request):
@@ -29,6 +31,19 @@ class Job(Request):
 
 
 def prepare(req):
+    if req.remote:
+        if req.offline:
+            raise ValueError("Disable offline mode before sending a scene")
+        if req.remote.host != cloud_gpu.host():
+            raise ValueError("Check the configured SSH host before submitting")
+        if (
+            req.task == "scene"
+            or req.plan.format == "Blender"
+            or req.plan.device != "GPU"
+        ):
+            raise ValueError(
+                "Choose GPU and an image or video output for a remote render"
+            )
     b = compile_world(req.plan, req.offline)
     if not b["weather"]["available"]:
         raise ValueError(
@@ -142,6 +157,11 @@ def run(key, job, update, cancel, on_frame):
                 sha(f)
                 for f in [
                     Path(__file__),
+                    *(
+                        [cloud_gpu.WORKER, Path(cloud_gpu.__file__)]
+                        if job.remote
+                        else []
+                    ),
                     ROOT / "engine/scene_compiler/world_shot.py",
                     ROOT / "engine/director/world.py",
                     ROOT / "engine/renderer/stage/main.py",
@@ -165,6 +185,7 @@ def run(key, job, update, cancel, on_frame):
         "task": job.task,
         "samples": samples,
         "requested": len(indices),
+        "remote": job.remote.model_dump() if job.remote else None,
         "started": time.time(),
     }
     save(manifest, info)
@@ -201,7 +222,7 @@ def run(key, job, update, cancel, on_frame):
             "environment": {"preset": b["kind"]},
         },
         "settings": {
-            "backend": p.device,
+            "backend": "CPU" if job.remote else p.device,
             "samples": samples,
             "fps": p.fps,
             "profile": "Production",
@@ -222,17 +243,35 @@ def run(key, job, update, cancel, on_frame):
     def stage_update(msg):
         update(round(96 * done / max(1, total), 2), msg)
 
+    if job.remote and todo:
+        stage_update("Checking remote Cycles GPU before transfer")
+        check = cloud_gpu.probe()
+        if check != {"host": job.remote.host, "device": job.remote.device}:
+            raise ValueError(
+                "Remote configuration changed. Reconnect before sending a scene."
+            )
+        cancel()
+        # Build only the isolated, packed project locally. No CPU frames.
+        list(background(spec, [], out, cancel, stage_update))
+        deadline = time.monotonic() + 60 * job.remote.minutes
+        began = time.monotonic()
+        info["remote_started"] = time.time()
+        save(manifest, info)
     for i in range(0, len(todo) or (1 if not total else 0), 480):
         chunk = todo[i : i + 480]
         for f in chunk:
             (out / f"{f}.ready").unlink(missing_ok=True)
-        for f in background(
-            spec,
-            chunk,
-            out,
-            cancel,
-            stage_update,
-        ):
+        if job.remote:
+            cancel()
+            if time.monotonic() >= deadline:
+                raise ValueError(
+                    "GPU time limit reached. End the rental at the provider."
+                )
+            stage_update(f"Sending shot to {job.remote.host} · {len(chunk)} frames")
+            stream = cloud_gpu.render(job.remote, chunk, out, suffix, cancel, deadline)
+        else:
+            stream = background(spec, chunk, out, cancel, stage_update)
+        for f in stream:
             file = out / f"{f}.{suffix}"
             if suffix == "png":
                 if not valid(file, tuple(p.size)):
@@ -265,6 +304,12 @@ def run(key, job, update, cancel, on_frame):
                 f"Frame {f} · {done}/{total} · estimated {eta / 60:.1f} min left",
             )
     cancel()
+    if job.remote and todo:
+        info["remote_seconds"] = round(time.monotonic() - began, 3)
+        info["remote_frames"] = len(todo)
+        info["compute_estimate_usd"] = round(
+            info["remote_seconds"] * job.remote.hourly / 3600, 6
+        )
     if sha(master) != p.digest:
         raise ValueError("Changed master")
     if total and not all(ready(f) for f in indices):

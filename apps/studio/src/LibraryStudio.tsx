@@ -32,6 +32,7 @@ const WorldViewport = lazy(async () => ({
   default: (await import("./WorldViewport")).WorldViewport,
 }));
 import "./library.css";
+import { GpuConnect, type Remote } from "./GpuConnect";
 
 type Row = {
   redistribute: boolean;
@@ -122,6 +123,7 @@ function Group({
 export function WorldJob({ j }: { j: Job }) {
   const [out, result] = useState<any>();
   const url = "/api/worlds/result/" + j.id + "/";
+  const remote = j.id.startsWith("world_ssh_");
   useEffect(() => {
     if (j.state === "complete")
       run("/result/" + j.id + "/manifest")
@@ -134,6 +136,15 @@ export function WorldJob({ j }: { j: Job }) {
       <span>{j.state}</span>
       <progress max={100} value={j.progress} />
       <small>{j.detail}</small>
+      {remote && (
+        <small>End your rental at the provider to stop billing.</small>
+      )}
+      {out?.remote_frames > 0 && (
+        <small>
+          {(out.remote_seconds / out.remote_frames).toFixed(2)} s/frame
+          including transfer · estimated compute ${out.compute_estimate_usd}
+        </small>
+      )}
       {j.has_frame && (
         <img src={"/api/jobs/" + j.id + "/frame?v=" + j.progress} />
       )}
@@ -151,7 +162,21 @@ export function WorldJob({ j }: { j: Job }) {
         )}
         {["cancelled", "failed"].includes(j.state) && (
           <button
-            onClick={() => api("jobs/" + j.id + "/retry", {}).catch(notify)}
+            onClick={() => {
+              if (
+                remote &&
+                !window.confirm(
+                  "Resume " +
+                    j.name +
+                    "? This sends the packed scene again, with a fresh timeout. You must end the rental at the provider.",
+                )
+              )
+                return;
+              api(
+                "jobs/" + j.id + "/retry",
+                remote ? { confirm_gpu: true } : {},
+              ).catch(notify);
+            }}
           >
             Resume
           </button>
@@ -185,6 +210,7 @@ export function WorldJob({ j }: { j: Job }) {
 }
 
 export function LibraryStudio() {
+  const [showGpu, gpuPanel] = useState(false);
   const [lib, library] = useState<any>(),
     [r, report] = useState<any>(),
     [text, promptText] = useState(""),
@@ -421,12 +447,15 @@ export function LibraryStudio() {
       }
     });
   }
-  async function queue(task: Task) {
+  async function queue(task: Task, remote?: Remote) {
     if (!p) return;
     const snapshot = structuredClone(p);
+    if (remote) snapshot.device = "GPU";
+    if (task === "scene") snapshot.device = "CPU";
     if (r.weather.id) snapshot.weather.lock = r.weather.id;
     const j = await run("/render", {
       plan: snapshot,
+      remote,
       task,
       frame,
       shot: i,
@@ -507,6 +536,27 @@ export function LibraryStudio() {
   );
   return (
     <div className="libraryStudio">
+      {showGpu && (
+        <GpuConnect
+          host={lib?.gpu_host || "cineforge-gpu"}
+          canBuild={Boolean(p && !busy && r.weather.available)}
+          count={r?.count || 0}
+          active={q?.enabled ? Math.round(q.duration * p.fps) : 0}
+          frame={frame}
+          blocked={
+            !p
+              ? "Import a world first."
+              : !r.weather.available
+                ? "Choose available weather first."
+                : p.format === "Blender"
+                  ? "Choose an image or movie format in Output."
+                  : busy
+          }
+          offline={offline}
+          submit={queue}
+          close={() => gpuPanel(false)}
+        />
+      )}
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -538,6 +588,10 @@ export function LibraryStudio() {
         >
           <Film />
           Render
+        </button>
+        <button type="button" onClick={() => gpuPanel(true)}>
+          <Cloud />
+          Cloud GPU
         </button>
         <button type="button" disabled={!p} onClick={() => store()}>
           <Save />

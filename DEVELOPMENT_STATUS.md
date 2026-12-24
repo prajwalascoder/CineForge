@@ -1,5 +1,14 @@
 # CineForge Studio development status
 
+## Optional GPU rentals for Worlds
+
+[Setup, estimates and billing boundaries](docs/CLOUD_GPU.md). **Worlds → Cloud GPU** compares public single-GPU listings on demand. The user rents through the provider, configures one trusted SSH alias and authorizes each project transfer. The local queue now supports a frame, selected angle or timeline on an external Linux NVIDIA worker with Blender 4.5 LTS. A local .blend export also supports manual submission to a community render farm. Existing local workflows require no supplier connection.
+
+* Both price feeds returned live listings in a Studio browser check. The per-timeline comparison requires measured seconds per frame. Listed prices and availability vary. The panel has no purchasing, termination or account credentials.
+* On an isolated loopback SSH server, the production check rejected the CPU-only host. A separate CPU test fixture exercised the same SSH transport, Blender 4.5.3 and local FFmpeg encode. The three returned frames had different hashes. FFprobe confirmed a 960×540, 24 fps H.264 clip lasting 0.125 seconds. In a second 128×72 run, we deliberately damaged one saved frame. Only that frame was requested again. A changed source revision blocked reuse as intended.
+* The production web build and 10 frontend unit tests passed. The Python regression run passed 354 with one optional DXB archive test skipped. The subsequent focused run passed 36 GPU and Worlds tests, including transmission failures and retry consent.
+* No external project transfer, rental or paid hardware benchmark occurred. Real OptiX/CUDA rendering on supplier hardware, provider-specific images, charges and public render-farm submissions remain unverified. Keep the worker and all shared assets within your trust and licence requirements. Stop rentals at the provider even after cancelling a job in Studio.
+
 ## Phase 7.9 · Persistent local worlds and shot direction
 
 The [worlds guide](docs/PHASE79.md) covers setup, migration and verification. The DXB master and its five review and survey files ship outside Git. Studio stores immutable masters separately from versioned world labels, camera presets and projects. The new Worlds view shares the original FastAPI worker, Blender stage and FFmpeg pipeline. Earlier Generate workflows keep their original durations.

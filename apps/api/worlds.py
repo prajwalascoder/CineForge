@@ -18,6 +18,7 @@ from engine.assets import worlds as lib
 from engine.core.config import DATA
 from engine.core.models import ID, Model, Name, uid
 from engine.director.world import TARGETS, Camera, Plan, aliases, direct, geographic
+from engine.renderer import cloud_gpu, gpu_market
 from engine.scene_compiler.world_shot import compile_world
 
 router = APIRouter(prefix="/api/worlds")
@@ -44,6 +45,18 @@ def init():
                 break
 
 
+@router.post("/gpu/offers")
+def offers():
+    return gpu_market.compare()
+
+
+@router.post("/gpu/check")
+def probe_worker(request: dict):
+    if request.get("check") is not True:
+        raise ValueError("Confirm an SSH check first")
+    return cloud_gpu.probe()
+
+
 @router.get("")
 def index():
     inv = lib.HOME / "inventory.json"
@@ -57,6 +70,7 @@ def index():
         "presets": lib.collection("presets"),
         "assets": list(lib.load(inv).values()) if inv.exists() else [],
         "storage": str(DATA),
+        "gpu_host": cloud_gpu.host(),
         "usage": sum(
             p.stat().st_size for p in (lib.HOME / "blobs").glob("*/*") if p.is_file()
         ),
