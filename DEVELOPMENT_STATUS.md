@@ -1,5 +1,15 @@
 # CineForge Studio development status
 
+## Phase 7.9 · Persistent local worlds and shot direction
+
+The [worlds guide](docs/PHASE79.md) covers setup, migration and verification. The DXB master and its five review and survey files ship outside Git. Studio stores immutable masters separately from versioned world labels, camera presets and projects. The new Worlds view shares the original FastAPI worker, Blender stage and FFmpeg pipeline. Earlier Generate workflows keep their original durations.
+
+* **7.9A–B** · Imported the supplied V2 archive into an empty home and reused the pinned master. An offline prompt edits the current validated shot. Reopening the service preserved the preset, project and world revisions.
+* **7.9C–D** · Queried IEM for 30 September 2026 at 07:05 GST and received the OMDB observation valid at 03:00 UTC. Also exercised current NOAA retrieval. Cached reports are separate from artistic overrides. A live browser test used the actual DXB proxy, changed a 60-second shot to top down and saved it. Proxy rendering is for framing only.
+* **7.9E–F** · Compiled an editable 1,440-frame Blender shot. A separate three-frame H.264 export measured 0.125 s at 24 fps, 1920 × 1080. Native three-sample draft stills at frame 720 in the morning and frame 0 at night took 116.449 and 58.039 seconds. No 60-second video, production-quality approval or full computer restart is claimed. Long durations are supported in the timeline, but finite human actions and taxi routes end. No verified historical flight replay, universal site calibration or integrated audio/footage editor in Worlds.
+
+Verification on Linux included a 350-test Python regression pass, then 18 focused world tests after revisions and a separate real-package test. Blender reopened the saved camera and checked a moving taxi aircraft, focus, exposure, CPU configuration and cloud geometry at frames 0 and 720. The frontend built and 10 Vitest checks passed. Playwright passed 18 of 20 on the first run. Storyboard generation and render recovery timed out under load. Both passed on a focused retry with CINEFORGE_SLOW_CPU=1 alongside a second successful library import test. The build reports a large Three.js chunk. The test client reports a Starlette deprecation warning.
+
 ## DXB opening shot 01 V2 · composition review pending
 
 The opt-in `python -m scripts.dxb_aerial SURVEY OUTPUT --concrete TEXTURE_DIR --v2` uses the existing headless stage. It reads a projected approach survey and the four concrete maps distributed with the local package. V1 and Gate C15 keep their previous paths. A separate fleet catalogue in `templates/fleets/omdb_fleet.json` prevents the location director from mistaking aircraft data for a geographic profile. The portable renderer reads the actual scene to select the five-frame V2 review. Production outputs are isolated by scene hash and device.

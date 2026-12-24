@@ -24,7 +24,11 @@ film = s.get("film")
 cfg = job["settings"]
 cfg["film"] = film
 cfg["world_start"] = (s.get("simulation") or {}).get("start", 0)
-bpy.ops.wm.read_factory_settings(use_empty=True)
+if job.get("world_master"):
+    stage("Opening pinned world")
+    bpy.ops.wm.open_mainfile(filepath=job["world_master"],load_ui=False,use_scripts=False)
+else:
+    bpy.ops.wm.read_factory_settings(use_empty=True)
 from kit import (
     add,
     aim,
@@ -58,6 +62,13 @@ scene.render.image_settings.color_mode = "RGB"
 scene.render.image_settings.compression = 12
 scene.render.use_motion_blur = cfg["motion_blur"]
 scene.render.fps = fps
+if job.get("world_master"):
+    scene.render.fps_base = 1
+    scene.render.pixel_aspect_x = scene.render.pixel_aspect_y = 1
+    if cfg["backend"] == "CPU":
+        scene.cycles.device = "CPU"
+    scene.render.threads_mode = "FIXED"
+    scene.render.threads = job["threads"]
 scene.render.resolution_x, scene.render.resolution_y = job["size"]
 scene.render.resolution_percentage = 100
 scene.frame_start = 0
@@ -125,13 +136,21 @@ def save_and_render(cameras, env):
     for f in job["frames"]:
         scene.frame_set(f)
         scene.camera = cameras[max(j for j in cameras if j <= f)]
-        scene.render.filepath = str(out / f"{f}.png")
+        suffix = "exr" if scene.render.image_settings.file_format == "OPEN_EXR" else "png"
+        scene.render.filepath = str(out / f"{f}.{suffix}")
         if viewport:
             viewport.draw(out / f"{f}.png")
         else:
             bpy.ops.render.render(write_still=True)
         (out / f"{f}.ready").touch()
 
+
+if job.get("world_master"):
+    import recorded_world
+    stage("Directing shot from master")
+    scene.frame_end = length - 1
+    save_and_render(recorded_world.apply(job), s["environment"]["preset"])
+    sys.exit(0)
 
 if job.get("aerial"):
     import dxb_aerial

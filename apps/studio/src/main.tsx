@@ -43,6 +43,8 @@ import { Timeline } from "./Timeline";
 import { Icon } from "./ui";
 import { Dialog, Workspace } from "./Workspace";
 import "./style.css";
+import { LibraryStudio } from "./LibraryStudio";
+import { Globe2 } from "lucide-react";
 
 function Header() {
   const { p, history, future, page: active, jobs } = useStore();
@@ -56,55 +58,70 @@ function Header() {
         </div>
       </div>
       <i className="line hideSmall" />
-      <button className="project" onClick={() => show("Project")}>
-        <span>{p.name}</span>
-        <ChevronDown size={14} />
-      </button>
+      {active !== "Worlds" && (
+        <button className="project" onClick={() => show("Project")}>
+          <span>{p.name}</span>
+          <ChevronDown size={14} />
+        </button>
+      )}
       <nav>
-        {["Generate", "Editor", "Script", "Assets", "Renders", "Review"].map(
-          (s, i) => {
-            const Tab = [
-              Video,
-              Clapperboard,
-              ScrollText,
-              Boxes,
-              Layers,
-              ClipboardCheck,
-            ][i];
-            return (
-              <button
-                title={s}
-                aria-label={s}
-                key={s}
-                className={active === s ? "here" : ""}
-                onClick={() => page(s)}
-              >
-                <Tab />
-                <span>{s}</span>
-                {s === "Renders" && rendering && <em />}
-              </button>
-            );
-          },
-        )}
+        {[
+          "Generate",
+          "Editor",
+          "Script",
+          "Assets",
+          "Renders",
+          "Review",
+          "Worlds",
+        ].map((s, i) => {
+          const Tab = [
+            Video,
+            Clapperboard,
+            ScrollText,
+            Boxes,
+            Layers,
+            ClipboardCheck,
+            Globe2,
+          ][i];
+          return (
+            <button
+              title={s}
+              aria-label={s}
+              key={s}
+              className={active === s ? "here" : ""}
+              onClick={() => page(s)}
+            >
+              <Tab />
+              <span>{s}</span>
+              {s === "Renders" && rendering && <em />}
+            </button>
+          );
+        })}
       </nav>
-      <div className="actions">
-        <Icon label="Undo" disabled={!history.length} onClick={() => undo()}>
-          <Undo2 />
-        </Icon>
-        <Icon label="Redo" disabled={!future.length} onClick={() => undo(true)}>
-          <Redo2 />
-        </Icon>
-        <i className="line" />
-        <Icon label="Settings" onClick={() => show("Settings")}>
-          <Settings />
-        </Icon>
-        {active !== "Generate" && (
-          <button className="primary export" onClick={() => show("Export")}>
-            <ArrowUpFromLine />
-            Export
-          </button>
-        )}
-      </div>
+      {active !== "Worlds" && (
+        <div className="actions">
+          <Icon label="Undo" disabled={!history.length} onClick={() => undo()}>
+            <Undo2 />
+          </Icon>
+          <Icon
+            label="Redo"
+            disabled={!future.length}
+            onClick={() => undo(true)}
+          >
+            <Redo2 />
+          </Icon>
+          <i className="line" />
+          <Icon label="Settings" onClick={() => show("Settings")}>
+            <Settings />
+          </Icon>
+          {active !== "Generate" && (
+            <button className="primary export" onClick={() => show("Export")}>
+              <ArrowUpFromLine />
+              Export
+            </button>
+          )}
+        </div>
+      )}
     </header>
   );
 }
@@ -155,6 +172,7 @@ function App() {
         )
       )
         return;
+      if (tab === "Worlds") return;
       if (e.ctrlKey || e.metaKey) {
         if (e.key === "z") {
           e.preventDefault();
@@ -201,7 +219,9 @@ function App() {
   return (
     <>
       <Header />
-      {active === "Editor" ? (
+      {active === "Worlds" ? (
+        <LibraryStudio />
+      ) : active === "Editor" ? (
         <>
           <main className="editor">
             <Scenes />
@@ -213,27 +233,29 @@ function App() {
       ) : (
         <Workspace />
       )}
-      <footer>
-        <span>
-          <i />
-          {dimensions(p.settings)}
-        </span>
-        <i className="dot" />
-        {p.settings.fps} fps
-        <i className="dot" />
-        {p.settings.vertical ? "9:16" : "16:9"}
-        <div className="grow" />
-        <button onClick={() => show("History")}>
-          {status === "Saved" ? (
-            <CloudCheck />
-          ) : status === "Unsaved" ? (
-            <TriangleAlert />
-          ) : (
-            <LoaderCircle />
-          )}
-          {status === "Saved" ? "Saved locally" : status}
-        </button>
-      </footer>
+      {active !== "Worlds" && (
+        <footer>
+          <span>
+            <i />
+            {dimensions(p.settings)}
+          </span>
+          <i className="dot" />
+          {p.settings.fps} fps
+          <i className="dot" />
+          {p.settings.vertical ? "9:16" : "16:9"}
+          <div className="grow" />
+          <button onClick={() => show("History")}>
+            {status === "Saved" ? (
+              <CloudCheck />
+            ) : status === "Unsaved" ? (
+              <TriangleAlert />
+            ) : (
+              <LoaderCircle />
+            )}
+            {status === "Saved" ? "Saved locally" : status}
+          </button>
+        </footer>
+      )}
       {modal && <Dialog key={modal} />}
       {notice && (
         <div className="toast" role="status">

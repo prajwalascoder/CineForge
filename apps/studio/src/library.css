@@ -1,0 +1,366 @@
+.libraryStudio {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: #101318;
+  color: var(--text);
+  font-size: 12px;
+  --wb: #30353d;
+  --wall: #181c22;
+}
+.libraryStudio form,
+.wFlex,
+.wStatus,
+.wToolbar,
+.wTabs,
+.wReadout,
+.worldJob > div {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.libraryStudio form {
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--wb);
+  gap: 9px;
+}
+.libraryStudio svg,
+.worldJob svg {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+.libraryStudio button,
+.libraryStudio a,
+.worldJob button,
+.worldJob a {
+  padding: 6px 9px;
+  border: 1px solid var(--wb);
+  background: #242931;
+  border-radius: 6px;
+  color: #ced5dd;
+  gap: 5px;
+  font-size: 12px;
+  line-height: 16px;
+}
+.libraryStudio button:hover:not(:disabled),
+.worldJob a:hover,
+.libraryStudio a:hover {
+  border-color: var(--mint);
+  color: white;
+}
+.libraryStudio .wAction {
+  background: var(--mint);
+  color: #0a201b;
+  font-weight: 650;
+  border-color: transparent;
+}
+.libraryStudio .selected {
+  background: #183a34;
+  border-color: #367a66;
+  color: #8de7cc;
+}
+.libraryStudio input:not([type="range"], [type="checkbox"]),
+.libraryStudio textarea,
+.libraryStudio select {
+  min-width: 0;
+  background: #101318;
+  padding: 6px 7px;
+  color: #e4e7e9;
+  border: 1px solid #343942;
+  border-radius: 5px;
+  font-size: 12px;
+  max-width: 100%;
+  line-height: 17px;
+}
+.libraryStudio form input {
+  flex: 1;
+  height: 35px;
+}
+.libraryStudio input {
+  accent-color: var(--mint);
+}
+.wBody {
+  display: grid;
+  grid-template-columns: clamp(185px, 17vw, 268px) minmax(0, 1fr) clamp(
+      255px,
+      22vw,
+      332px
+    );
+  min-height: 0;
+  flex: 1;
+}
+.wBody aside {
+  overflow: auto;
+  background: var(--wall);
+  border: 1px solid var(--wb);
+}
+.wBody summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  border-top: 1px solid var(--wb);
+  list-style: none;
+}
+.wBody summary svg:first-child {
+  color: #91a1af;
+}
+.wBody summary svg:last-child {
+  margin-left: auto;
+}
+.wBody details[open] summary svg:last-child {
+  transform: rotate(90deg);
+}
+.wBody section {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 0 12px 15px;
+}
+.wBody label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--sub);
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.wBody .wBool {
+  justify-content: flex-start;
+  gap: 7px;
+  line-height: 18px;
+  flex-wrap: nowrap;
+}
+.wBody input[type="number"] {
+  width: 84px;
+  font-family: var(--mono);
+  font-size: 11px;
+}
+.wFlex {
+  flex-wrap: wrap;
+}
+.wFlex button,
+.wFlex a {
+  font-size: 11px;
+  padding: 4px 6px;
+}
+.wBody small,
+.wBody p,
+.worldJob small {
+  display: block;
+  color: #a2afbf;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  font-size: 11px;
+}
+.wBody p {
+  color: #e4bd83;
+}
+.wBody .wRow {
+  justify-content: space-between;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.wBody .wAsset {
+  overflow-wrap: anywhere;
+  line-height: 1.6;
+}
+.wMain {
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.wStatus,
+.wToolbar {
+  padding: 8px 11px;
+  flex-wrap: wrap;
+}
+.wStatus {
+  justify-content: space-between;
+  color: #adbbc5;
+  gap: 10px;
+}
+.wStatus b {
+  color: #f0f1f5;
+}
+.wStage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  background: #0b1014;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.wCanvas {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.wCanvas canvas {
+  outline: 0;
+}
+.wToolbar,
+.wReadout,
+.wMessage {
+  z-index: 1;
+  position: absolute;
+  background: #10151bea;
+  left: 10px;
+  top: 10px;
+  border-radius: 8px;
+  max-width: calc(100% - 20px);
+  padding: 5px;
+  gap: 4px;
+}
+.wReadout {
+  top: auto;
+  bottom: 9px;
+  font: 10px var(--mono);
+  color: #cbd9e2;
+  padding: 7px;
+  flex-wrap: wrap;
+}
+.wToolbar button {
+  font-size: 11px;
+  padding: 5px 7px;
+}
+.wMessage {
+  top: 48%;
+  left: 20%;
+  padding: 12px;
+}
+.wGuides {
+  position: absolute;
+  max-width: 100%;
+  height: 100%;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background:
+    linear-gradient(to right, #fff4 1px, transparent 1px) 0 0/33.333% 100%,
+    linear-gradient(to bottom, #fff4 1px, transparent 1px) 0 0/100% 33.333%;
+  pointer-events: none;
+  outline: 1px solid #ffffff55;
+  outline-offset: -9px;
+}
+.wTimeline {
+  padding: 12px;
+  display: grid;
+  gap: 9px;
+  border-top: 1px solid var(--wb);
+  background: var(--wall);
+  font: 11px var(--mono);
+  max-height: 36%;
+  overflow: auto;
+}
+.wTimeline input[type="range"] {
+  width: 100%;
+  height: 10px;
+  cursor: ew-resize;
+}
+.wStrip {
+  display: flex;
+  overflow-x: auto;
+  gap: 3px;
+}
+.wStrip button {
+  min-width: 96px;
+  border-radius: 3px;
+  border-left: 3px solid #5ca8d1;
+  justify-content: flex-start;
+  font-size: 11px;
+}
+.wTimeline span {
+  color: #90a1b5;
+  margin-right: auto;
+}
+.wTabs {
+  position: sticky;
+  top: 0;
+  background: var(--wall);
+  padding: 9px 5px;
+  gap: 0;
+  z-index: 2;
+}
+.wTabs button {
+  font-size: 11px;
+  flex: 1;
+  padding: 6px 3px;
+  background: none;
+  border-color: transparent;
+}
+.wXYZ {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  font-size: 10px;
+  gap: 5px;
+}
+.wEmpty {
+  margin: auto;
+  max-width: 370px;
+  padding: 25px;
+  display: grid;
+  justify-items: start;
+  gap: 14px;
+}
+.wEmpty h2 {
+  font-size: 21px;
+}
+.wEmpty p {
+  font-size: 14px;
+  color: var(--sub);
+}
+.wJobs {
+  overflow: auto;
+  flex: 1;
+  padding: 10px;
+}
+.worldJob {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 7px;
+  background: var(--panel);
+  margin-bottom: 10px;
+}
+.worldJob progress {
+  width: 100%;
+  accent-color: var(--mint);
+}
+.worldJob video,
+.worldJob img {
+  width: 100%;
+  max-height: 46vh;
+  object-fit: contain;
+}
+.worldJob > div {
+  flex-wrap: wrap;
+}
+@media (max-width: 1000px) {
+  .wBody {
+    grid-template-columns: 160px minmax(330px, 1fr) 240px;
+  }
+  .libraryStudio {
+    overflow-x: auto;
+  }
+  .libraryStudio form {
+    flex-wrap: wrap;
+  }
+  .libraryStudio form input {
+    min-width: 230px;
+  }
+  .wTimeline {
+    padding: 7px;
+  }
+}

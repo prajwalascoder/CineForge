@@ -1,3 +1,4 @@
+import { WorldJob } from "./LibraryStudio";
 import { ProductionCheck } from "./Production";
 import { useState, useEffect, useRef, type ReactNode } from "react";
 import {
@@ -996,6 +997,7 @@ function RenderCard({ j, inline = false }: { j: Job; inline?: boolean }) {
     const timer = setInterval(() => tick(Date.now()), 1000);
     return () => clearInterval(timer);
   }, [j.state]);
+  if (j.kind === "world") return <WorldJob j={j} />;
   return (
     <div className={inline ? "job board inlineJob" : "job board"} key={j.id}>
       <div className="row">

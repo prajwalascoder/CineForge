@@ -45,7 +45,8 @@ from engine.director.universal import propose
 from engine.geospatial.route import layer
 from engine.scene_compiler.plan import compile_plan
 
-from . import locations
+from . import locations, worlds
+from engine.renderer import world as world_render
 from .db import history, jobs, projects, read, rows, save, write
 
 OUTPUT = DATA / "outputs"
@@ -106,7 +107,12 @@ def worker():
             write(q.values(progress=progress, detail=detail))
 
         try:
-            if key.startswith(("stills_", "site_")):
+            if key.startswith("world_"):
+                world_render.run(
+                    key, world_render.Job.model_validate_json(item["spec"]), update, cancel,
+                    lambda path, key=key: latest_frames.update({key: path}),
+                )
+            elif key.startswith(("stills_", "site_")):
                 locations.run(
                     key, locations.Study.model_validate_json(item["spec"]), update, cancel,
                     lambda path, key=key: latest_frames.update({key: path}),
@@ -155,6 +161,8 @@ def worker():
 @asynccontextmanager
 async def lifespan(app):
     library.seed()
+    if not (worlds.lib.HOME / "inventory.json").exists():
+        Thread(target=worlds.init, daemon=True).start()
     if not read("alpine-flight"):
         save(example())
     write(
@@ -171,6 +179,14 @@ async def lifespan(app):
 
 
 app = FastAPI(title="CineForge Studio", lifespan=lifespan)
+app.include_router(worlds.router)
+
+@app.post("/api/worlds/render")
+def render_world(req: world_render.Request):
+    job = world_render.prepare(req)
+    return enqueue(
+        "world_" + uid(), req.plan.world, f"World · {req.task} · {req.plan.count}f", job
+    )
 
 
 @app.exception_handler(ValueError)
@@ -707,6 +723,8 @@ def list_jobs():
     items = history()
     for job in items:
         key = job["id"]
+        if key.startswith("world_"):
+            job["kind"] = "world"
         if key.startswith("model_"):
             job["kind"] = "model"
         if key.startswith(("stills_", "site_")):
@@ -879,6 +897,14 @@ def retry(key: ID):
     job = rows(sql.select(jobs.c.spec).where(jobs.c.id == key))
     if not job:
         raise HTTPException(404)
+    if key.startswith("world_"):
+        if write(
+            jobs.update()
+            .where(jobs.c.id == key, jobs.c.state.in_(["failed", "cancelled"]))
+            .values(state="queued", detail="Recovering")
+        ):
+            return {"id": key}
+        raise HTTPException(409, "Only interrupted world jobs can resume")
     if key.startswith(("stills_", "site_")):
         study = mapped_job(key, complete=False)
         if (study.folder(key) / "provenance.json").exists():

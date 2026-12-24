@@ -1,5 +1,14 @@
 # CineForge capabilities
 
+## 7.9 · [Local world director](docs/PHASE79.md)
+
+| Capability | Working path | Boundary |
+| --- | --- | --- |
+| Persistent environments | Worlds → Import, Update, Relink, Check integrity, Restore | Trusted packed projects, separate DXB ZIP, user-confirmed redistribution rights for custom exports |
+| Direction and editing | Direct shot, multi-angle camera timeline, bookmarks, project revisions | Offline grammar, metric proxy, finite DXB actors, no universal prompt interpretation |
+| Weather | Historical IEM, current NOAA, MET Norway forecast adapter, cache and manual mode | METAR queries exercised, forecast integration needs field verification, rendering uses artistic approximations |
+| Rendering | Individual shots, editable scene, video, PNG or EXR, CPU or explicit GPU | Linux CPU and H.264 exercised, full-length exports and other platforms pending |
+
 ## 7.8A · [Mapped airside study](docs/PHASE78A.md)
 
 | Capability | Working path | Boundary |

@@ -1,5 +1,7 @@
 # CineForge Studio
 
+**Phase 7.9 · [Reusable worlds, camera controls and weather](docs/PHASE79.md)**. Start Studio, choose **Worlds → Import** and select the separately supplied `DXB-CineForge.world.zip` without unpacking it. Direct a shot, review the interpreted plan in the 3D viewport and save it before rendering. A Git checkout alone does not include Dubai or any cloud renders. The original Generate and Editor workflows remain available.
+
 **Phase 7.8B · [DXB C15 render audit and recovery](docs/PHASE78B.md)**. From a configured checkout, run `python -m scripts.location omdb --fetch --profile production --cpu --threshold .075 --force` for three fresh 1080p stills. Only `--film` requests an MP4. Each job prints its own directory. Studio also offers this fixed illustrative study through Generate. The [7.8A record](docs/PHASE78A.md) describes the earlier release.
 
 **Phase 7.7 is an illustrative animation study.** Open Review → Open Departure study to plan a one-minute airport sequence. See [workflow and commands](docs/PHASE77.md), [audit](docs/PHASE77_AUDIT.md) and [benchmark results](docs/PHASE77_RESULTS.md). Production approval and Phase 8 remain on hold.
