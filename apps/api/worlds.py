@@ -7,6 +7,7 @@ import sys
 import zipfile
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from threading import Lock
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Form, HTTPException, UploadFile
@@ -24,9 +25,17 @@ from engine.scene_compiler.world_shot import compile_world
 router = APIRouter(prefix="/api/worlds")
 
 
+_scan_lock = Lock()
+
+
 def init():
+    with _scan_lock:
+        _discover()
+
+
+def _discover():
     inv = lib.discover()
-    if not any(w["kind"] == "dxb" for w in lib.collection("worlds")):
+    if not any(w["digest"] == lib.V2 for w in lib.collection("worlds")):
         for item in inv.values():
             f = Path(item["path"])
             if (
@@ -177,7 +186,7 @@ def edit(key: ID, op: Operation):
 class Direction(Model):
     world: ID | None = None
     plan: Plan | None = None
-    text: str = Field(default="", max_length=4000)
+    text: str = Field(default="", max_length=100000)
     index: int = 0
     offline: bool = False
     refresh: bool = False

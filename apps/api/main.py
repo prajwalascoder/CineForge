@@ -10,7 +10,7 @@ from queue import SimpleQueue
 from threading import Event, Thread
 
 import sqlalchemy as sql
-from fastapi import FastAPI, Form, HTTPException, Query, UploadFile
+from fastapi import FastAPI, Form, HTTPException, Query, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import Field
@@ -45,7 +45,7 @@ from engine.director.universal import propose
 from engine.geospatial.route import layer
 from engine.scene_compiler.plan import compile_plan
 
-from . import locations, worlds
+from . import locations, worlds, chat, session
 from engine.renderer import world as world_render
 from .db import history, jobs, projects, read, rows, save, write
 
@@ -189,6 +189,9 @@ async def lifespan(app):
 
 app = FastAPI(title="CineForge Studio", lifespan=lifespan)
 app.include_router(worlds.router)
+app.include_router(chat.router)
+app.middleware("http")(session.protect)
+app.include_router(session.router)
 
 @app.post("/api/worlds/render")
 def render_world(req: world_render.Request):
@@ -749,10 +752,10 @@ def list_jobs():
 
 
 @app.get("/api/events")
-async def events():
+async def events(request: Request):
     async def changes():
         last = None
-        while True:
+        while session.authorized(request):
             payload = json.dumps(await asyncio.to_thread(list_jobs))
             if last != payload:
                 yield f"data: {payload}\n\n"
@@ -910,14 +913,17 @@ def retry(key: ID, confirmation: dict | None = None):
         raise HTTPException(404)
     if key.startswith("world_ssh_") and (confirmation or {}).get("confirm_gpu") is not True:
         raise HTTPException(409, "Confirm a new remote transfer and time limit before resuming.")
-    if key.startswith("world_"):
+    # Chat turns keep a stable job ID so recovery updates the same inline player.
+    if key.startswith("world_") or rows(
+        sql.select(chat.turns.c.id).where(chat.turns.c.id == key)
+    ):
         if write(
             jobs.update()
             .where(jobs.c.id == key, jobs.c.state.in_(["failed", "cancelled"]))
             .values(state="queued", detail="Recovering")
         ):
             return {"id": key}
-        raise HTTPException(409, "Only interrupted world jobs can resume")
+        raise HTTPException(409, "Only interrupted jobs can resume")
     if key.startswith(("stills_", "site_")):
         study = mapped_job(key, complete=False)
         if (study.folder(key) / "provenance.json").exists():

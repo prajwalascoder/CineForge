@@ -1,5 +1,7 @@
 # CineForge Studio
 
+**[Lensborne Director · Chat to video](docs/LENSBORNE.md)**. Choose **Chat** to render a local Blender preview from a prompt, play it inline and revise the same take in a conversation. The DXB example uses the separately supplied V2 world. Chat includes offline model selection, optional password protection and a system theme.
+
 **[Cloud GPU for Worlds](docs/CLOUD_GPU.md)** · Compare GPU rentals by hourly price or estimated shot cost, connect a Linux NVIDIA machine over SSH, or build a local file for free community rendering. Review the supplier’s charges and stop rentals directly with the supplier.
 
 **Phase 7.9 · [Reusable worlds, camera controls and weather](docs/PHASE79.md)**. Start Studio, choose **Worlds → Import** and select the separately supplied `DXB-CineForge.world.zip` without unpacking it. Direct a shot, review the interpreted plan in the 3D viewport and save it before rendering. A Git checkout alone does not include Dubai or any cloud renders. The original Generate and Editor workflows remain available.

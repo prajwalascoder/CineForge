@@ -1,0 +1,435 @@
+/* Lensborne uses the existing editor palette in dark mode. */
+.lbChat,
+.lbLogin {
+  background: var(--base);
+  color: var(--text);
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  --ink: #0b221c;
+  --selected: #19332e;
+}
+[data-lb-theme="light"] .lbChat,
+[data-lb-theme="light"] .lbLogin,
+[data-lb-theme="light"]:has(.lbChat) #root > header {
+  color-scheme: light;
+  --base: #f8f9fa;
+  --panel: #fff;
+  --panel2: #eef1f5;
+  --border: #dfe4e8;
+  --soft: #e9eeef;
+  --text: #141f26;
+  --sub: #51616b;
+  --gray: #617078;
+  --mint: #087460;
+  --ink: #fff;
+  --selected: #d5efe7;
+  color: var(--text);
+  background: var(--base);
+}
+.lbChat button,
+.lbChat a,
+.lbChat select,
+.lbChat textarea,
+.lbLogin input {
+  color: inherit;
+}
+.lbChat button:hover:not(:disabled),
+.lbChat a:hover {
+  color: var(--mint);
+}
+.lbChat svg {
+  flex-shrink: 0;
+}
+.lbLogin {
+  align-items: center;
+  justify-content: center;
+}
+.lbLogin form {
+  display: grid;
+  gap: 1.5rem;
+  width: min(90%, 340px);
+  padding: 30px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+}
+.lbLogin h1 {
+  font-size: 22px;
+  font-weight: 600;
+}
+.lbLogin input {
+  width: 100%;
+  display: block;
+  padding: 10px;
+  margin-top: 8px;
+  background: var(--base);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+}
+.lbChat [role="alert"],
+.lbLogin [role="alert"],
+.lbError {
+  color: #ec7755;
+  overflow-wrap: anywhere;
+  max-height: 110px;
+  overflow: auto;
+  padding: 8px 0;
+}
+.lbError button {
+  margin-left: 10px;
+  text-decoration: underline;
+}
+.lbSide {
+  width: clamp(212px, 19vw, 292px);
+  display: flex;
+  flex-direction: column;
+  padding: 22px 14px;
+  border-right: 1px solid var(--border);
+  background: var(--panel);
+  gap: 18px;
+}
+.lbRow,
+.lbTools,
+.lbMeta,
+.lbBy,
+.lbBar,
+.lbProgress > div,
+.lbTheme,
+.lbIntro > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.lbRow {
+  justify-content: space-between;
+  padding: 0 7px;
+}
+.lbChat .lbNew,
+.lbIntro button {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  padding: 10px 14px;
+  border-radius: 9px;
+}
+.lbChat .lbNew {
+  background: var(--panel2);
+}
+.lbThreads {
+  flex: 1;
+  overflow: auto;
+}
+.lbThreads button {
+  display: flex;
+  justify-content: start;
+  width: 100%;
+  gap: 10px;
+  color: var(--sub);
+  padding: 12px;
+  border-radius: 8px;
+  margin-bottom: 4px;
+}
+.lbThreads button[aria-current="true"] {
+  background: var(--selected);
+  color: var(--mint);
+}
+.lbThreads span,
+.lbMeta strong {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.lbTheme,
+.lbRow button {
+  color: var(--gray);
+  font-size: 12px;
+}
+.lbMain {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+.lbBar {
+  padding: 14px 24px;
+  border-bottom: 1px solid var(--border);
+  font-weight: 600;
+}
+.lbBar > svg,
+.lbIntro svg {
+  color: var(--mint);
+}
+.lbBar span,
+.lbBar button {
+  font-size: 12px;
+  color: var(--gray);
+  font-weight: 400;
+}
+.lbBar button:last-child,
+.lbMeta *:nth-child(2),
+.lbBy span,
+.lbTools small,
+.lbProgress button {
+  margin-left: auto;
+}
+.lbFeed {
+  overflow-y: auto;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.lbContent,
+.lbComposer {
+  width: min(92%, 780px);
+  margin-inline: auto;
+}
+.lbContent:has(.lbIntro) {
+  margin-block: auto;
+}
+.lbIntro {
+  margin: 50px auto;
+  text-align: center;
+  width: min(100%, 600px);
+}
+.lbIntro h1 {
+  font-size: clamp(24px, 3.2vw, 39px);
+  font-weight: 590;
+  letter-spacing: -0.048em;
+  line-height: 1.2;
+}
+.lbIntro img {
+  margin: 0 auto 20px;
+}
+.lbIntro p {
+  max-width: 440px;
+  margin: 14px auto 24px;
+  color: var(--sub);
+  font-size: 15px;
+  line-height: 1.6;
+}
+.lbIntro > div {
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.lbComposer {
+  padding: 14px 0 18px;
+}
+.lbComposer > small {
+  display: block;
+  margin-top: 10px;
+  text-align: center;
+  color: var(--gray);
+}
+.lbBox {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 14px;
+  box-shadow: 0 6px 28px #0000000c;
+}
+.lbBox:focus-within {
+  border-color: var(--mint);
+}
+.lbBox textarea {
+  width: 100%;
+  resize: vertical;
+  min-height: 60px;
+  max-height: 28vh;
+  line-height: 1.6;
+  overflow: auto;
+  font: inherit;
+  font-size: 15px;
+  background: none;
+  outline: none;
+  border: 0;
+  box-shadow: none;
+  padding: 2px 6px;
+}
+.lbChat select {
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  font: inherit;
+  padding: 4px;
+  height: auto;
+  width: auto;
+}
+.lbChat option {
+  background: var(--panel);
+}
+.lbTools {
+  flex-wrap: wrap;
+  color: var(--sub);
+  font-size: 12px;
+}
+.lbTools label {
+  position: relative;
+  max-width: 42%;
+}
+.lbTools select {
+  appearance: none;
+  width: 100%;
+  padding: 8px 27px 8px 10px;
+  text-overflow: ellipsis;
+  background: var(--panel2);
+  border-radius: 7px;
+}
+.lbTools label svg {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  pointer-events: none;
+  transform: translateY(-50%);
+}
+.lbTools .lbGo,
+.lbTools .lbGo:hover:not(:disabled) {
+  height: 34px;
+  width: 34px;
+  border-radius: 50%;
+  background: var(--mint);
+  color: var(--ink);
+}
+.lbTake {
+  padding: 26px 0 18px;
+}
+.lbPrompt {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.6;
+  max-width: 86%;
+  width: fit-content;
+  margin: 0 0 28px auto;
+  font-size: 14px;
+  padding: 14px 20px;
+  border-radius: 16px 16px 3px 16px;
+  background: var(--panel2);
+  max-height: 160px;
+  overflow: auto;
+}
+.lbBy {
+  margin-bottom: 12px;
+  font-weight: 600;
+}
+.lbBy span {
+  color: var(--gray);
+  font: 11px var(--mono);
+}
+.lbResult {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+}
+.lbMeta {
+  padding: 13px 16px;
+  color: var(--sub);
+  font-size: 12px;
+  flex-wrap: wrap;
+}
+.lbMeta strong {
+  color: var(--text);
+  font-size: 14px;
+}
+.lbResult video,
+.lbProgress img {
+  width: 100%;
+  max-height: 44vh;
+  aspect-ratio: 16/9;
+  object-fit: contain;
+  background: #07090a;
+}
+.lbResult video {
+  display: block;
+}
+.lbProgress,
+.lbError {
+  padding: 14px 16px;
+}
+.lbProgress img {
+  margin-bottom: 16px;
+  border-radius: 6px;
+}
+.lbProgress progress {
+  display: block;
+  width: 100%;
+  height: 5px;
+  margin-top: 12px;
+  accent-color: var(--mint);
+}
+.lbSpin {
+  animation: lbTurn 1s linear infinite;
+}
+@keyframes lbTurn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.lbTake details {
+  margin: 12px 2px;
+  color: var(--sub);
+  font-size: 12px;
+}
+.lbTake summary {
+  cursor: pointer;
+}
+.lbTake pre {
+  max-height: 240px;
+  overflow: auto;
+  padding: 14px;
+  background: var(--panel);
+  border-radius: 8px;
+  margin-block: 8px;
+}
+.lbChat .lbMobile {
+  display: none;
+}
+@media (max-width: 1270px) {
+  header nav button {
+    padding-inline: 5px;
+    gap: 5px;
+  }
+  header .project {
+    display: none;
+  }
+}
+@media (max-width: 800px) {
+  .lbChat .lbMobile {
+    display: inline-flex;
+  }
+  .lbChat {
+    position: relative;
+  }
+  .lbChat .lbSide {
+    display: none;
+  }
+  .lbChat.lbShow .lbSide {
+    display: flex;
+    position: absolute;
+    inset: 0 auto 0 0;
+    z-index: 5;
+    box-shadow: 0 0 50px #0004;
+    width: min(300px, 92vw);
+  }
+  .lbTools small,
+  .lbBar span {
+    display: none;
+  }
+  .lbTools .lbGo {
+    margin-left: auto;
+  }
+  .lbTools label {
+    max-width: 39%;
+  }
+  .lbTools {
+    gap: 5px;
+  }
+  .lbIntro {
+    margin: 24px auto;
+  }
+  .lbIntro > div {
+    gap: 4px;
+  }
+  .lbIntro button {
+    padding: 7px;
+  }
+}

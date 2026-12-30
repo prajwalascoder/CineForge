@@ -44,7 +44,8 @@ import { Icon } from "./ui";
 import { Dialog, Workspace } from "./Workspace";
 import "./style.css";
 import { LibraryStudio } from "./LibraryStudio";
-import { Globe2 } from "lucide-react";
+import { Chat, Session } from "./Chat";
+import { Globe2, MessageSquare } from "lucide-react";
 
 function Header() {
   const { p, history, future, page: active, jobs } = useStore();
@@ -58,7 +59,7 @@ function Header() {
         </div>
       </div>
       <i className="line hideSmall" />
-      {active !== "Worlds" && (
+      {active !== "Worlds" && active !== "Chat" && (
         <button className="project" onClick={() => show("Project")}>
           <span>{p.name}</span>
           <ChevronDown size={14} />
@@ -73,6 +74,7 @@ function Header() {
           "Renders",
           "Review",
           "Worlds",
+          "Chat",
         ].map((s, i) => {
           const Tab = [
             Video,
@@ -82,6 +84,7 @@ function Header() {
             Layers,
             ClipboardCheck,
             Globe2,
+            MessageSquare,
           ][i];
           return (
             <button
@@ -98,7 +101,7 @@ function Header() {
           );
         })}
       </nav>
-      {active !== "Worlds" && (
+      {active !== "Worlds" && active !== "Chat" && (
         <div className="actions">
           <Icon label="Undo" disabled={!history.length} onClick={() => undo()}>
             <Undo2 />
@@ -172,7 +175,7 @@ function App() {
         )
       )
         return;
-      if (tab === "Worlds") return;
+      if (tab === "Worlds" || tab === "Chat") return;
       if (e.ctrlKey || e.metaKey) {
         if (e.key === "z") {
           e.preventDefault();
@@ -219,7 +222,9 @@ function App() {
   return (
     <>
       <Header />
-      {active === "Worlds" ? (
+      {active === "Chat" ? (
+        <Chat />
+      ) : active === "Worlds" ? (
         <LibraryStudio />
       ) : active === "Editor" ? (
         <>
@@ -233,7 +238,7 @@ function App() {
       ) : (
         <Workspace />
       )}
-      {active !== "Worlds" && (
+      {active !== "Worlds" && active !== "Chat" && (
         <footer>
           <span>
             <i />
@@ -268,4 +273,8 @@ function App() {
     </>
   );
 }
-createRoot(document.getElementById("root")!).render(<App />);
+createRoot(document.getElementById("root")!).render(
+  <Session>
+    <App />
+  </Session>,
+);

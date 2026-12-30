@@ -391,6 +391,9 @@ def apply(job):
     scene.render.use_compositing = b["kind"] == "dxb"
     scene.render.image_settings.file_format = job["image_format"]
     scene.render.use_border = False
+    if p["height"] == 216 and p["quality"] == "draft":
+        scene.cycles.max_bounces = 2
+        scene.cycles.diffuse_bounces = 1
     scene.cycles.use_adaptive_sampling = True
     scene.cycles.adaptive_min_samples = min(32, scene.cycles.samples)
     scene.cycles.adaptive_threshold = 0.01

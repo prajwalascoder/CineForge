@@ -30,11 +30,17 @@ test("editor, audio, frame-range export and playback", async ({ page }) => {
   await button("Render a frame range").click();
   await page.getByLabel("Last frame").fill("9");
   await page.getByLabel("Last frame").press("Enter");
+  const submitted = page.waitForResponse(
+    (r) => r.url().endsWith("/api/jobs") && r.request().method() === "POST",
+  );
   await button("Start render").click();
-  await expect(page.locator(".job")).toContainText("complete", {
-    timeout: 18000,
+  const { id } = await (await submitted).json();
+  // Other workspaces, including chat, share this queue and may have playable jobs.
+  const render = page.locator(".job").filter({
+    has: page.locator(`a[href="/api/jobs/${id}/log"]`),
   });
-  await button("Play").click();
+  await expect(render).toContainText("complete", { timeout: 18000 });
+  await render.getByRole("button", { name: "Play", exact: true }).click();
   await expect
     .poll(async () =>
       page.locator("video").evaluate((v: HTMLVideoElement) => v.readyState),

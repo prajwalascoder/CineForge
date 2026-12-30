@@ -362,6 +362,8 @@ export async function api<T = any>(path: string, body?: any): Promise<T> {
             body: JSON.stringify(body),
           },
   );
+  if (r.status === 401 && path !== "session")
+    window.dispatchEvent(new Event("lensborne-expired"));
   const data = await r.json();
   if (!r.ok)
     throw Error(

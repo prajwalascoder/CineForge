@@ -1,4 +1,7 @@
 .venv/
+.venv-local/
+*.gguf
+*.safetensors
 __pycache__/
 .ruff_cache/
 .pytest_cache/

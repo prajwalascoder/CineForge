@@ -130,8 +130,8 @@ class Plan(Model):
     station: str = Field(default="OMDB", pattern="^[A-Z]{4}$")
     origin: tuple[float, float] = (55.3538921, 25.2531717)
     axis: float = -31.45
-    fps: Literal[24, 25, 30, 48, 50, 60] = 24
-    height: Literal[540, 720, 1080, 1440, 2160] = 1080
+    fps: Literal[12, 24, 25, 30, 48, 50, 60] = 24
+    height: Literal[216, 540, 720, 1080, 1440, 2160] = 1080
     aspect: Literal["16:9", "9:16"] = "16:9"
     quality: Literal["draft", "clean", "production", "cinematic", "custom"] = "draft"
     samples: int = Field(default=32, ge=1, le=1024)
@@ -291,6 +291,9 @@ def direct(plan, text, index=0):
     c = s.camera
     q = re.sub(r"\bone[- ](minute|second)\b", r"1 \1", text.lower().replace("–", "-"))
 
+    # Bound repeated digit/space scans on long transcripts.
+    q = re.sub(r"\s+", " ", re.sub(r"\d{20,}", " ", q))
+
     def num(pattern):
         v = re.search(pattern, q)
         return float(v[1]) if v else None
@@ -432,6 +435,8 @@ def direct(plan, text, index=0):
         else:
             raise ValueError("Invalid date")
         p.local = datetime.combine(d, p.local.time())
+    if re.search(r"\bmorning\b", q):
+        p.local = p.local.replace(hour=7, minute=5, second=0)
     if "night" in q:
         p.local = p.local.replace(hour=22, minute=0, second=0)
     for event, field in (("sunrise", "sun_rise"), ("sunset", "sun_set")):
